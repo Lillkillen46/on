@@ -8,7 +8,7 @@ const settingsPath = () => path.join(os.homedir(), '.claude', 'settings.json');
 const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsPath(), 'utf8')); } catch { return {}; } };
 
 let win, setWin;
-const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+E' };
+const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F' };
 const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
 const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping'];
 const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'system', 'proton'];
@@ -16,7 +16,7 @@ const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { wid
 const WIDGET_TYPES = ['pet', 'fivem', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
   lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: false, chatTallH: 460, gameBig: true, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
-  petTalk: 'some', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
+  petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
   remind: { on: true, from: '08:00', to: '23:00', days: 'all', idle: 5, focus: true, full: true, sound: true, notify: false, stay: true, snooze: 10,
@@ -55,6 +55,8 @@ function setPrefs(part) {
   prefs.fivemAddr = /^[A-Za-z0-9.-]{1,253}(:\d{1,5})?$/.test(String(prefs.fivemAddr || '').trim()) ? String(prefs.fivemAddr).trim() : '';
   prefs.fivemTx = /^https?:\/\/[^\s"'<>]{1,300}$/i.test(String(prefs.fivemTx || '').trim()) ? String(prefs.fivemTx).trim() : '';
   prefs.fivemRes = String(prefs.fivemRes || '').split(/[,\s]+/).filter(x => /^[\w.-]{1,64}$/.test(x)).slice(0, 20).join(', ');
+  prefs.quiet = Boolean(prefs.quiet); prefs.quietFocus = prefs.quietFocus !== false; prefs.quietFull = prefs.quietFull !== false; prefs.quietKeep = prefs.quietKeep !== false;
+  if (prefs.keys?.explain === 'Control+Alt+E') prefs.keys = { ...prefs.keys, explain: 'Control+Alt+F' }; // AltGr+E skriver € på svenskt tangentbord
   prefs.updAuto = prefs.updAuto !== false; prefs.weatherFx = prefs.weatherFx !== false; prefs.weatherFxStr = Math.min(100, Math.max(10, Math.round(+prefs.weatherFxStr || 60))); prefs.celebrate = prefs.celebrate !== false;
   prefs.petBirthday = /^\d{4}-\d{2}-\d{2}$/.test(String(prefs.petBirthday || '')) ? prefs.petBirthday : ''; pick('quoteKind', ['mix', 'fakta', 'citat', 'kod']);
   pick('buddy', ['', 'katt', 'spoke', 'pingvin']); pick('petVoice', ['off', 'chirp', 'soft']); prefs.petVoiceVol = Math.min(100, Math.max(5, Math.round(+prefs.petVoiceVol || 70)));

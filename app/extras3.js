@@ -120,9 +120,13 @@ function wxSeed(kind, w, h) {
   const n = { rain: 70, storm: 90, snow: 45, cloud: 5, fog: 4, stars: 40, sun: 0 }[kind] || 0;
   WXP = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, v: .6 + Math.random() * .8, r: Math.random(), p: Math.random() * 6.28 }));
 }
+let wxRaf = 0;
+const wxWant = () => !(small || document.body.classList.contains('ghost') || document.hidden) && wxKindOf();
 function wxFrame(t) {
-  requestAnimationFrame(wxFrame); if (t - wxT < 33) return; const dt = Math.min(3, (t - wxT) / 16.7); wxT = t;
-  const kind = small || document.body.classList.contains('ghost') || document.hidden ? '' : wxKindOf(), k = (P.weatherFxStr || 60) / 100;
+  wxRaf = 0; const kind = wxWant() || '';
+  if (!kind) { if (wxKind) { wxc.getContext('2d').clearRect(0, 0, wxc.width, wxc.height); wxKind = ''; } return; } // stannar tills vädret ska synas igen
+  wxRaf = requestAnimationFrame(wxFrame); if (t - wxT < 33) return; const dt = Math.min(3, (t - wxT) / 16.7); wxT = t;
+  const k = (P.weatherFxStr || 60) / 100;
   const w = wxc.clientWidth, h = wxc.clientHeight; if (!w) return;
   if (wxc.width !== w || wxc.height !== h || kind !== wxKind) { wxc.width = w; wxc.height = h; wxKind = kind; wxSeed(kind, w, h); }
   const g = wxc.getContext('2d'); g.clearRect(0, 0, w, h); if (!kind) return;
@@ -138,7 +142,7 @@ function wxFrame(t) {
     const cy = kind === 'fog' ? h * (.35 + p.r * .6) : h * (.08 + p.r * .35), gr = g.createRadialGradient(p.x, cy, 0, p.x, cy, kind === 'fog' ? 220 : 120);
     gr.addColorStop(0, `rgba(200,205,220,${(kind === 'fog' ? .11 : .09) * k})`); gr.addColorStop(1, 'rgba(200,205,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
 }
-requestAnimationFrame(wxFrame);
+setInterval(() => { if (!wxRaf && wxWant()) wxRaf = requestAnimationFrame(wxFrame); }, 500);
 
 // ================= dagens fakta =================
 const QUOTES = {

@@ -109,3 +109,10 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Flikar och ordning**: bocka i flikarna, tryck Spara. Snabbval: Allt, Enkel, Bara Claude, Kul. Högerklicka på en ikon i ön för att gömma den.
 - **Mina funktioner** (Inställningar → Översikt): bocka i allt du vill ha: flikar, Claude Code-koppling, Glimt, röst, påminnelser, ljud, musikpuls, låttext, väderanimation, VPN-varning, ping och autostart.
 - **Första start**: när någon installerar ön för första gången öppnas Välkommen-sidan där man bockar i vad man vill ha innan man börjar.
+
+## Nytt i v47–v48
+- **Uppdateringar från GitHub**: ön kollar själv (Lillkillen46/on) och installerar bara signerade versioner.
+- **Stör ej**: ⋯ → Stör ej, eller Inställningar → Glimt och påminnelser. Inga bubblor från Glimt och påminnelser pausas. Kan slås på automatiskt under fokus och i helskärm/spel. Viktiga varningar (VPN, FiveM) kan släppas igenom.
+- **Stäng av ljud**: ⋯ → Stäng av ljud. 🔕/🔇 syns i den ihopfällda ön.
+- Rättat: bilder (appikoner och egna bilder) syns i inställningarna, väderanimationen drar inte CPU när den inte syns, påminnelser kan inte fastna.
+- Ändrat: Förklara det här är nu Ctrl+Alt+F (Ctrl+Alt+E krockade med € på svenskt tangentbord).

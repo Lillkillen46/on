@@ -44,8 +44,12 @@ function reportBubble() {
   const r = bub.getBoundingClientRect(), z = parseFloat(document.body.style.zoom || '1') || 1, k = 1 / z; // getBoundingClientRect ger redan zoomade px, main multiplicerar med zoom igen
   island.bubble({ x: r.left * k, y: r.top * k, w: r.width * k, h: r.height * k });
 }
+// Stör ej: inga bubblor (eller pip) från Glimt. Svar på sådant du själv gör visas ändå, viktiga varningar om du vill.
+const USER_IDS = /^(cfile|expl|fxr|upderr|voice|buddy|food|rm-.*-t)$/, IMPORTANT_IDS = /^(vpn|fivem)$/;
+function quietNow() { return Boolean(P.quiet || (P.quietFocus && fRun) || (P.quietFull && (document.body.classList.contains('ghost') || ISLAND_GAMES.playing()))); }
 function say(text, opt = {}) {
   if (!P.pet && !opt.force) return;
+  if (quietNow() && !USER_IDS.test(opt.id || '') && !(P.quietKeep && IMPORTANT_IDS.test(opt.id || ''))) return;
   const item = { text, ...opt, id: opt.id || String(Math.random()) };
   if (bubCur && bubCur.id === item.id) return;
   if (bubQ.some(x => x.id === item.id)) return;
@@ -78,6 +82,7 @@ function remindPausedWhy(idleS) {
   if (r.days === 'weekdays' && (d.getDay() === 0 || d.getDay() === 6)) return 'helg';
   if (a !== b && !(a < b ? mins >= a && mins < b : mins >= a || mins < b)) return 'tid';
   if (r.focus && fRun) return 'fokus';
+  if (P.quiet) return 'stör ej';
   if (r.full && (document.body.classList.contains('ghost') || ISLAND_GAMES.playing())) return 'helskärm';
   if (r.idle > 0 && idleS >= r.idle * 60) return 'borta';
   return '';
@@ -100,11 +105,12 @@ async function remindTick() {
   LS.set('remind-acc', rmAcc);
 }
 function fireReminder(it, test) {
+  if (!test && quietNow()) return; // väntar tills Stör ej är slut
   const r = RM(); rmShown = it.id;
   const done = () => { rmShown = ''; rmAcc[it.id] = 0; LS.set('remind-acc', rmAcc); const n = decay(); n.xp += 1; n.happy = Math.min(100, n.happy + 3); savePN(n); ISLAND_PET.celebrate(1500); island.stat('remind', 1); };
   const later = () => { rmShown = ''; rmAcc[it.id] = Math.max(0, it.every - r.snooze) * 60000; LS.set('remind-acc', rmAcc); };
   if (r.notify) island.notify(`${it.icon} ${petName()} påminner`, it.name);
-  say(`${it.icon} ${it.name}`, { id: 'rm-' + it.id + (test ? '-t' : ''), mood: 'wait', sound: r.sound && P.sound, urgent: true, ms: r.stay ? 0 : 20000,
+  say(`${it.icon} ${it.name}`, { id: 'rm-' + it.id + (test ? '-t' : ''), mood: 'wait', sound: r.sound && P.sound, urgent: true, ms: r.stay ? 600000 : 20000,
     buttons: [['Gjort ✓', done], [`Om ${r.snooze} min`, later]], onClose: later, onTimeout: later, force: true });
 }
 setInterval(remindTick, 15000);

@@ -280,7 +280,13 @@ function draw0() {
 
   if (page === 'glimt') {
     const R = P.remind, E = P.petEvents || {}, rsw = k => sw(R[k], `data-rmt="${k}"`), ev = k => sw(E[k] !== false, `data-pev="${k}"`);
-    $('p-glimt').innerHTML = grp('HUSDJUR', [
+    $('p-glimt').innerHTML = grp('STÖR EJ OCH LJUD', [
+      row('Stör ej', 'Glimt säger ingenting och påminnelser pausas. Svar på sådant du själv gör visas ändå. Snabbknapp finns också i ön: ⋯ → Stör ej.', sw(P.quiet, 'data-tg="quiet"')),
+      row('Stör ej automatiskt under fokus', 'När fokus-timern går.', sw(P.quietFocus, 'data-tg="quietFocus"')),
+      row('Stör ej automatiskt i helskärm och spel', 'När du spelar eller kör något i helskärm, och när du spelar i ön.', sw(P.quietFull, 'data-tg="quietFull"')),
+      row('Släpp igenom viktiga varningar', 'VPN som slås av och FiveM-servern som går ner visas ändå.', sw(P.quietKeep, 'data-tg="quietKeep"')),
+      row('Ljud från ön', 'Pling, alarm och Glimts röst. Av = helt tyst. Snabbknapp: ⋯ → Stäng av ljud.', sw(P.sound !== false, 'data-tg="sound"')),
+    ]) + grp('HUSDJUR', [
       row('Visa husdjuret', 'Ett litet djur i ön som jobbar när Claude jobbar, hoppar av glädje när något blir klart, dansar till musik och sover på natten. Klicka på det för att klappa.', sw(P.pet, 'data-tg="pet"')),
       row('Namn', '', `<input type="text" id="petname" value="${esc(P.petName || 'Glimt')}" maxlength="20" style="width:160px">`),
       row('Färg', '', `<div class="sws">${['#7a5cff', '#e0457b', '#19b37a', '#2f8cff', '#ffa94d', '#ffd43b', '#f2f2f5'].map(c => `<div class="sw8 ${P.petColor === c ? 'on' : ''}" data-setc="petColor" data-c="${c}" style="background:${c}"></div>`).join('')}<input type="color" data-cp="petColor" value="${P.petColor || '#7a5cff'}"></div>`),
@@ -396,7 +402,7 @@ function draw0() {
 const ALLT = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
 const cbx = (on, attr) => `<span class="cbx"><input type="checkbox" ${attr} ${on ? 'checked' : ''}><i></i></span>`;
 const FEATS = [
-  ['GLIMT', [['pet', 'Glimt, husdjuret', 'Syns i ön och får XP när du jobbar', P => P.pet, v => ({ pet: v })],
+  ['GLIMT', [['notquiet', 'Glimt får säga till', 'Bocka ur för Stör ej: inga bubblor alls', P => !P.quiet, v => ({ quiet: !v })], ['pet', 'Glimt, husdjuret', 'Syns i ön och får XP när du jobbar', P => P.pet, v => ({ pet: v })],
     ['talk', 'Glimt pratar', 'Små bubblor när något händer', P => P.petTalk !== 'off', v => ({ petTalk: v ? (P.petTalk === 'off' ? 'some' : P.petTalk) : 'off' })],
     ['voice', 'Glimts röst', 'Ett litet pip när Glimt pratar', P => P.petVoice !== 'off', v => ({ petVoice: v ? (P.petVoice === 'off' ? 'chirp' : P.petVoice) : 'off' })],
     ['remind', 'Påminnelser', 'Vatten, sträcka på sig och paus', P => P.remind?.on !== false, v => ({ remind: { ...P.remind, on: v } })],
