@@ -1,0 +1,111 @@
+# Claude Island (egen kod, inget från TwoCode)
+
+En svart ö högst upp på skärmen som visar vad Claude Code gör. Håll musen över den för att fälla ut den.
+
+## Ön
+- Ihopfälld: du väljer själv vad som syns (Claude-status, låt som spelas, olästa mail, klocka, jobb idag, CPU, RAM).
+- Utfälld, flikar: Hem, Claude (sessioner, verktyg, tokens, modell), Musik (det som spelas i Windows, med skivomslag från Windows eller Apples öppna katalog, spela/pausa/nästa), Fokus (timer med egen tid i timmar, minuter och sekunder, snabbval och lägen Jobb/Plugg/Sömn/Spel; vissa lägen gör ön tyst), Fack (släpp filer, dra ut dem igen), Klipp (urklippshistorik, AV som standard, bara i minnet), Anteckningar, Kalender (lokal), Proton (Mail med olästa, Pass, Authenticator, VPN), Inställn.
+- Fälls ut av sig själv när Claude väntar på dig (kan stängas av).
+- Ctrl+Alt+C visar/döljer.
+
+## Nytt i den här versionen
+- Snabbmeny (⋯) i ön: inställningar, håll öppen, fäll ihop, koppla Claude, starta om, avsluta.
+- Nätverkspanel: Wi-Fi-namn och signal (läses med Windows egna netsh), genvägar till Windows Wi-Fi-, Bluetooth- och ljudinställningar.
+- Göm automatiskt (Inställningar > Ön): Av / När något täcker skärmen (maximerat eller helskärmsfönster) / Alltid. Ön glider upp, klick går igenom, och den kommer fram när musen når överkanten.
+- I spel och helskärm: Genomskinlig (klick går igenom, justerbar), Göm eller Som vanligt. Det aktiva fönstrets storlek läses med det fasta skriptet fg.ps1.txt (ingen titel eller innehåll).
+- Placering: ön är låst. Inställningar > Ön > Flytta ön låser upp den så du kan dra den vart du vill; Klar sparar platsen.
+- Utseende: storlek, fäst/svävande, genomskinlighet, färg från skivomslaget, öppna vid hovring/klick, välj skärm, 12/24 h.
+- Ihopfälld ö kan också visa låttext och batteri.
+- Allmänt: hastighet, konfetti, ljud (volym + 4 ljudpaket, genereras i appen), starta med Windows, starta om, avsluta, återställ.
+- Kortkommandon: alla går att ändra (klicka och tryck tangenter). Visar om en annan app redan använder dem.
+- Proton Kalender via delningslänk (.ics), bara läsning. Väder (av som standard, via open-meteo.com). Låttext (av som standard, via lrclib.net).
+- Sök i inställningarna.
+
+## Spel
+Fliken Spel: Snake (pilar/WASD, går genom kanterna och kommer ut på andra sidan, mellanslag = paus/spela igen) och Flaxa (egen flygspelsdesign: mellanslag/klick för att flyga, P = paus). Tomtejakten (eget labyrintspel: du är ringen, samla ljuspunkter, pepparkakorna gör jagarna rädda en stund så du kan fånga dem; tre liv, nya nivåer; pilar/WASD, mellanslag = paus). Jagarnas ansikten ligger i app/assets/face0-2.png (beskurna, med röda ögon). Rekord sparas. Ön håller sig öppen medan du spelar och blir större i Spel-fliken (bredd och höjd under Inställningar > Utseende).
+
+## Nytt: fler spel, husdjur, statistik, skärmdump
+- Spel: Blockfall (fallande block), 2048 och Minröj, utöver Snake, Flaxa och Tomtejakten. Topplista med rekord och 13 prestationer som låses upp.
+- Husdjuret Glimt (Inställningar > Utseende > Husdjur): sitter i den ihopfällda ön och kan läggas som widget. Jobbar när Claude jobbar, hoppar när något blir klart, visar ! när Claude behöver dig, dansar till musik och sover på natten. Klicka för att klappa. Välj namn och färg.
+- Fliken Glimt: stort husdjur med Mätt/Glad/Energi och nivåer. Mata, Leka, Klappa, Sova. XP när Claude blir klar, när du fokuserar och när du tar hand om det.
+- Appar: Redigera i Appar-fliken ger ✕ för att ta bort en app direkt i ön.
+- Statistik (Inställningar > Statistik, eller widgeten Statistik): Claude-jobb, prompter, verktyg, fokusminuter, spel och chattar per dag, diagram över 14 dagar, dagar i rad och favoritspel. Sparas bara lokalt (stats.json).
+- Skärmdump till Claude: 📷 i chatten, ⋯ > Skärmdump, /skärmdump eller Ctrl+Alt+S. Dra för att markera (Enter = hela skärmen, Esc = avbryt). Bilden skickas med nästa meddelande till Claude.
+
+## Fokus-alarm
+När timern är slut plingar ön om och om igen tills du klickar Stäng av (eller +5 min). Slutar av sig självt efter 10 minuter. Konfettin visas över hela skärmen i ett genomskinligt fönster som släpper igenom klick.
+
+## Chatt med Claude i ön
+Claude-fliken > Chatt: skriv till Claude direkt i ön (svaret strömmar in, konversationen fortsätter tills du klickar Ny).
+Kräver Claude Code (ditt vanliga Claude-konto, Pro eller högre): i PowerShell `irm https://claude.ai/install.ps1 | iex`, sedan `claude` en gång för att logga in.
+Läge: Bara chatt (inga verktyg) / Läsa filer / Ändra filer i vald mapp. Kommandon (Bash) körs aldrig härifrån. Din text skickas via stdin, aldrig på en kommandorad.
+
+Chattval (knappen med modellnamn i chatten, eller Inställningar > Claude Code): modell (Standard/Opus/Sonnet/Haiku/Fable), ansträngning (auto/låg/medel/hög/x-hög/max), utökat tänkande (Standard/På/Av), läge. ⤢ gör chatten större (höjd ställs in). Skriv / för att se kommandon: öns egna (/ny, /stopp, /login, /stor, /modell …, /ansträngning …, /tänk …, /läge …) och dina egna kommandon och skills från ~/.claude.
+Sessioner: ✕ tar bort en session ur listan (eller "Ta bort alla"). En klar session visas som Redo igen när du har tittat på den.
+
+## Anpassa allt
+- Storlek: bredd, höjd, textstorlek, ihopfälld höjd, klockans storlek, flikradens storlek, rundning på kort (reglage under Inställningar > Utseende).
+- Färger: enfärgad bakgrund eller toning (egna färger), textfärg, glödens styrka.
+- Hemvy-redigerare (Inställningar > Utseende, överst): dra widgets för att flytta dem, dra i högerkanten för storlek (S/M/L), dra in nya från paletten, ✕ tar bort, 1 eller 2 rader.
+- Hem: ny vy "Widgets": klocka, musik, Claude, fokus, Proton Mail, väder, nästa händelse, dator, anteckning, appar och enskilda appar. Välj vilka, ordning, storlek (S/M/L) och 1 eller 2 rader direkt i ön (⋯ → Anpassa). Klockan är en widget som kan tas bort.
+- Hem: välj upp till 4 kort, även dina appar (t.ex. Spotify). Appikoner bredvid korten (välj vilka). Allt går att ändra direkt i ön: ⋯ → Anpassa.
+- Appar: egna genvägar i fliken Appar (Spotify, Discord, Steam …), från en .exe/.lnk eller listan över installerade appar. Bocka "Starta automatiskt" så startar de med Claude Island.
+- Hemvy: Kort, Stor klocka eller Mätare. Välj vilka tre kort/mätare som visas (Claude, Musik, Fokus, Proton Mail, Nästa händelse, Väder, CPU/RAM, Proton).
+- Klocka: 5 typsnitt, 5 tjocklekar, färg eller färgtoning (egna färger går också).
+- Flikar: slå av/på, ändra ordning och färg per flik.
+- Ihopfälld ö: slå av/på och ändra ordning på allt den visar.
+- Form: hörnradie, kantlinje, typsnitt i ön.
+- Direkt i ön: ⋯ → Anpassa (hemvy, klocktypsnitt, tjocklek, färg).
+
+## Inställningsfönster (Inställn. > Alla inställningar > Öppna)
+Översikt med statistik och sökbar aktivitet, Ön (vad som visas, placering vänster/mitten/höger, färg, fördröjning, namn), Claude Code (koppla/koppla från hooks, sessioner), Proton (välj app eller webb), Om appen.
+
+## Installera
+1. Packa upp zippen (vanliga Utforskaren).
+2. Öppna mappen pkg, klicka i adressfältet, skriv powershell.exe och tryck Enter.
+3. Kör:  powershell -ExecutionPolicy Bypass -File .\Installera-ClaudeIsland.ps1
+4. Appen hamnar i %LOCALAPPDATA%\Programs\ClaudeIsland, får genvägar i Start-menyn och på skrivbordet, och startar.
+5. Klicka Koppla (Inställn.) och starta Claude Code. Starta med Windows: ön frågar första gången; annars ⋯-menyn, ikonen i systemfältet eller Inställningar > Allmänt. Den lägger genvägen "Claude Island" i Windows Autostart-mapp.
+Uppdatera: kör samma skript igen med en ny zip (dina inställningar ligger kvar).
+Avinstallera: Avinstallera-ClaudeIsland.ps1 (klicka "Koppla från" i appen först).
+
+## Proton Mail
+Bara Proton, ingen Google. Kräver Proton Mail Bridge (betald Proton-plan). Inställningar > Proton: fyll i IMAP-användarnamn, Bridge-lösenord och port från Bridge, klicka "Testa och spara". Lösenordet krypteras med Windows (safeStorage). Endast antal olästa räknas, via 127.0.0.1.
+
+## Säkerhet
+Hookarna (Claude Codes inbyggda http-typ) skickar bara till 127.0.0.1:47821 med en slumpad nyckel. Gamla curl-hooks uppgraderas automatiskt. Säkerhetskopia av ~/.claude/settings.json sparas. Ingen kontakt med internet (utom när du själv klickar på en Proton-knapp i webbläget). Enda PowerShell är det fasta musikskriptet media.ps1.txt (läs det gärna): det läser vad Windows spelar och kan bara spela/pausa/nästa/föregående. Inga tangenttryck, ingen betalning. Anteckningar, kalender och fack sparas i %APPDATA%\\claude-island.
+Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mot låtsas-Bridge), plus skärmbilder av alla vyer i Linux. Musik (Windows-specifikt) och riktig Bridge har jag inte kunnat köra.
+
+## Nytt i v34–v35
+- **Julkalender** (fliken Jul): en lucka per dag 1–24 december med skämt, fakta, utmaningar, XP och nya kläder till Glimt.
+- **Kläder till Glimt**: Glimt-fliken → Kläder. Halsduk, solglasögon, tomteluva, hörlurar, stjärnglasögon och krona låses upp med nivåer; julsjal, renhorn, rosett, luciakrona och julstjärna finns i julkalendern.
+- **Pratbubblor**: Glimt säger till när Claude blir klar, när fokus är klart, vid ny nivå med mera. Välj Aldrig/Ibland/Ofta under Inställningar → Glimt och påminnelser.
+- **Påminnelser**: vatten, sträcka på dig, paus, vila ögonen och egna påminnelser. Välj hur ofta, vilka tider och dagar, paus när du är borta, under fokus och i helskärm, ljud, Windows-notis och hur länge Senare skjuter upp.
+- **Uppdatera-knapp**: spara en ny ClaudeIsland-vNN.zip i Hämtade filer. Ön säger till och du trycker Uppdatera (eller Inställningar → Om appen). Inget PowerShell behövs.
+- Låtnamnet syns nu även i en låg musikwidget.
+
+## Nytt i v37
+- **Nät-fliken**: VPN-sköld (grön/röd), Wi-Fi eller kabel, lokal IP, trafik just nu, ping, publik IP med land och hastighetstest. Glimt varnar om VPN slås av. VPN-status och ping kan också visas i den ihopfällda ön. Inställningar → Nätverk och VPN.
+- **Musikpuls**: ön:s kant slår i takt med musiken och tar färgen från omslaget. Ljudet analyseras bara i ön. Inställningar → Musik.
+- **Förklara det här**: kopiera text (Ctrl+C) och tryck Ctrl+Alt+E så förklarar Claude den i ön. Välj Enkelt, Tekniskt eller Översätt under Inställningar → Claude Code.
+
+## Nytt i v42
+- **Ljudmixer**: högtalarknappen bredvid Wi-Fi uppe till vänster. Volym och ljud av/på per app (Spotify, FiveM, Discord …) och huvudvolym, med mätare som visar vad som låter.
+- **Dra en fil till Claude**: öppna Claude-fliken och släpp en logg, ett skript eller en bild. Tryck Skicka direkt för en sammanfattning, eller skriv en egen fråga. Stora loggar: Claude får den sista delen.
+- **Tidslinje**: Claude → Tidslinje visar allt Claude Code gjort idag per projekt: vad du bad om, filer som lästes och ändrades och kommandon som kördes.
+- **Glimts kompis**: Katten Måns (nivå 4), Spöket Boo (nivå 8) och Pingvinen Pip (lucka 20). Välj under Glimt → Kläder → Kompisar.
+- **Glimts röst**: ett litet pip när Glimt pratar. Pip, Mjuk eller Av, och volym, under Inställningar → Glimt och påminnelser.
+
+## Nytt i v43
+- **FiveM-fliken**: status (online/nere), servernamn, spelare med ping, Anslut-knapp och txAdmin-länk. Valfritt: starta om resurser via RCON. Widget och pill finns också. Inställningar → FiveM-server.
+- **Glimts födelsedag**: Glimt firar varje månad och år med konfetti, partyhatt och tårta. Ändra datumet under Glimt och påminnelser.
+- **Mat**: Mata öppnar en meny: äpple, kaka, pepparkaka, pizza, glass, sushi, tacos och tårta, som låses upp med nivåer. Pepparkakor i december och fredagstacos ger bonus.
+- **Firanden**: konfetti vid 10/25/50/100… jobb, fokus-timmar, ny nivå, fredagsmys och nyår.
+- **Väderanimation**: regn, snö, sol, moln, dimma, åska och stjärnor i ön. Inställningar → Kalender och väder.
+- **Dagens fakta**: ny widget på Hem med fakta, kodtips eller citat. Klicka för nästa.
+
+## Nytt i v44–v46
+- Ljudmixern hoppar inte upp när du scrollar.
+- **Flikar och ordning**: bocka i flikarna, tryck Spara. Snabbval: Allt, Enkel, Bara Claude, Kul. Högerklicka på en ikon i ön för att gömma den.
+- **Mina funktioner** (Inställningar → Översikt): bocka i allt du vill ha: flikar, Claude Code-koppling, Glimt, röst, påminnelser, ljud, musikpuls, låttext, väderanimation, VPN-varning, ping och autostart.
+- **Första start**: när någon installerar ön för första gången öppnas Välkommen-sidan där man bockar i vad man vill ha innan man börjar.

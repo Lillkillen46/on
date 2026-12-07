@@ -1,0 +1,16 @@
+# Claude Island: läser GPU-belastning (samma siffra som Aktivitetshanteraren ungefär) via Windows prestandaräknare.
+# Bara läsning. Tar emot raden "q", svarar med en siffra 0-100 (eller -1 om det inte går).
+$ErrorActionPreference = 'SilentlyContinue'
+while ($true) {
+  $cmd = [Console]::In.ReadLine(); if ($null -eq $cmd) { break }
+  $v = -1
+  try {
+    $rows = Get-CimInstance -ClassName Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine
+    if ($rows) {
+      $by = @{}
+      foreach ($r in $rows) { if ($r.Name -match 'engtype_([A-Za-z0-9]+)') { $t = $Matches[1]; $by[$t] = [double]($by[$t]) + [double]$r.UtilizationPercentage } }
+      $v = [int][Math]::Min(100, ($by.Values | Measure-Object -Maximum).Maximum)
+    }
+  } catch {}
+  [Console]::Out.WriteLine("$v"); [Console]::Out.Flush()
+}

@@ -1,0 +1,134 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title>Claude Island – inställningar</title>
+<style>
+:root{--acc:#d4733a;--bg:#08080a;--side:#0e0e12;--card:#131318;--line:#1f1f27;--mut:#8d8d98;--ui:"Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{display:flex;background:var(--bg);color:#f1f1f4;font:14px var(--ui);overflow:hidden}
+aside{height:100vh;min-height:0;width:236px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px}
+.brand{display:flex;align-items:center;gap:11px;padding:4px 8px 18px}
+.logo{width:36px;height:36px;border-radius:11px;background:#000;display:grid;place-items:center;box-shadow:inset 0 0 0 1px #26262f}
+.logo i{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--acc);box-shadow:0 0 10px var(--acc)}
+.brand b{display:block;font-size:15px}.brand small{color:var(--mut);font-size:12px}
+.grp{font:700 10px var(--mono);letter-spacing:.16em;color:#5f5f6a;padding:14px 10px 6px}
+.nav{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:#c4c4cc;cursor:pointer;font-weight:500;border-left:2px solid transparent}
+.nav:hover{background:#17171d;color:#fff}.nav.on{background:#1a1a21;color:#fff;border-left-color:var(--acc)}
+svg.i{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#121217;border:1px solid var(--line)}
+.foot small{display:block;color:var(--mut);font-size:12px}
+.ring{--c:#6c6c76;width:12px;height:12px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 8px var(--c);flex:none}
+.ring.working{--c:#ffb547}.ring.waiting{--c:#ff5d73}.ring.done{--c:#4be39b}
+main{flex:1;overflow:auto;position:relative}
+.hero{height:170px;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:0 40px 22px}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 140% at 0% 100%,var(--acc) 0%,transparent 55%),radial-gradient(90% 120% at 100% 0%,#1f3b8f 0%,transparent 60%),linear-gradient(180deg,#0d0d12,#08080a)}
+.hero::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(180deg,transparent,#000 40%,#000 70%,transparent)}
+.hero h1{position:relative;z-index:1;margin:0;font-size:34px;letter-spacing:-.02em}
+.hs{position:absolute;z-index:1;right:40px;top:22px;width:240px;background:rgba(0,0,0,.45)!important;backdrop-filter:blur(8px)}
+.hero .k{top:30px;bottom:auto;right:300px}
+.gl{font:700 10.5px var(--mono);letter-spacing:.16em;color:#6b6b76;margin:0 0 8px 4px}
+.kbd{background:#0b0b0e;border:1px solid #2a2a33;border-bottom-width:2px;color:#e8e8ee;border-radius:9px;padding:6px 12px;font:600 12.5px var(--mono);cursor:pointer;min-width:150px}
+.kbd:hover{border-color:#44444f}.kbd.rec{border-color:var(--acc);color:var(--acc)}
+.seg{flex-wrap:wrap;justify-content:flex-end}
+.hero .k{position:absolute;z-index:1;font:600 11px var(--mono);letter-spacing:.14em;color:rgba(255,255,255,.7)}
+.page{display:none;padding:26px 40px 40px;max-width:1040px}.page.on{display:block}
+h2{margin:0 0 4px;font-size:24px;letter-spacing:-.01em}.sub{color:var(--mut);margin:0 0 20px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:26px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stat .n{font:700 26px var(--mono);margin-top:10px}.stat .l{color:var(--mut);font-size:12.5px}
+.stat .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.cols{display:grid;grid-template-columns:1fr 300px;gap:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.box .h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:600}
+input[type=search],input[type=text],input[type=password],input[type=number],input[type=time],input[type=date]{background:#0b0b0e;border:1px solid #2a2a33;border-radius:9px;color:#fff;padding:7px 10px;font:13px var(--ui);outline:none}
+input:focus{border-color:var(--acc)}
+.act{padding:9px 16px;border-bottom:1px solid #1a1a21;display:flex;gap:12px;font-size:13px}.act:last-child{border:0}
+.act .t{font:12px var(--mono);color:var(--mut);flex:none;width:64px}.act .e{flex:none;width:118px;color:#c9c9d0}.act .x{color:#ececf0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:22px 16px;color:var(--mut)}
+.link{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid #1a1a21;cursor:pointer}.link:hover{background:#17171d}.link:last-child{border:0}
+.link .ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}.link span{flex:1;font-weight:600}
+.tip{margin-top:12px;padding:16px;border-radius:16px;background:linear-gradient(160deg,#18181f,#0f0f13);border:1px solid var(--line);font-size:13px;color:#c4c4cc;line-height:1.5}.tip b{color:#fff;display:block;margin-bottom:4px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;border-bottom:1px solid #1a1a21}.set:last-child{border:0}
+.set .d{color:var(--mut);font-size:12.5px;margin-top:2px}.set>div:first-child{min-width:240px}
+.sw{width:40px;height:23px;border-radius:12px;background:#2a2a33;position:relative;cursor:pointer;flex:none;transition:.2s}.sw::after{content:"";position:absolute;width:17px;height:17px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.sw.on{background:var(--acc)}.sw.on::after{left:20px}
+.seg{display:flex;background:#0b0b0e;border:1px solid #2a2a33;border-radius:10px;padding:3px}.seg button{background:none;border:0;color:var(--mut);padding:6px 12px;border-radius:7px;cursor:pointer;font:600 12.5px var(--ui)}.seg button.on{background:#24242c;color:#fff}
+.sws{display:flex;gap:8px;align-items:center}.sw8{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent}.sw8.on{border-color:#fff}
+/* flikar */.temo{font-size:18px;width:26px;text-align:center;flex:none}.set.off b{color:#8b8b95}.set.off .temo{opacity:.45;filter:grayscale(1)}
+/* reglage krymper aldrig */.set>.seg,.set .sws{flex:none}
+select{background:rgba(255,255,255,.06);color:#f2f2f5;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;color-scheme:dark;max-width:280px}
+input.emo{width:44px;text-align:center;padding:6px 4px;font-size:16px}input[type=time]{color-scheme:dark}
+.upd{display:flex;align-items:center;gap:14px;padding:14px 16px}.upd b{font-size:15px}
+input[type=color]{width:30px;height:28px;border:0;background:none;padding:0;cursor:pointer}
+input[type=range]{accent-color:var(--acc);width:180px}
+.btn{background:#fff;color:#000;border:0;border-radius:10px;padding:8px 14px;font:700 13px var(--ui);cursor:pointer;white-space:nowrap}.btn.g{background:#22222a;color:#fff}.btn:disabled{opacity:.3;cursor:default}.btn:hover{filter:brightness(.9)}
+.prev{display:flex;justify-content:center;padding:26px;background:repeating-linear-gradient(45deg,#101014 0 12px,#0c0c0f 12px 24px);border-bottom:1px solid var(--line)}
+.pill{background:#000;border-radius:0 0 20px 20px;height:42px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 18px;box-shadow:0 10px 30px -10px var(--acc)}
+.pill .l{display:flex;align-items:center;gap:9px;font-weight:600;font-size:12.5px}.pill .r{font:600 12px var(--mono);color:#d8d8de;display:flex;gap:7px}.pill .r i{font-style:normal;color:#55555f}
+.chk{display:flex;flex-wrap:wrap;gap:8px}.chk label{display:flex;align-items:center;gap:7px;background:#0b0b0e;border:1px solid #2a2a33;border-radius:10px;padding:7px 11px;cursor:pointer;font-size:13px}
+.chk input{accent-color:var(--acc)}
+.mono{font-family:var(--mono)}.mut{color:var(--mut)}.path{font:12px var(--mono);color:var(--mut);max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bul{margin:0;padding-left:18px;line-height:1.8;color:#cfcfd6}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#24242c;border-radius:5px;border:3px solid var(--bg)}
+
+/* hemvy-redigerare */
+.wed-wrap{padding:18px;background:repeating-linear-gradient(45deg,#101014 0 12px,#0c0c0f 12px 24px);border-bottom:1px solid var(--line)}
+.wed-isl{max-width:640px;margin:0 auto;background:#000;border-radius:0 0 26px 26px;padding:10px 16px 10px;box-shadow:0 14px 40px -14px var(--acc)}
+.wed-top{display:flex;justify-content:space-between;font:600 10px var(--mono);letter-spacing:.12em;color:#8b8b95;margin-bottom:8px}
+.wed-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;min-height:118px}
+.wed-grid[style*="repeat(2"]{min-height:220px}
+.wed-w{position:relative;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;cursor:grab;user-select:none;min-width:0;transition:background .15s,outline-color .15s}
+.wed-w:hover{background:rgba(255,255,255,.11)}.wed-w.drag{opacity:.35}.wed-w.over{outline:2px dashed var(--acc);outline-offset:2px}
+.wed-w b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wed-w .wi{font-size:18px;line-height:1}
+.wed-w .wsz{position:absolute;right:10px;bottom:8px;font:700 10px var(--mono);color:#8b8b95}
+.wed-w .wx{position:absolute;right:7px;top:5px;font-size:11px;color:#8b8b95;cursor:pointer;padding:2px 5px;border-radius:6px;opacity:0}.wed-w:hover .wx{opacity:1}.wed-w .wx:hover{background:rgba(255,255,255,.12);color:#fff}
+.wed-w .wr{position:absolute;right:-5px;top:20%;bottom:20%;width:10px;cursor:ew-resize;border-radius:5px}
+.wed-w .wr::after{content:"";position:absolute;left:4px;top:30%;bottom:30%;width:2px;border-radius:1px;background:var(--acc);opacity:0}.wed-w:hover .wr::after{opacity:.9}
+.wed-nav{display:flex;justify-content:center;gap:12px;margin-top:10px}.wed-nav i{width:12px;height:4px;border-radius:2px;background:#26262e}
+.wed-pal{display:flex;flex-wrap:wrap;gap:8px}
+.wed-p{display:flex;align-items:center;gap:7px;background:#0b0b0e;border:1px dashed #33333d;border-radius:10px;padding:7px 11px;cursor:grab;font-size:13px}
+.wed-p:hover{border-color:var(--acc)}.wed-p .wi{font-size:15px}
+.chart{display:flex;gap:4px;align-items:flex-end;height:120px}.cb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}.cb i{width:100%;min-height:2px;border-radius:4px 4px 2px 2px;opacity:.85}.cb span{font:600 9.5px var(--mono);color:#6b6b76}
+
+/* sidomenyn scrollar, logga och status ligger kvar */
+#sidenav{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin:0 -6px;padding:0 6px;scrollbar-width:thin;scrollbar-color:#2a2a33 transparent}
+#sidenav::-webkit-scrollbar{width:6px}#sidenav::-webkit-scrollbar-thumb{background:#2a2a33;border-radius:3px}#sidenav::-webkit-scrollbar-thumb:hover{background:#3a3a46}
+aside .brand,aside .foot{flex:none}aside .foot{margin-top:10px}#sidenav{position:relative}
+
+/* bocka i */
+.cbx{position:relative;display:inline-grid;place-items:center;width:22px;height:22px;flex:none;cursor:pointer}.cbx input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.cbx i{width:20px;height:20px;border-radius:6px;border:2px solid #4a4a55;background:#121217;transition:.15s;display:grid;place-items:center}
+.cbx input:checked+i{background:var(--acc);border-color:var(--acc)}.cbx input:checked+i::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.cbx input:focus-visible+i{outline:2px solid #fff;outline-offset:2px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0}
+.fitem{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--line)}.fitem:hover{background:rgba(255,255,255,.025)}.fitem b{font-weight:600}.fitem .d{font-size:12px;color:#8b8b95;margin-top:2px}.fitem:not(.on) b{color:#9a9aa5}
+.fall{display:flex;gap:8px;margin:-4px 0 14px}
+.savebar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:14px;border-radius:12px;background:#1b1712;border:1px solid var(--acc);box-shadow:0 10px 30px -12px #000}.savebar span{flex:1;font-weight:600}
+.setupbar{position:sticky;bottom:0;padding:16px 0 4px;background:linear-gradient(transparent,var(--bg) 40%);display:flex;justify-content:flex-end}.btn.big{font-size:15px;padding:12px 22px}
+</style></head><body>
+<aside>
+  <div class="brand"><div class="logo"><i></i></div><div><b>Claude Island</b><small>Inställningar</small></div></div>
+  <div id="sidenav"></div>
+  <div class="foot"><i class="ring" id="fr"></i><div><b id="fs">Redo</b><small id="fj">0 jobb idag</small></div></div>
+</aside>
+<main>
+  <div class="hero"><div style="position:relative;z-index:1"><h1 id="title">Översikt</h1><div id="subt" style="color:rgba(255,255,255,.75);margin-top:4px"></div></div><input type="search" id="srch" placeholder="Sök i inställningarna" class="hs"><div class="k" id="clock"></div></div>
+  <section class="page" id="p-home"></section>
+  <section class="page" id="p-stats"></section>
+  <section class="page" id="p-island"></section>
+  <section class="page" id="p-claude"></section>
+  <section class="page" id="p-proton"></section>
+  <section class="page" id="p-look"></section>
+  <section class="page" id="p-apps"></section>
+  <section class="page" id="p-tabs"></section>
+  <section class="page" id="p-general"></section>
+  <section class="page" id="p-keys"></section>
+  <section class="page" id="p-cal"></section>
+  <section class="page" id="p-music"></section>
+  <section class="page" id="p-glimt"></section>
+  <section class="page" id="p-net"></section>
+  <section class="page" id="p-feat"></section><section class="page" id="p-setup"></section>
+  <section class="page" id="p-fivem"></section>
+  <section class="page" id="p-about"></section>
+</main>
+<script src="settings.js"></script></body></html>

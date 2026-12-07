@@ -1,0 +1,55 @@
+# Claude Island: läser vad Windows spelar (samma info som volymrutan visar) och kan bara spela/pausa, nästa och föregående.
+# Tar emot EXAKT ett av orden state / toggle / next / prev per rad. Inget annat körs.
+$ErrorActionPreference = 'SilentlyContinue'
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+function Await($op, [Type]$type) { $t = $asTask.MakeGenericMethod($type).Invoke($null, @($op)); $null = $t.Wait(5000); $t.Result }
+$null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
+$null = [Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType = WindowsRuntime]
+$null = [Windows.Storage.Streams.DataReader, Windows.Storage.Streams, ContentType = WindowsRuntime]
+$mgr = Await ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])
+$lastKey = ''; $art = ''; $tries = 0
+while ($true) {
+  $cmd = [Console]::In.ReadLine()
+  if ($null -eq $cmd) { break }
+  $s = $mgr.GetCurrentSession()
+  if (-not $s) { [Console]::Out.WriteLine('{"none":true}'); [Console]::Out.Flush(); continue }
+  switch ($cmd.Trim()) {
+    'toggle' { $null = Await ($s.TryTogglePlayPauseAsync()) ([bool]) }
+    'next'   { $null = Await ($s.TrySkipNextAsync()) ([bool]) }
+    'prev'   { $null = Await ($s.TrySkipPreviousAsync()) ([bool]) }
+  }
+  $p = Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
+  $pb = $s.GetPlaybackInfo(); $tl = $s.GetTimelineProperties()
+  $key = "$($p.Title)|$($p.Artist)"
+  $sendArt = $false
+  if ($key -ne $lastKey) { $lastKey = $key; $art = ''; $tries = 0; $sendArt = $true }
+  # Spotify m.fl. lägger ibland in omslaget en stund efter låtbytet: försök några gånger
+  if ($art -eq '' -and $tries -lt 8) {
+    $tries++
+    if ($p.Thumbnail) {
+      try {
+        $rs = Await ($p.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
+        $size = [uint32]$rs.Size
+        if ($size -gt 0 -and $size -lt 3000000) {
+          $dr = [Windows.Storage.Streams.DataReader]::new($rs.GetInputStreamAt(0))
+          $null = Await ($dr.LoadAsync($size)) ([uint32])
+          $bytes = New-Object byte[] $size
+          $dr.ReadBytes($bytes)
+          $art = [Convert]::ToBase64String($bytes); $sendArt = $true
+          $dr.Dispose()
+        }
+        $rs.Dispose()
+      } catch {
+        try {
+          $st = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($rs); $ms = New-Object System.IO.MemoryStream; $st.CopyTo($ms)
+          if ($ms.Length -lt 3000000) { $art = [Convert]::ToBase64String($ms.ToArray()); $sendArt = $true }
+        } catch {}
+      }
+    }
+  }
+  $o = [ordered]@{ title = "$($p.Title)"; artist = "$($p.Artist)"; album = "$($p.AlbumTitle)"; app = "$($s.SourceAppUserModelId)"
+    playing = ($pb.PlaybackStatus -eq 'Playing'); pos = $tl.Position.TotalSeconds; dur = $tl.EndTime.TotalSeconds; at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds(); upd = $tl.LastUpdatedTime.ToUnixTimeMilliseconds() }
+  if ($sendArt) { $o.art = $art }
+  [Console]::Out.WriteLine(($o | ConvertTo-Json -Compress)); [Console]::Out.Flush()
+}

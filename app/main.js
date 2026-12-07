@@ -1,0 +1,1083 @@
+const { app, BrowserWindow, ipcMain, dialog, screen, globalShortcut, shell, clipboard, nativeImage, safeStorage, net, Tray, Menu, desktopCapturer, powerMonitor, Notification, session } = require('electron');
+const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
+const core = require('./core.cjs');
+
+const tokenFile = () => path.join(app.getPath('userData'), 'token.txt');
+function token() { try { return fs.readFileSync(tokenFile(), 'utf8').trim(); } catch { const t = crypto.randomBytes(24).toString('hex'); fs.mkdirSync(app.getPath('userData'), { recursive: true }); fs.writeFileSync(tokenFile(), t, { mode: 0o600 }); return t; } }
+const settingsPath = () => path.join(os.homedir(), '.claude', 'settings.json');
+const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsPath(), 'utf8')); } catch { return {}; } };
+
+let win, setWin;
+const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+E' };
+const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
+const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping'];
+const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'system', 'proton'];
+const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
+const WIDGET_TYPES = ['pet', 'fivem', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
+const DEFAULTS = { widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
+  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: false, chatTallH: 460, gameBig: true, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
+  petTalk: 'some', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
+  buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
+  pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
+  remind: { on: true, from: '08:00', to: '23:00', days: 'all', idle: 5, focus: true, full: true, sound: true, notify: false, stay: true, snooze: 10,
+    items: [{ id: 'water', name: 'Drick ett glas vatten', icon: '💧', every: 45, on: true }, { id: 'stretch', name: 'Res dig och sträck på dig', icon: '🧘', every: 60, on: true },
+      { id: 'pause', name: 'Ta en kort paus från skärmen', icon: '☕', every: 90, on: false }, { id: 'eyes', name: 'Vila ögonen: titta långt bort i 20 sekunder', icon: '👀', every: 20, on: false }] } };
+const prefsFile = () => path.join(app.getPath('userData'), 'prefs.json');
+let prefs = null;
+function getPrefs() { if (!prefs) { let p = {}, existed = false; try { p = JSON.parse(fs.readFileSync(prefsFile(), 'utf8')); existed = true; } catch {} if (existed && p.askedSetup === undefined) p.askedSetup = true; prefs = { askedSetup: false, ...DEFAULTS, ...p, pill: { ...DEFAULTS.pill, ...(p.pill || {}) }, keys: { ...KEY_DEFAULTS, ...(p.keys || {}) } }; if (p.width === undefined && PRESETS[p.size]) Object.assign(prefs, PRESETS[p.size]); if (prefs.autoHide === true) prefs.autoHide = 'covered';
+    if (Array.isArray(p.tabs) && !Array.isArray(p.knownTabs)) { for (const t of ['pet', 'games']) if (!p.tabs.includes(t)) { const i = Math.max(0, prefs.tabs.indexOf('set')); prefs.tabs = [...prefs.tabs]; prefs.tabs.splice(i, 0, t); } }
+    else if (Array.isArray(p.knownTabs)) { for (const t of ALL_TABS) if (!p.knownTabs.includes(t) && !prefs.tabs.includes(t)) { const after = t === 'jul' ? prefs.tabs.indexOf('pet') : -1; const i = after >= 0 ? after + 1 : Math.max(0, prefs.tabs.indexOf('set')); prefs.tabs = [...prefs.tabs]; prefs.tabs.splice(i, 0, t); } }
+    prefs.knownTabs = ALL_TABS; if (prefs.autoHide === false) prefs.autoHide = 'off'; } return prefs; }
+function setPrefs(part) {
+  const p = getPrefs(); prefs = { ...p, ...part, pill: { ...p.pill, ...(part.pill || {}) }, keys: { ...p.keys, ...(part.keys || {}) }, tabColors: part.tabColors === null ? {} : { ...p.tabColors, ...(part.tabColors || {}) } };
+  const pick = (k, list) => { if (!list.includes(prefs[k])) prefs[k] = DEFAULTS[k]; };
+  pick('size', ['compact', 'normal', 'large', 'custom']); pick('style', ['attached', 'floating']); pick('open', ['hover', 'click']); pick('clock', ['auto', '12', '24']); pick('speed', ['fast', 'normal']); pick('pack', ['classic', '8bit', 'soft', 'bells']);
+  prefs.glass = Math.min(80, Math.max(0, Math.round(+prefs.glass || 0))); prefs.volume = Math.min(100, Math.max(0, Math.round(+prefs.volume || 0)));
+  prefs.city = String(prefs.city || '').slice(0, 80); prefs.ics = /^https:\/\//.test(String(prefs.ics || '')) ? String(prefs.ics).slice(0, 1000) : '';
+  const listOf = (v, all, min = 0) => { const a = Array.isArray(v) ? [...new Set(v.map(String).filter(x => all.includes(x)))] : []; return a.length >= min ? a : null; };
+  prefs.tabs = listOf(prefs.tabs, ALL_TABS, 1) || ALL_TABS; if (!prefs.tabs.includes('set')) prefs.tabs.push('set');
+  prefs.pillOrder = listOf(prefs.pillOrder, ALL_PILL) || ALL_PILL; for (const k of ALL_PILL) if (!prefs.pillOrder.includes(k)) prefs.pillOrder.push(k);
+  { const ids = new Set((Array.isArray(prefs.apps) ? prefs.apps : []).map(a => String(a.id)));
+    const c = Array.isArray(prefs.cards) ? [...new Set(prefs.cards.map(String).filter(x => ALL_CARDS.includes(x) || (x.startsWith('app:') && ids.has(x.slice(4)))))] : [];
+    prefs.cards = (c.length ? c : DEFAULTS.cards).slice(0, 4); }
+  if (part.size && PRESETS[part.size] && !('width' in part)) Object.assign(prefs, PRESETS[part.size]);
+  if ('width' in part || 'height' in part || 'scale' in part) { const pr = Object.entries(PRESETS).find(([, v]) => v.width === +prefs.width && v.height === +prefs.height && v.scale === +prefs.scale); prefs.size = pr ? pr[0] : 'custom'; }
+  const num = (k, lo, hi) => { prefs[k] = Math.min(hi, Math.max(lo, Math.round(+prefs[k] || DEFAULTS[k]))); };
+  num('width', 380, 1000); num('height', 160, 420); num('scale', 70, 150); num('pillH', 22, 44); num('clockSize', 48, 150); num('cardRadius', 4, 28); num('glow', 0, 100);
+  pick('chatMode', ['chat', 'read', 'edit']); pick('chatModel', ['default', 'opus', 'sonnet', 'haiku', 'fable']); pick('chatEffort', ['auto', 'low', 'medium', 'high', 'xhigh', 'max']); pick('chatThinking', ['auto', 'on', 'off']);
+  prefs.chatTall = Boolean(prefs.chatTall); prefs.gameBig = prefs.gameBig !== false; prefs.gameW = Math.min(1400, Math.max(400, Math.round(+prefs.gameW || 760))); prefs.gameH = Math.min(900, Math.max(220, Math.round(+prefs.gameH || 440))); prefs.chatTallH = Math.min(800, Math.max(260, Math.round(+prefs.chatTallH || 460))); prefs.chatDir = prefs.chatDir && path.isAbsolute(String(prefs.chatDir)) ? String(prefs.chatDir).slice(0, 500) : '';
+  prefs.homeDock = prefs.homeDock !== false; prefs.pet = prefs.pet !== false; prefs.petName = String(prefs.petName || 'Glimt').slice(0, 20); if (!/^#[0-9a-f]{6}$/i.test(prefs.petColor || '')) prefs.petColor = '#7a5cff'; prefs.autoHide = prefs.autoHide === true ? 'covered' : ['off', 'covered', 'always'].includes(prefs.autoHide) ? prefs.autoHide : 'off';
+  pick('fsMode', ['ghost', 'hide', 'show']); prefs.ghostOpacity = Math.min(90, Math.max(5, Math.round(+prefs.ghostOpacity || 30))); prefs.hideLine = prefs.hideLine !== false;
+  prefs.showDelay = Math.min(1500, Math.max(0, Math.round(+prefs.showDelay || 0)));
+
+
+
+  prefs.fivemAddr = /^[A-Za-z0-9.-]{1,253}(:\d{1,5})?$/.test(String(prefs.fivemAddr || '').trim()) ? String(prefs.fivemAddr).trim() : '';
+  prefs.fivemTx = /^https?:\/\/[^\s"'<>]{1,300}$/i.test(String(prefs.fivemTx || '').trim()) ? String(prefs.fivemTx).trim() : '';
+  prefs.fivemRes = String(prefs.fivemRes || '').split(/[,\s]+/).filter(x => /^[\w.-]{1,64}$/.test(x)).slice(0, 20).join(', ');
+  prefs.updAuto = prefs.updAuto !== false; prefs.weatherFx = prefs.weatherFx !== false; prefs.weatherFxStr = Math.min(100, Math.max(10, Math.round(+prefs.weatherFxStr || 60))); prefs.celebrate = prefs.celebrate !== false;
+  prefs.petBirthday = /^\d{4}-\d{2}-\d{2}$/.test(String(prefs.petBirthday || '')) ? prefs.petBirthday : ''; pick('quoteKind', ['mix', 'fakta', 'citat', 'kod']);
+  pick('buddy', ['', 'katt', 'spoke', 'pingvin']); pick('petVoice', ['off', 'chirp', 'soft']); prefs.petVoiceVol = Math.min(100, Math.max(5, Math.round(+prefs.petVoiceVol || 70)));
+  pick('pulse', ['off', 'calm', 'beat']); pick('pulseColor', ['cover', 'theme']); pick('explainStyle', ['simple', 'tech', 'translate']);
+  prefs.pulseStrength = Math.min(100, Math.max(10, Math.round(+prefs.pulseStrength || 60)));
+  prefs.vpnAdapter = String(prefs.vpnAdapter || '').slice(0, 120); prefs.netPing = Boolean(prefs.netPing); prefs.netAutoIp = Boolean(prefs.netAutoIp);
+  prefs.pingHost = /^[A-Za-z0-9.:-]{1,253}$/.test(String(prefs.pingHost || '')) ? String(prefs.pingHost) : '1.1.1.1';
+  pick('petTalk', ['off', 'some', 'often']);
+  { const e = { ...DEFAULTS.petEvents, ...(p.petEvents || {}), ...(part.petEvents || {}) }; prefs.petEvents = Object.fromEntries(Object.keys(DEFAULTS.petEvents).map(k => [k, e[k] !== false])); }
+  { const A = { head: ['', 'tomteluva', 'krona', 'renhorn', 'luciakrona', 'horlurar'], face: ['', 'solglasogon', 'stjarnglasogon'], neck: ['', 'halsduk', 'julsjal', 'rosett'], top: ['', 'julstjarna'] };
+    const a = { ...(p.acc || {}), ...(part.acc || {}) }; prefs.acc = Object.fromEntries(Object.keys(A).map(k => [k, A[k].includes(a[k]) ? a[k] : ''])); }
+  { const r0 = { ...DEFAULTS.remind, ...(p.remind || {}), ...(part.remind || {}) }, tm = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null;
+    const items = (Array.isArray(r0.items) ? r0.items : DEFAULTS.remind.items).slice(0, 12).map((x, i) => ({ id: String(x.id || 'c' + i).replace(/[^\w-]/g, '').slice(0, 24) || 'c' + i, name: String(x.name || 'Påminnelse').slice(0, 80), icon: [...String(x.icon || '🔔')].slice(0, 2).join(''), every: Math.min(480, Math.max(1, Math.round(+x.every || 30))), on: x.on !== false }));
+    prefs.remind = { on: r0.on !== false, from: tm(r0.from) || '08:00', to: tm(r0.to) || '23:00', days: ['all', 'weekdays'].includes(r0.days) ? r0.days : 'all', idle: Math.min(60, Math.max(0, Math.round(+r0.idle || 0))),
+      focus: r0.focus !== false, full: r0.full !== false, sound: r0.sound !== false, notify: Boolean(r0.notify), stay: r0.stay !== false, snooze: Math.min(120, Math.max(1, Math.round(+r0.snooze || 10))), items }; }
+  pick('navSize', ['small', 'normal', 'large']); pick('bgMode', ['solid', 'gradient']);
+  for (const c of ['bg', 'bg2', 'textColor']) if (!/^#[0-9a-f]{6}$/i.test(prefs[c])) prefs[c] = DEFAULTS[c];
+  prefs.apps = (Array.isArray(prefs.apps) ? prefs.apps : []).slice(0, 24).map(a => ({ id: String(a.id || Date.now()).slice(0, 40), name: String(a.name || 'App').slice(0, 60), target: String(a.target || '').slice(0, 1000), startup: Boolean(a.startup), dock: a.dock !== false }))
+    .filter(a => a.target.startsWith('appid:') ? /^appid:[\w.!\-{}\\ ]+$/.test(a.target) : path.isAbsolute(a.target));
+  pick('home', ['widgets', 'cards', 'clock', 'dials']);
+  { const ids = new Set((prefs.apps || []).map(a => String(a.id)));
+    const wl = Array.isArray(prefs.widgets) ? prefs.widgets.map(x => ({ t: String(x?.t || ''), w: Math.min(3, Math.max(1, Math.round(+x?.w || 1))) })).filter(x => WIDGET_TYPES.includes(x.t) || (x.t.startsWith('app:') && ids.has(x.t.slice(4)))) : null;
+    prefs.widgets = (wl && wl.length ? wl : DEFAULTS.widgets).slice(0, 10); prefs.widgetRows = +prefs.widgetRows === 2 ? 2 : 1; } pick('clockFont', ['display', 'mono', 'rounded', 'serif', 'condensed']); pick('uiFont', ['segoe', 'mono', 'serif']);
+  prefs.clockWeight = [300, 500, 700, 800, 900].includes(+prefs.clockWeight) ? +prefs.clockWeight : 800;
+  for (const c of ['clockColor']) if (!/^#[0-9a-f]{6}$/i.test(prefs[c])) prefs[c] = DEFAULTS[c];
+  if (prefs.clockGrad && !/^#[0-9a-f]{6},#[0-9a-f]{6}$/i.test(prefs.clockGrad)) prefs.clockGrad = '';
+  prefs.radius = Math.min(40, Math.max(8, Math.round(+prefs.radius || 30))); prefs.border = Boolean(prefs.border);
+  const tc = {}; for (const [k, v] of Object.entries(prefs.tabColors || {})) if (ALL_TABS.includes(k) && /^#[0-9a-f]{6}$/i.test(v)) tc[k] = v; prefs.tabColors = tc;
+  for (const k of Object.keys(prefs.keys)) if (!(k in KEY_DEFAULTS) || !/^[A-Za-z0-9+]{1,60}$/.test(String(prefs.keys[k]))) prefs.keys[k] = KEY_DEFAULTS[k] || '';
+  if (!['left', 'center', 'right', 'custom'].includes(prefs.pos)) prefs.pos = 'center';
+  prefs.customX = Math.round(+prefs.customX || 0); prefs.customY = Math.max(0, Math.round(+prefs.customY || 0));
+  prefs.delay = Math.min(5000, Math.max(200, Number(prefs.delay) || 700));
+  if (!/^#[0-9a-f]{6}$/i.test(prefs.accent)) prefs.accent = DEFAULTS.accent;
+  prefs.name = String(prefs.name || '').slice(0, 40);
+  fs.writeFileSync(prefsFile(), JSON.stringify(prefs, null, 2));
+  for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('prefs', prefs);
+  place(lastKind);
+  if ('keys' in part) registerKeys();
+  if ('autoHide' in part || 'fsMode' in part) setTimeout(() => pushLook(), 0);
+  try { tray?.setContextMenu(trayMenu()); } catch {}
+  if ('autostart' in part) applyAutostart(Boolean(prefs.autostart));
+  if ('city' in part || 'weatherOn' in part) pollWeather();
+  if ('ics' in part) pollIcs();
+  return prefs;
+}
+const smallWidth = () => { const p = getPrefs().pill; return 60 + (p.status ? 120 : 10) + ['clock', 'jobs', 'cpu', 'ram'].filter(k => p[k]).length * 74; };
+let lastKind = 'small', tallNow = null;
+const SIZES = { compact: [520, 205], normal: [600, 236], large: [700, 275] };
+const SIZE = { small: [300, 28], get big() { const P = getPrefs(); return [P.width, P.height]; } };
+function place(kind) {
+  if (!win || win.isDestroyed()) return;
+  lastKind = kind;
+  const P = getPrefs(), disp = screen.getAllDisplays().find(d => String(d.id) === String(P.display)) || screen.getPrimaryDisplay();
+  const [w00, h00] = SIZE.big, w = tallNow?.w ? Math.max(w00, tallNow.w) : w00, h0 = tallNow?.h ? Math.max(h00, tallNow.h) : h00, h = h0 + (P.style === 'floating' ? 10 : 0) + 2, area = disp.workArea, pos = P.pos;
+  if (editingPos) return;
+  let x = pos === 'left' ? area.x + 24 : pos === 'right' ? area.x + area.width - w - 24 : area.x + (area.width - w) / 2, y = area.y;
+  if (pos === 'custom') { x = Math.min(Math.max(area.x, area.x + P.customX), area.x + area.width - w); y = Math.min(Math.max(area.y, area.y + P.customY), area.y + area.height - h); }
+  const nb = { x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h) }, b = win.getBounds();
+  if (b.x !== nb.x || b.y !== nb.y || b.width !== nb.width || b.height !== nb.height) { win.setResizable(true); win.setBounds(nb, false); win.setResizable(false); }
+  updateHit(true);
+}
+// vilken del av fönstret som är "ön" just nu (resten släpper igenom klick)
+let bubble = null; // pratbubblan under ön (CSS-px i fönstret)
+ipcMain.on('win:bubble', (_e, r) => { bubble = r && r.w > 0 ? { x: +r.x || 0, y: +r.y || 0, w: Math.min(900, +r.w), h: Math.min(400, +r.h) } : null; updateHit(true); });
+function bubbleRect() { if (!bubble || !win) return null; const b = win.getBounds(), z = getPrefs().scale / 100; return { x: b.x + Math.round(bubble.x * z), y: b.y + Math.round(bubble.y * z), width: Math.round(bubble.w * z), height: Math.round(bubble.h * z) }; }
+function activeRect() {
+  const b = win.getBounds(), P = getPrefs(), z = P.scale / 100, top = P.style === 'floating' ? 10 : 0;
+  if (lastKind !== 'small') return { x: b.x, y: b.y, width: b.width, height: b.height };
+  const pw = Math.round((pillW || 200) * z), ph = Math.round(P.pillH * z) + top;
+  const x = P.pos === 'left' ? b.x : P.pos === 'right' ? b.x + b.width - pw : b.x + Math.round((b.width - pw) / 2);
+  return { x, y: b.y, width: pw, height: ph };
+}
+function createWindow() {
+  win = new BrowserWindow({ width: SIZE.small[0], height: SIZE.small[1], frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, resizable: false, movable: false, thickFrame: false, minWidth: 1, minHeight: 1, useContentSize: true, hasShadow: false,
+    backgroundColor: '#00000000', icon: path.join(__dirname, 'icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', e => e.preventDefault());
+  place(process.env.ISLAND_OPEN ? 'big' : 'small');
+  win.loadFile('index.html');
+}
+app.whenReady().then(async () => {
+  try { await core.start(token()); } catch (e) { dialog.showErrorBox('Claude Island', `Port ${core.PORT} är upptagen (kör du redan appen?).\n${e.message}`); }
+  createWindow();
+  makeTray();
+  core.listeners.add(snap => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('snapshot', snap); });
+  registerKeys();
+});
+ipcMain.on('win:size', (_e, kind) => place(kind));
+let pillW = 0;
+ipcMain.on('win:pillWidth', (_e, w) => { pillW = Math.max(100, Math.min(560, Math.round(Number(w) || 0))); updateHit(true); });
+ipcMain.handle('win:startOpen', () => process.env.ISLAND_OPEN || '');
+app.on('window-all-closed', () => app.quit());
+if (process.env.ISLAND_SETTINGS) app.whenReady().then(() => setTimeout(() => openSettings(process.env.ISLAND_SETTINGS), 500));
+
+ipcMain.handle('snapshot', () => core.snapshot());
+ipcMain.handle('hooks:state', () => { const s = JSON.stringify(readSettings()); return { installed: s.includes(`127.0.0.1:${core.PORT}/hook`), file: settingsPath() }; });
+ipcMain.handle('hooks:install', async () => {
+  const r = await dialog.showMessageBox(win, { type: 'question', buttons: ['Avbryt', 'Lägg till'], defaultId: 0, cancelId: 0, title: 'Lägg till hooks',
+    message: 'Lägga till Claude Code-hooks?', detail: `Ändrar ${settingsPath()}. En säkerhetskopia sparas bredvid. Hookarna skickar händelser (verktyg, prompter, status) bara till 127.0.0.1 på din egen dator. Du kan ta bort dem med knappen "Ta bort hooks".` });
+  if (r.response !== 1) return { ok: false };
+  const p = settingsPath(); fs.mkdirSync(path.dirname(p), { recursive: true });
+  if (fs.existsSync(p)) fs.copyFileSync(p, p + '.island-backup-' + Date.now());
+  fs.writeFileSync(p, JSON.stringify(core.withHooks(readSettings(), token()), null, 2)); return { ok: true };
+});
+ipcMain.handle('hooks:remove', () => { const p = settingsPath(); if (fs.existsSync(p)) { fs.copyFileSync(p, p + '.island-backup-' + Date.now()); fs.writeFileSync(p, JSON.stringify(core.withoutHooks(readSettings()), null, 2)); } return { ok: true }; });
+ipcMain.on('win:close', () => app.quit());
+ipcMain.on('win:min', () => win?.minimize());
+
+// ---- Proton-genvägar: öppnar bara dina installerade Proton-program, aldrig webben ----
+const PROTON = { mail: { name: 'Proton Mail' }, pass: { name: 'Proton Pass' }, auth: { name: 'Proton Authenticator' }, vpn: { name: 'Proton VPN' } };
+const cfgFile = () => path.join(app.getPath('userData'), 'apps.json');
+const cfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch { return {}; } };
+ipcMain.handle('proton:state', () => { const c = cfg(); return Object.fromEntries(Object.keys(PROTON).map(k => { const f = (c[k] && fs.existsSync(c[k])) ? c[k] : findProton(k); return [k, { name: PROTON[k].name, app: Boolean(f), chosen: Boolean(c[k]), path: f || '' }]; })); });
+// Hittar installerade Proton-appar via deras genvägar i Start-menyn (och vanliga installationsmappar). Öppnar ALDRIG webben.
+const PROTON_NAMES = { mail: [/^proton ?mail\b(?!.*bridge)/i], pass: [/^proton ?pass\b/i], auth: [/^proton ?authenticator\b/i], vpn: [/^proton ?vpn\b/i] };
+// Windows-appar (t.ex. från Microsoft Store) saknar exe-genväg. Fast, skrivskyddat kommando: listar bara installerade appars namn och ID.
+let startApps = [];
+function loadStartApps() {
+  if (process.platform !== 'win32') return;
+  require('node:child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-StartApps | Where-Object Name -like "*Proton*" | Select-Object Name, AppID | ConvertTo-Json -Compress'],
+    { windowsHide: true, timeout: 15000 }, (err, out) => { if (err) return; try { const j = JSON.parse(String(out || '[]')); startApps = (Array.isArray(j) ? j : [j]).filter(a => a && a.Name && a.AppID); send('prefs', getPrefs()); } catch {} });
+}
+app.whenReady().then(() => setTimeout(loadStartApps, 1500));
+function findProton(key) {
+  const roots = [path.join(process.env.APPDATA || '', 'Microsoft\\Windows\\Start Menu\\Programs'), path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft\\Windows\\Start Menu\\Programs')];
+  const walk = (dir, depth) => { let out = []; let ents = []; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
+    for (const e of ents) { const p = path.join(dir, e.name); if (e.isDirectory() && depth < 3) out = out.concat(walk(p, depth + 1)); else if (/\.(lnk|url|exe)$/i.test(e.name)) out.push(p); } return out; };
+  for (const r of roots) for (const f of walk(r, 0)) { const n = path.basename(f).replace(/\.(lnk|url|exe)$/i, ''); if (PROTON_NAMES[key].some(rx => rx.test(n)) && !/uninstall|avinstall/i.test(n)) return f; }
+  const exes = { mail: [path.join(process.env.LOCALAPPDATA || '', 'proton_mail', 'Proton Mail.exe')], pass: [path.join(process.env.LOCALAPPDATA || '', 'Programs', 'ProtonPass', 'ProtonPass.exe')],
+    vpn: [path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Proton', 'VPN', 'ProtonVPN.Launcher.exe')] }[key] || [];
+  const found = exes.find(p => fs.existsSync(p)); if (found) return found;
+  const sa = startApps.find(a => PROTON_NAMES[key].some(rx => rx.test(a.Name)) && !/uninstall|avinstall/i.test(a.Name));
+  return sa ? 'appid:' + sa.AppID : '';
+}
+function openTarget(t) {
+  if (t.startsWith('appid:')) { const id = t.slice(6); if (!/^[\w.!\-{}\\ ]+$/.test(id)) return Promise.resolve('bad id');
+    return new Promise(r => require('node:child_process').execFile('explorer.exe', ['shell:AppsFolder\\' + id], { windowsHide: true }, () => r(''))); }
+  return shell.openPath(t);
+}
+ipcMain.handle('proton:open', async (_e, key) => {
+  const p = PROTON[key]; if (!p) return { ok: false };
+  let exe = cfg()[key] && fs.existsSync(cfg()[key]) ? cfg()[key] : findProton(key);
+  if (!exe) { loadStartApps(); await new Promise(r => setTimeout(r, 2500)); exe = findProton(key); }
+  if (!exe) return { ok: false, error: 'not-found', name: p.name };
+  const err = await openTarget(exe); return { ok: !err, error: err || undefined };
+});
+ipcMain.handle('proton:found', () => Object.fromEntries(Object.keys(PROTON).map(k => [k, (cfg()[k] && fs.existsSync(cfg()[k])) ? cfg()[k] : findProton(k)])));
+ipcMain.handle('proton:pick', async (_e, key) => {
+  if (!PROTON[key]) return { ok: false };
+  const r = await dialog.showOpenDialog(win, { title: `Välj ${PROTON[key].name} (.exe)`, properties: ['openFile'], filters: [{ name: 'Program', extensions: ['exe', 'lnk'] }] });
+  if (r.canceled || !r.filePaths[0]) return { ok: false };
+  const c = cfg(); c[key] = r.filePaths[0]; fs.writeFileSync(cfgFile(), JSON.stringify(c)); return { ok: true };
+});
+ipcMain.handle('proton:clear', (_e, key) => { const c = cfg(); delete c[key]; fs.writeFileSync(cfgFile(), JSON.stringify(c)); return { ok: true }; });
+
+// ---- CPU / RAM (Node) och GPU (fast skript gpu.ps1.txt, bara läsning) ----
+let gpuVal = null, gp = null, gpBusy = false, gpFails = 0;
+function pollGpu() {
+  if (process.platform !== 'win32' || gpFails > 3 || gpBusy) return;
+  if (!gp || gp.killed) {
+    const script = fs.readFileSync(path.join(__dirname, 'gpu.ps1.txt'), 'utf8');
+    gp = require('node:child_process').spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+    let buf = ''; gp.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const v = parseInt(buf.slice(0, i)); buf = buf.slice(i + 1); gpBusy = false; gpuVal = Number.isFinite(v) && v >= 0 ? v : null; } });
+    gp.on('exit', () => { gp = null; gpBusy = false; gpFails++; });
+  }
+  gpBusy = true; try { gp.stdin.write('q\n'); } catch { gpBusy = false; }
+}
+setInterval(pollGpu, 2500); app.on('before-quit', () => { try { gp?.kill(); } catch {} });
+
+let prevCpu = os.cpus().map(c => c.times);
+ipcMain.handle('sys', () => {
+  const now = os.cpus().map(c => c.times); let idle = 0, total = 0;
+  now.forEach((t, i) => { const p = prevCpu[i] || t; const d = k => t[k] - p[k]; const tot = d('user') + d('nice') + d('sys') + d('idle') + d('irq'); idle += d('idle'); total += tot; });
+  prevCpu = now;
+  return { cpu: total ? Math.round(100 * (1 - idle / total)) : 0, ram: Math.round(100 * (1 - os.freemem() / os.totalmem())), gpu: gpuVal };
+});
+
+// ---- inställningar ----
+ipcMain.handle('prefs:get', () => ({ ...getPrefs(), user: os.userInfo().username, version: app.getVersion() }));
+ipcMain.handle('prefs:set', (_e, part) => setPrefs(part && typeof part === 'object' ? part : {}));
+function openSettings(p) {
+  if (setWin && !setWin.isDestroyed()) return setWin.focus();
+  setWin = new BrowserWindow({ width: 1080, height: 720, minWidth: 860, minHeight: 560, backgroundColor: '#08080a', autoHideMenuBar: true, title: 'Claude Island – inställningar', show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  setWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  setWin.webContents.on('will-navigate', e => e.preventDefault());
+  setWin.once('ready-to-show', () => setWin.show());
+  setWin.loadFile('settings.html', p ? { query: { p } } : undefined);
+}
+app.whenReady().then(() => setTimeout(() => { if (!getPrefs().askedSetup) openSettings('setup'); }, 1800)); // första start: välj vad du vill ha
+ipcMain.on('win:settings', (_e, p) => openSettings(typeof p === 'string' && /^[a-z]{2,12}$/.test(p) ? p : undefined));
+
+// ---- lokal lagring: anteckningar, kalender, fack (bara på din dator) ----
+const dataFile = () => path.join(app.getPath('userData'), 'data.json');
+const LIMITS = { notes: 50, events: 200, tray: 30 };
+let data = null;
+function getData() { if (!data) { try { data = JSON.parse(fs.readFileSync(dataFile(), 'utf8')); } catch { data = {}; } for (const k of Object.keys(LIMITS)) if (!Array.isArray(data[k])) data[k] = []; } return data; }
+function saveData() { fs.writeFileSync(dataFile(), JSON.stringify(data)); for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('data', data); }
+ipcMain.handle('data:get', () => getData());
+ipcMain.handle('data:set', (_e, key, list) => {
+  if (!(key in LIMITS) || !Array.isArray(list)) return getData();
+  const d = getData();
+  if (key === 'notes') d.notes = list.slice(0, LIMITS.notes).map(x => ({ id: String(x.id || Date.now()), text: String(x.text || '').slice(0, 5000), at: Number(x.at) || Date.now() }));
+  if (key === 'events') d.events = list.slice(0, LIMITS.events).map(x => ({ id: String(x.id || Date.now()), title: String(x.title || '').slice(0, 120), at: Number(x.at) || Date.now() })).sort((a, b) => a.at - b.at);
+  if (key === 'tray') d.tray = list.slice(0, LIMITS.tray).map(String).filter(p => path.isAbsolute(p) && fs.existsSync(p));
+  saveData(); return d;
+});
+// fack: dra ut en fil, öppna, visa i mappen
+const dragIcon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGUlEQVR4nGO4Umz1nxLMMGrAqAGjBgwXAwAsPIAfG0XlCwAAAABJRU5ErkJggg==');
+ipcMain.on('tray:drag', (e, p) => { if (getData().tray.includes(p) && fs.existsSync(p)) e.sender.startDrag({ file: p, icon: dragIcon }); });
+ipcMain.handle('tray:open', (_e, p) => getData().tray.includes(p) ? shell.openPath(p) : 'not in tray');
+ipcMain.handle('tray:show', (_e, p) => { if (getData().tray.includes(p)) shell.showItemInFolder(p); });
+ipcMain.handle('tray:info', () => getData().tray.map(p => { let size = 0, dir = false; try { const s = fs.statSync(p); size = s.size; dir = s.isDirectory(); } catch {} return { path: p, name: path.basename(p), size, dir }; }));
+
+// ---- urklippshistorik: AV som standard, bara i minnet, försvinner när appen stängs ----
+let clips = [], lastClip = '';
+setInterval(async () => {
+  if (!getPrefs().clips) { if (clips.length) clips = []; return; }
+  let t = ''; try { t = await clipboard.readText(); t = typeof t === 'string' ? t : ''; } catch {}
+  if (!t || t === lastClip || t.length > 20000) return; lastClip = t;
+  clips = [{ text: t, at: Date.now() }, ...clips.filter(c => c.text !== t)].slice(0, 25);
+  for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('clips', clips);
+}, 1000);
+ipcMain.handle('clips:get', () => clips);
+ipcMain.handle('clips:copy', async (_e, i) => { const c = clips[i]; if (c) { lastClip = c.text; await clipboard.writeText(c.text); } return Boolean(c); });
+ipcMain.handle('clips:clear', () => { clips = []; return clips; });
+
+const send = (ch, v) => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(ch, v); };
+
+// ---- musik: fast skript (media.ps1.txt), bara läsning + spela/pausa/nästa/föregående ----
+const { spawn } = require('node:child_process');
+let mp = null, mpBuf = '', mpWait = [], music = null, mpFails = 0;
+function mediaProc() {
+  if (process.platform !== 'win32' || mpFails > 3) return null;
+  if (mp && !mp.killed) return mp;
+  const script = fs.readFileSync(path.join(__dirname, 'media.ps1.txt'), 'utf8');
+  mp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  mp.stdout.on('data', d => { mpBuf += d; let i; while ((i = mpBuf.indexOf('\n')) >= 0) { const l = mpBuf.slice(0, i).trim(); mpBuf = mpBuf.slice(i + 1); const r = mpWait.shift(); try { r?.(JSON.parse(l)); } catch { r?.(null); } } });
+  mp.on('exit', () => { mp = null; mpFails++; for (const r of mpWait.splice(0)) r(null); });
+  return mp;
+}
+function media(cmd) {
+  if (!['state', 'toggle', 'next', 'prev'].includes(cmd)) return Promise.resolve(null);
+  const p = mediaProc(); if (!p) return Promise.resolve(null);
+  return new Promise(r => { const t = setTimeout(() => r(null), 6000); mpWait.push(v => { clearTimeout(t); r(v); }); p.stdin.write(cmd + '\n'); });
+}
+async function pollMusic(cmd = 'state') {
+  const r = await media(cmd); if (!r) return music;
+  if (r.none) music = null; else {
+    const same = music && music.title === r.title && music.artist === r.artist;
+    if (r.art === undefined && same) r.art = music.art;
+    if (!r.art && same && music.webArt) r.art = music.art, r.webArt = true;
+    music = r;
+    if (!music.art && getPrefs().webArt && music.title) webCover(music.title, music.artist).then(a => { if (a && music && music.title === r.title && !music.art) { music.art = a; music.webArt = true; send('music', music); } });
+  }
+  send('music', music); return music;
+}
+setInterval(() => pollMusic(), 2500);
+// omslag från Apples öppna katalog (itunes.apple.com) när Windows inte ger någon bild. Bara låtnamn + artist skickas.
+const coverCache = new Map();
+async function webCover(title, artist) {
+  const key = `${title}|${artist}`; if (coverCache.has(key)) return coverCache.get(key);
+  coverCache.set(key, null);
+  try {
+    const term = `${artist || ''} ${title}`.replace(/\(.*?\)|\[.*?\]|feat\..*$/gi, '').trim().slice(0, 150);
+    const j = await (await net.fetch('https://itunes.apple.com/search?media=music&entity=song&limit=5&term=' + encodeURIComponent(term))).json();
+    const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9åäö]/g, '');
+    const hit = (j.results || []).find(x => norm(x.trackName).startsWith(norm(title).slice(0, 8)) && (!artist || norm(x.artistName).includes(norm(artist).slice(0, 6)) || norm(artist).includes(norm(x.artistName).slice(0, 6)))) || null;
+    if (!hit?.artworkUrl100) return null;
+    const img = await net.fetch(hit.artworkUrl100.replace('100x100bb', '400x400bb'));
+    if (!img.ok) return null;
+    const b64 = Buffer.from(await img.arrayBuffer()).toString('base64');
+    if (coverCache.size > 200) coverCache.clear(); coverCache.set(key, b64); return b64;
+  } catch { return null; }
+}
+if (process.env.ISLAND_FAKE_MUSIC) music = JSON.parse(process.env.ISLAND_FAKE_MUSIC); // bara för test
+ipcMain.handle('music:get', () => music);
+ipcMain.handle('music:cmd', (_e, c) => pollMusic(c));
+app.on('before-quit', () => { try { mp?.kill(); } catch {} });
+
+// ---- Proton Mail via Proton Mail Bridge: bara antal olästa, bara 127.0.0.1 ----
+const bridge = require('./mail-bridge.cjs');
+const mailFile = () => path.join(app.getPath('userData'), 'mail.json');
+const mailCfg = () => { try { return JSON.parse(fs.readFileSync(mailFile(), 'utf8')); } catch { return null; } };
+let mailState = { set: false };
+async function pollMail() {
+  const c = mailCfg(); if (!c) { mailState = { set: false }; return send('mail', mailState); }
+  let pass = ''; try { pass = safeStorage.decryptString(Buffer.from(c.sealed, 'base64')); } catch { mailState = { set: true, ok: false, error: 'locked' }; return send('mail', mailState); }
+  const r = await bridge.unread({ port: c.port, user: c.user, pass });
+  mailState = { set: true, user: c.user, port: c.port, at: Date.now(), ...r }; send('mail', mailState); return mailState;
+}
+setInterval(pollMail, 120000); app.whenReady().then(() => setTimeout(pollMail, 3000));
+ipcMain.handle('mail:get', () => mailState);
+ipcMain.handle('mail:refresh', () => pollMail());
+ipcMain.handle('mail:save', async (_e, { user, pass, port } = {}) => {
+  user = String(user || '').trim().slice(0, 200); port = Math.round(Number(port) || 1143);
+  if (!user || !pass || port < 1 || port > 65535) return { ok: false, error: 'missing' };
+  const test = await bridge.unread({ port, user, pass: String(pass) });
+  if (!test.ok) return test;
+  if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'no-safe-storage' };
+  fs.writeFileSync(mailFile(), JSON.stringify({ user, port, sealed: safeStorage.encryptString(String(pass)).toString('base64') }), { mode: 0o600 });
+  return pollMail();
+});
+ipcMain.handle('mail:forget', () => { fs.rmSync(mailFile(), { force: true }); return pollMail(); });
+
+ipcMain.handle('displays', () => screen.getAllDisplays().map((d, i) => ({ id: String(d.id), name: `Skärm ${i + 1}${d.id === screen.getPrimaryDisplay().id ? ' (huvud)' : ''} · ${d.size.width}×${d.size.height}` })));
+
+// ---- kortkommandon ----
+let keyStatus = {};
+function registerKeys() {
+  globalShortcut.unregisterAll(); keyStatus = {};
+  const k = getPrefs().keys;
+  for (const [name, acc] of Object.entries(k)) {
+    if (!acc) continue;
+    const fn = name === 'explain' ? () => { if (!win) return; const t = clipboard.readText().trim(); win.show(); win.webContents.send('explain', t.slice(0, 8000)); }
+      : name === 'snap' ? () => startSnap() : name === 'open' ? () => { if (!win) return; win.show(); win.webContents.send('goto', 'home'); }
+      : name === 'tuck' ? () => { if (!win) return; win.isVisible() ? win.hide() : win.show(); }
+      : () => { if (!win) return; win.show(); win.webContents.send('goto', name); };
+    let ok = false; try { ok = globalShortcut.register(acc, fn); } catch {}
+    keyStatus[name] = ok;
+  }
+  send('keys', keyStatus);
+}
+ipcMain.handle('keys:status', () => keyStatus);
+ipcMain.handle('keys:reset', () => setPrefs({ keys: KEY_DEFAULTS }));
+
+// ================= nätverk och VPN (Nät-fliken) =================
+const { execFile } = require('node:child_process');
+const VPN_RE = /proton|wireguard|wintun|openvpn|\btun\b|tap-|vpn/i;
+function ifaces() {
+  const out = []; for (const [name, list] of Object.entries(os.networkInterfaces())) { const v4 = (list || []).find(a => a.family === 'IPv4' && !a.internal); if (v4) out.push({ name, ip: v4.address }); }
+  return out;
+}
+function vpnState() {
+  const want = getPrefs().vpnAdapter, list = ifaces(), hit = want ? list.find(x => x.name === want) : list.find(x => VPN_RE.test(x.name));
+  return { on: Boolean(hit), name: hit?.name || want || '', ip: hit?.ip || '' };
+}
+const run = (cmd, args, ms = 4000) => new Promise(res => { try { execFile(cmd, args, { windowsHide: true, timeout: ms, encoding: 'latin1' }, (e, out) => res(e ? '' : String(out || ''))); } catch { res(''); } });
+let wifiCache = { t: 0, v: null };
+async function wifi() {
+  if (process.platform !== 'win32') return null;
+  if (Date.now() - wifiCache.t < 10000) return wifiCache.v;
+  const o = await run('netsh', ['wlan', 'show', 'interfaces']), ssid = /^\s*SSID\s*:\s*(.+)$/m.exec(o), sig = /(\d{1,3})\s*%/.exec(o);
+  wifiCache = { t: Date.now(), v: ssid ? { ssid: ssid[1].trim(), signal: sig ? +sig[1] : null } : null }; return wifiCache.v;
+}
+let lastBytes = null;
+async function throughput() {
+  if (process.platform !== 'win32') return null;
+  const o = await run('netstat', ['-e']), m = /^\S[^\n\d]*?\s(\d{3,})\s+(\d{3,})\s*$/m.exec(o); if (!m) return null;
+  const now = Date.now(), rx = +m[1], tx = +m[2], prev = lastBytes; lastBytes = { t: now, rx, tx };
+  if (!prev || now - prev.t > 15000 || rx < prev.rx) return null;
+  const dt = (now - prev.t) / 1000; return { down: Math.max(0, (rx - prev.rx) / dt), up: Math.max(0, (tx - prev.tx) / dt) };
+}
+let protonRun = { t: 0, v: false };
+async function protonVpnRunning() {
+  if (process.platform !== 'win32') return false; if (Date.now() - protonRun.t < 15000) return protonRun.v;
+  const o = await run('tasklist', ['/FO', 'CSV', '/NH', '/FI', 'IMAGENAME eq ProtonVPN*']); protonRun = { t: Date.now(), v: /protonvpn/i.test(o) }; return protonRun.v;
+}
+function tcpPing(host, port = 443, ms = 3000) {
+  return new Promise(res => { const t0 = process.hrtime.bigint(), sock = require('node:net').connect({ host, port }); let done = false;
+    const end = v => { if (done) return; done = true; sock.destroy(); res(v); };
+    sock.setTimeout(ms, () => end(null)); sock.once('connect', () => end(Math.round(Number(process.hrtime.bigint() - t0) / 1e5) / 10)); sock.once('error', () => end(null)); });
+}
+let lastPing = null;
+ipcMain.handle('net:info', async () => {
+  const p = getPrefs(); if (p.netPing) lastPing = await tcpPing(p.pingHost);
+  const [w, tp, pr] = await Promise.all([wifi(), throughput(), protonVpnRunning()]);
+  return { vpn: vpnState(), protonApp: pr, wifi: w, rate: tp, ifaces: ifaces(), ping: p.netPing ? lastPing : undefined, host: p.pingHost };
+});
+ipcMain.handle('net:ip', async () => {
+  try { const r = await net.fetch('https://1.1.1.1/cdn-cgi/trace', { cache: 'no-store' }); const t = await r.text(), g = k => (new RegExp('^' + k + '=(.*)$', 'm').exec(t) || [])[1] || '';
+    return { ok: true, ip: g('ip'), loc: g('loc'), colo: g('colo') }; } catch (e) { return { ok: false, error: e.message }; }
+});
+let speedBusy = false;
+ipcMain.handle('net:speed', async () => {
+  if (speedBusy) return { ok: false, error: 'Testet körs redan.' }; speedBusy = true;
+  try {
+    const ping = await tcpPing('speed.cloudflare.com');
+    let t0 = Date.now(), got = 0; const r = await net.fetch('https://speed.cloudflare.com/__down?bytes=25000000', { cache: 'no-store' }), rd = r.body.getReader();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; send('net-speed', { phase: 'down', bytes: got, of: 25000000 }); if (Date.now() - t0 > 15000) { await rd.cancel(); break; } }
+    const down = got * 8 / ((Date.now() - t0) / 1000) / 1e6;
+    send('net-speed', { phase: 'up' }); const body = Buffer.alloc(8000000, 97); t0 = Date.now();
+    await net.fetch('https://speed.cloudflare.com/__up', { method: 'POST', body, cache: 'no-store' }); const up = body.length * 8 / ((Date.now() - t0) / 1000) / 1e6;
+    bump('speedtests'); return { ok: true, down: Math.round(down * 10) / 10, up: Math.round(up * 10) / 10, ping };
+  } catch (e) { return { ok: false, error: e.message }; } finally { speedBusy = false; }
+});
+// VPN-vakt: säger till ön när VPN går på eller av (bara lokala nätverkskort, inget på internet)
+let vpnLast = null;
+setInterval(() => { const v = vpnState(); if (vpnLast !== null && v.on !== vpnLast) send('vpn', v); vpnLast = v.on; }, 5000);
+ipcMain.handle('net:vpn', () => vpnState());
+// pingen i pillret (om påslagen)
+setInterval(async () => { const p = getPrefs(); if (p.netPing && p.pill.ping) { lastPing = await tcpPing(p.pingHost); send('ping', lastPing); } }, 10000);
+
+// ================= musikpuls: systemljudet analyseras lokalt i ön, inget spelas in eller sparas =================
+app.whenReady().then(() => {
+  session.defaultSession.setDisplayMediaRequestHandler(async (req, cb) => {
+    try { if (!win || !req.frame || !/index\.html/.test(req.frame.url) || getPrefs().pulse !== 'beat') return cb({});
+      const s = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } }); cb({ video: s[0], audio: 'loopback' }); } catch { cb({}); }
+  });
+});
+
+
+
+// ---- fiendernas bilder i Tomtejakten: egna bilder ligger i din profilmapp och följer aldrig med uppdateringar ----
+const facesDir = () => path.join(app.getPath('userData'), 'faces');
+app.whenReady().then(() => { try { // flytta personliga bilder från en äldre installation hit
+  if (!fs.existsSync(path.join(__dirname, 'assets', 'faces.json')) && !fs.existsSync(facesDir())) { fs.mkdirSync(facesDir(), { recursive: true }); for (const i of [0, 1, 2]) { const f = path.join(__dirname, 'assets', `face${i}.png`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(facesDir(), `face${i}.png`)); } }
+} catch {} });
+ipcMain.handle('faces:get', () => [0, 1, 2].map(i => { const f = path.join(facesDir(), `face${i}.png`); try { return 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'); } catch { return null; } }));
+ipcMain.handle('faces:pick', async (_e, i) => {
+  i = Math.max(0, Math.min(2, Math.floor(+i || 0)));
+  const r = await dialog.showOpenDialog(setWin && !setWin.isDestroyed() ? setWin : undefined, { title: 'Välj en bild', properties: ['openFile'], filters: [{ name: 'Bilder', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'] }] });
+  if (r.canceled || !r.filePaths[0]) return false;
+  let img = nativeImage.createFromPath(r.filePaths[0]); const s = img.getSize(); if (!s.width) return false;
+  const side = Math.min(s.width, s.height); img = img.crop({ x: Math.round((s.width - side) / 2), y: Math.round((s.height - side) / 2), width: side, height: side }).resize({ width: 128, height: 128 });
+  fs.mkdirSync(facesDir(), { recursive: true }); fs.writeFileSync(path.join(facesDir(), `face${i}.png`), img.toPNG()); send('faces', true); return true;
+});
+ipcMain.handle('faces:reset', (_e, i) => { for (const k of i == null ? [0, 1, 2] : [+i]) fs.rmSync(path.join(facesDir(), `face${k}.png`), { force: true }); send('faces', true); return true; });
+// ================= FiveM-server: status från serverns egna öppna sidor (dynamic.json, players.json, info.json) =================
+const fivemPwFile = () => path.join(app.getPath('userData'), 'fivem-rcon.json');
+const fxClean = t => String(t || '').replace(/\^\d/g, '').replace(/~[a-zA-Z]~/g, '').trim();
+let fivemState = { set: false }, fivemInfo = { t: 0, v: null };
+async function fxGet(base, p, ms = 5000) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms), t0 = Date.now();
+  try { const r = await net.fetch(base + p, { signal: ac.signal, cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return { j: await r.json(), ms: Date.now() - t0 }; } finally { clearTimeout(t); }
+}
+async function fivemPoll() {
+  const a = getPrefs().fivemAddr; if (!a) { fivemState = { set: false }; return fivemState; }
+  const base = 'http://' + (a.includes(':') ? a : a + ':30120'), prevOn = fivemState.online;
+  try {
+    const d = await fxGet(base, '/dynamic.json'); let players = [];
+    try { players = (await fxGet(base, '/players.json')).j.map(p => ({ id: p.id, name: fxClean(p.name), ping: p.ping })).sort((x, y) => x.name.localeCompare(y.name, 'sv')); } catch {}
+    if (Date.now() - fivemInfo.t > 300000) { try { fivemInfo = { t: Date.now(), v: (await fxGet(base, '/info.json')).j }; } catch {} }
+    const i = fivemInfo.v || {};
+    fivemState = { set: true, online: true, addr: a, ms: d.ms, clients: +d.j.clients || players.length, max: +d.j.sv_maxclients || +i.vars?.sv_maxClients || 0, name: fxClean(d.j.hostname || i.vars?.sv_projectName || a),
+      map: d.j.mapname || '', game: d.j.gametype || '', players, resources: (i.resources || []).length, version: String(i.server || '').split(' ')[0], tx: getPrefs().fivemTx, rcon: fs.existsSync(fivemPwFile()), at: Date.now() };
+  } catch (e) { fivemState = { set: true, online: false, addr: a, error: e.name === 'AbortError' ? 'Svarar inte' : e.message, tx: getPrefs().fivemTx, rcon: fs.existsSync(fivemPwFile()), at: Date.now() }; }
+  if (prevOn !== undefined && prevOn !== fivemState.online) send('fivem-change', fivemState);
+  send('fivem', fivemState); return fivemState;
+}
+setInterval(() => { if (getPrefs().fivemAddr) fivemPoll(); }, 30000); app.whenReady().then(() => setTimeout(() => { if (getPrefs().fivemAddr) fivemPoll(); }, 5000));
+ipcMain.handle('fivem:status', () => fivemPoll());
+ipcMain.handle('fivem:connect', () => { const a = getPrefs().fivemAddr; if (a) shell.openExternal('fivem://connect/' + (a.includes(':') ? a : a + ':30120')); });
+ipcMain.handle('fivem:tx', () => { const u = getPrefs().fivemTx; if (/^https?:\/\//i.test(u)) shell.openExternal(u); });
+ipcMain.handle('fivem:setpw', (_e, pw) => {
+  if (!pw) { fs.rmSync(fivemPwFile(), { force: true }); return { ok: true }; }
+  if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Kan inte spara lösenord säkert på den här datorn.' };
+  fs.writeFileSync(fivemPwFile(), JSON.stringify({ sealed: safeStorage.encryptString(String(pw).slice(0, 200)).toString('base64') }), { mode: 0o600 }); return { ok: true };
+});
+// RCON (FXServers inbyggda): bara "restart <resurs>" och "ensure <resurs>" skickas härifrån
+ipcMain.handle('fivem:restart', async (_e, res) => {
+  res = String(res || ''); if (!/^[\w.-]{1,64}$/.test(res)) return { ok: false, error: 'Ogiltigt resursnamn.' };
+  const a = getPrefs().fivemAddr; if (!a) return { ok: false, error: 'Ingen server inlagd.' };
+  let pw = ''; try { pw = safeStorage.decryptString(Buffer.from(JSON.parse(fs.readFileSync(fivemPwFile(), 'utf8')).sealed, 'base64')); } catch { return { ok: false, error: 'Inget RCON-lösenord sparat.' }; }
+  const [host, port] = a.includes(':') ? a.split(':') : [a, '30120'];
+  return new Promise(resolve => {
+    const sock = require('node:dgram').createSocket('udp4'), msg = Buffer.concat([Buffer.from([255, 255, 255, 255]), Buffer.from(`rcon ${pw} restart ${res}`)]);
+    const done = r => { try { sock.close(); } catch {} resolve(r); }, t = setTimeout(() => done({ ok: false, error: 'Servern svarade inte på RCON. Är rcon_password satt i server.cfg?' }), 4000);
+    sock.on('message', m => { clearTimeout(t); const txt = fxClean(m.subarray(4).toString('utf8').replace(/^print\s?/, '')); done(/invalid password/i.test(txt) ? { ok: false, error: 'Fel RCON-lösenord.' } : { ok: true, text: txt.slice(0, 300) }); });
+    sock.on('error', e => { clearTimeout(t); done({ ok: false, error: e.message }); });
+    sock.send(msg, +port, host);
+  });
+});
+// ================= ljudmixer: fast skript (mixer.ps1.txt), volym per app =================
+let xp = null, xpBuf = '', xpWait = [], xpFails = 0; const mixIcons = new Map();
+function mixProc() {
+  if (process.platform !== 'win32' || xpFails > 3) return null; if (xp && !xp.killed) return xp;
+  const script = fs.readFileSync(path.join(__dirname, 'mixer.ps1.txt'), 'utf8');
+  xp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  xp.stdout.on('data', d => { xpBuf += d; let i; while ((i = xpBuf.indexOf('\n')) >= 0) { const l = xpBuf.slice(0, i).trim(); xpBuf = xpBuf.slice(i + 1); const r = xpWait.shift(); try { r?.(JSON.parse(l)); } catch { r?.(null); } } });
+  xp.on('exit', () => { xp = null; xpFails++; for (const r of xpWait.splice(0)) r(null); });
+  return xp;
+}
+async function iconOf(file) {
+  if (!file) return ''; if (mixIcons.has(file)) return mixIcons.get(file);
+  let u = ''; try { u = (await app.getFileIcon(file, { size: 'normal' })).toDataURL(); } catch {} mixIcons.set(file, u); return u;
+}
+ipcMain.handle('mix', async (_e, cmd, a, b) => {
+  const pid = Math.max(0, Math.floor(+a || 0)), v = Math.max(0, Math.min(100, Math.round(+b || 0)));
+  const line = cmd === 'set' ? `set ${pid} ${v}` : cmd === 'mute' ? `mute ${pid} ${b ? 1 : 0}` : cmd === 'master' ? `master ${Math.max(0, Math.min(100, Math.round(+a || 0)))}` : cmd === 'mmute' ? `mmute ${a ? 1 : 0}` : 'list';
+  const p = mixProc(); if (!p) return { error: process.platform === 'win32' ? 'Ljudmixern kunde inte starta.' : 'Bara på Windows.' };
+  const r = await new Promise(res => { const t = setTimeout(() => res(null), 8000); xpWait.push(v => { clearTimeout(t); res(v); }); p.stdin.write(line + '\n'); });
+  if (r?.apps) for (const x of r.apps) x.icon = await iconOf(x.path);
+  return r || { error: 'Inget svar från ljudmixern.' };
+});
+
+// ================= tidslinje och filer till chatten =================
+app.whenReady().then(() => core.timelineStore(path.join(app.getPath('userData'), 'timeline.json')));
+ipcMain.handle('timeline', () => core.timeline());
+let pendingFile = null;
+const TEXT_EXT = /\.(txt|log|md|json|jsonc|lua|js|cjs|mjs|ts|tsx|jsx|cs|java|py|sql|xml|yml|yaml|toml|ini|cfg|conf|csv|tsv|html|css|scss|sh|ps1|bat|cmd|c|h|cpp|hpp|go|rs|rb|php|kt|gradle|properties|env\.example|gitignore|dockerfile)$/i;
+const IMG_EXT = /\.(png|jpe?g|gif|webp|bmp)$/i;
+ipcMain.handle('chat:file', async (_e, file) => {
+  try {
+    file = String(file || ''); const st = fs.statSync(file); if (!st.isFile()) return { ok: false, error: 'Det är ingen fil.' };
+    const name = path.basename(file);
+    if (IMG_EXT.test(name)) { if (st.size > 20e6) return { ok: false, error: 'Bilden är för stor.' }; let img = nativeImage.createFromPath(file); const s = img.getSize(); if (!s.width) return { ok: false, error: 'Kunde inte läsa bilden.' };
+      if (Math.max(s.width, s.height) > 1600) img = img.resize(s.width >= s.height ? { width: 1600 } : { height: 1600 });
+      pendingImage = img.toPNG().toString('base64'); pendingFile = null; send('chat', { type: 'attach', data: pendingImage }); return { ok: true, kind: 'image', name }; }
+    const max = 150000, fd = fs.openSync(file, 'r'), len = Math.min(st.size, max), buf = Buffer.alloc(len);
+    fs.readSync(fd, buf, 0, len, Math.max(0, st.size - len)); fs.closeSync(fd); // stora filer: sista delen (där loggarnas fel brukar vara)
+    const sample = buf.subarray(0, 4000); if (!TEXT_EXT.test(name) && sample.includes(0)) return { ok: false, error: 'Det verkar vara en binär fil. Dra in text, kod, loggar eller bilder.' };
+    let text = buf.toString('utf8'); if (text.includes('�')) text = buf.toString('latin1');
+    pendingFile = { name, text, cut: st.size > max, size: st.size, log: /\.log$|log/i.test(name) };
+    return { ok: true, kind: 'text', name, cut: pendingFile.cut, size: st.size, log: pendingFile.log };
+  } catch (e) { return { ok: false, error: e.code === 'ENOENT' ? 'Hittar inte filen.' : e.message }; }
+});
+ipcMain.handle('chat:fileclear', () => { pendingFile = null; return true; });
+ipcMain.handle('remind:test', (_e, id) => { if (win && !win.isDestroyed()) win.webContents.send('remind-test', String(id || '')); });
+ipcMain.handle('sys:idle', () => powerMonitor.getSystemIdleTime());
+ipcMain.handle('notify', (_e, title, body) => { try { if (Notification.isSupported()) new Notification({ title: String(title).slice(0, 80), body: String(body).slice(0, 200), icon: path.join(__dirname, 'icon.png'), silent: true }).show(); } catch {} });
+
+// ---- uppdatera: hittar den senaste ClaudeIsland-vNN.zip i Hämtade filer och kör dess installationsskript ----
+const BUILD = Number(String(require('./package.json').version).split('.')[1]) || 0;
+// ---- uppdateringar från GitHub (Lillkillen46/on): bara filer signerade med utvecklarens nyckel installeras ----
+const UPD_REPO = 'Lillkillen46/on';
+const UPD_KEY = crypto.createPublicKey('-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAaOKuWQDiR4kmjlgYdTW45nxzS5msnMuuZvqGqTI4t2g=\n-----END PUBLIC KEY-----\n');
+const updDir = () => path.join(app.getPath('userData'), 'updates');
+let gh = { checking: false, error: '', at: 0, latest: 0 };
+function ghLocal() { // redan nerladdad och kontrollerad version
+  try { let best = null; for (const f of fs.readdirSync(updDir())) { const m = /^ClaudeIsland-v(\d+)\.zip$/.exec(f); if (m && fs.existsSync(path.join(updDir(), f + '.ok')) && (!best || +m[1] > best.v)) best = { v: +m[1], name: f, dir: updDir() }; } return best; } catch { return null; }
+}
+async function ghFetch(url, ms = 20000) { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms); try { const r = await net.fetch(url, { signal: ac.signal, cache: 'no-store', headers: { 'User-Agent': 'ClaudeIsland', Accept: 'application/vnd.github+json' } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r; } finally { clearTimeout(t); } }
+async function checkGithub() {
+  if (gh.checking) return; gh.checking = true; gh.error = '';
+  try {
+    const rel = await (await ghFetch(`https://api.github.com/repos/${UPD_REPO}/releases/latest`)).json();
+    const v = +((/v(\d+)/.exec(rel.tag_name || '') || [])[1] || 0); gh.latest = v; gh.at = Date.now();
+    if (v > BUILD && !(ghLocal()?.v >= v)) {
+      const name = `ClaudeIsland-v${v}.zip`, za = (rel.assets || []).find(a => a.name === name), sa = (rel.assets || []).find(a => a.name === name + '.sig');
+      if (!za || !sa) throw new Error('Versionen saknar fil eller signatur');
+      if (za.size > 40e6) throw new Error('Filen är för stor');
+      const zip = Buffer.from(await (await ghFetch(za.browser_download_url, 120000)).arrayBuffer()), sig = Buffer.from((await (await ghFetch(sa.browser_download_url)).text()).trim(), 'base64');
+      if (!crypto.verify(null, zip, UPD_KEY, sig)) throw new Error('Signaturen stämmer inte. Filen installeras inte.');
+      fs.mkdirSync(updDir(), { recursive: true }); fs.writeFileSync(path.join(updDir(), name), zip); fs.writeFileSync(path.join(updDir(), name + '.ok'), 'ok');
+      for (const f of fs.readdirSync(updDir())) { const m = /^ClaudeIsland-v(\d+)\.zip/.exec(f); if (m && +m[1] < v) fs.rmSync(path.join(updDir(), f), { force: true }); }
+    }
+  } catch (e) { gh.error = e.name === 'AbortError' ? 'GitHub svarade inte' : /HTTP 404/.test(e.message) ? 'Inga versioner på GitHub än' : e.message; gh.at = Date.now(); }
+  finally { gh.checking = false; }
+  const u = findUpdate(); if (u.newer) send('update-ready', u); return u;
+}
+app.whenReady().then(() => { setTimeout(() => { if (getPrefs().updAuto) checkGithub(); }, 40000); setInterval(() => { if (getPrefs().updAuto) checkGithub(); }, 6 * 3600000); });
+function findUpdate() {
+  const dirs = [...new Set([app.getPath('downloads'), path.join(os.homedir(), 'Downloads')])]; let best = null;
+  for (const dir of dirs) try { for (const f of fs.readdirSync(dir)) { const m = /^ClaudeIsland-v(\d+)(?: \(\d+\))?\.zip$/i.exec(f); if (!m) continue; const v = +m[1], st = fs.statSync(path.join(dir, f));
+    if (!best || v > best.v || (v === best.v && st.mtimeMs > best.t)) best = { v, name: f, t: st.mtimeMs, dir, src: 'downloads' }; } } catch {}
+  const g = ghLocal(); if (g && (!best || g.v >= best.v)) best = { ...g, src: 'github' };
+  return { current: BUILD, latest: best ? best.v : 0, name: best?.name || '', newer: Boolean(best && best.v > BUILD), folder: best?.dir || dirs[0], src: best?.src || '', auto: getPrefs().updAuto, gh: { latest: gh.latest, error: gh.error, at: gh.at, checking: gh.checking } };
+}
+ipcMain.handle('update:check', async (_e, force) => { if (force) await checkGithub(); return findUpdate(); });
+// Uppdatering utan PowerShell: packar upp zip-filen med Windows inbyggda tar.exe, byter ut appens filer
+// (resources\app) och startar om. Den gamla versionen sparas som app.bak och läggs tillbaka om något går fel.
+const runP = (cmd, args, opts = {}) => new Promise((res, rej) => execFile(cmd, args, { windowsHide: true, timeout: 120000, ...opts }, (e, o, er) => e ? rej(new Error((er || e.message || '').toString().trim().slice(0, 300))) : res(o)));
+async function unzipTo(file, dest) {
+  fs.rmSync(dest, { recursive: true, force: true }); fs.mkdirSync(dest, { recursive: true });
+  const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'bsdtar';
+  try { await runP(tar, ['-xf', file, '-C', dest], { cwd: dest }); return; } catch (e) { if (process.platform === 'win32') throw new Error('Kunde inte packa upp: ' + e.message); }
+  await runP('unzip', ['-q', '-o', file, '-d', dest], { cwd: dest });
+}
+function findPkg(dir, depth = 0) {
+  if (fs.existsSync(path.join(dir, 'app', 'main.js')) && fs.existsSync(path.join(dir, 'app', 'package.json'))) return dir;
+  if (depth > 3) return null; for (const d of fs.readdirSync(dir, { withFileTypes: true })) if (d.isDirectory()) { const f = findPkg(path.join(dir, d.name), depth + 1); if (f) return f; }
+  return null;
+}
+let updBusy = false;
+ipcMain.handle('update:run', async () => {
+  if (updBusy) return { ok: false, error: 'Uppdateringen pågår redan.' };
+  const u = findUpdate(); if (!u.newer) return { ok: false, error: 'Ingen nyare version hittades i Hämtade filer.' };
+  const file = path.join(u.folder, u.name), r = await dialog.showMessageBox(setWin && !setWin.isDestroyed() ? setWin : undefined, { type: 'question', buttons: ['Uppdatera', 'Avbryt'], defaultId: 0, cancelId: 1, title: 'Claude Island',
+    message: `Uppdatera till v${u.latest}?`, detail: `${u.src === 'github' ? 'Från GitHub (signaturen är kontrollerad)' : 'Från: ' + file}\n\nÖn startar om med den nya versionen. Dina inställningar, anteckningar och ${getPrefs().petName || 'Glimt'} finns kvar.` });
+  if (r.response !== 0) return { ok: false, cancelled: true };
+  updBusy = true; const appDir = app.getAppPath(), bak = appDir + '.bak', tmp = path.join(os.tmpdir(), 'ClaudeIsland-update-v' + u.latest);
+  try {
+    if (!/[\\/]resources[\\/]app$/.test(appDir)) throw new Error('Ön körs inte från en installerad mapp: ' + appDir);
+    await unzipTo(file, tmp);
+    const pkg = findPkg(tmp); if (!pkg) throw new Error('Zip-filen innehåller ingen Claude Island-app.');
+    const np = JSON.parse(fs.readFileSync(path.join(pkg, 'app', 'package.json'), 'utf8'));
+    if (np.name !== 'claude-island') throw new Error('Zip-filen är inte Claude Island.');
+    // kräver den nya versionen en annan Electron? Då behövs hela installationen.
+    const inst = path.join(pkg, 'Installera-ClaudeIsland.ps1'), want = fs.existsSync(inst) ? (/\$ver\s*=\s*'([\d.]+)'/.exec(fs.readFileSync(inst, 'utf8')) || [])[1] : null;
+    if (want && want !== process.versions.electron) {
+      const { spawn } = require('node:child_process');
+      spawn('cmd.exe', ['/c', 'start', '"Claude Island"', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-File', inst], { cwd: os.tmpdir(), detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      setTimeout(() => app.quit(), 1500); return { ok: true, full: true };
+    }
+    fs.rmSync(bak, { recursive: true, force: true });
+    fs.cpSync(appDir, bak, { recursive: true });
+    try {
+      for (const f of fs.readdirSync(appDir)) fs.rmSync(path.join(appDir, f), { recursive: true, force: true });
+      fs.cpSync(path.join(pkg, 'app'), appDir, { recursive: true, filter: src => !/[\\/]test[^\\/]*\.cjs$/.test(src) });
+      if (!fs.existsSync(path.join(appDir, 'main.js'))) throw new Error('Filerna kopierades inte.');
+    } catch (e) { // lägg tillbaka den gamla versionen
+      try { for (const f of fs.readdirSync(appDir)) fs.rmSync(path.join(appDir, f), { recursive: true, force: true }); fs.cpSync(bak, appDir, { recursive: true }); } catch {}
+      throw new Error('Kunde inte byta filer (' + e.message + '). Den gamla versionen är kvar.');
+    }
+    fs.rmSync(tmp, { recursive: true, force: true });
+    try { fs.writeFileSync(path.join(app.getPath('userData'), 'updated.json'), JSON.stringify({ from: BUILD, to: u.latest, t: Date.now() })); } catch {}
+    setTimeout(() => { app.relaunch(); app.exit(0); }, 600); return { ok: true };
+  } catch (e) { updBusy = false; return { ok: false, error: e.message }; }
+});
+ipcMain.handle('app:restart', () => { app.relaunch(); app.exit(0); });
+ipcMain.handle('app:reset', () => { const keep = { name: getPrefs().name }; prefs = null; fs.rmSync(prefsFile(), { force: true }); return setPrefs({ ...keep, keys: KEY_DEFAULTS, autostart: false }); });
+
+// ---- väder (av som standard; bara stadens namn skickas till open-meteo.com) ----
+let weather = null;
+async function pollWeather() {
+  const P = getPrefs(); if (!P.weatherOn || !P.city) { weather = null; return send('weather', weather); }
+  try {
+    const g = await (await net.fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=sv&name=${encodeURIComponent(P.city)}`)).json();
+    const loc = g.results?.[0]; if (!loc) { weather = { error: 'city' }; return send('weather', weather); }
+    const f = await (await net.fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`)).json();
+    weather = { city: loc.name, temp: Math.round(f.current.temperature_2m), code: f.current.weather_code, day: f.current.is_day === 1, max: Math.round(f.daily.temperature_2m_max[0]), min: Math.round(f.daily.temperature_2m_min[0]), at: Date.now() };
+  } catch { weather = { error: 'net' }; }
+  send('weather', weather);
+}
+setInterval(pollWeather, 30 * 60000); app.whenReady().then(() => setTimeout(pollWeather, 2000));
+ipcMain.handle('weather:get', () => weather);
+
+// ---- Proton Kalender via delningslänk (.ics), bara läsning ----
+let icsEvents = [];
+const icsDate = v => { const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/.exec(v || ''); if (!m) return 0; const a = [+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)]; return m[7] ? Date.UTC(...a) : new Date(...a).getTime(); };
+function parseIcs(text) {
+  const lines = String(text).replace(/\r?\n[ \t]/g, '').split(/\r?\n/), out = []; let ev = null;
+  for (const l of lines) {
+    if (l === 'BEGIN:VEVENT') ev = {}; else if (l === 'END:VEVENT') { if (ev?.at) out.push(ev); ev = null; }
+    else if (ev) { const i = l.indexOf(':'); if (i < 0) continue; const key = l.slice(0, i).split(';')[0], val = l.slice(i + 1);
+      if (key === 'SUMMARY') ev.title = val.replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' ').slice(0, 120);
+      if (key === 'DTSTART') { ev.at = icsDate(val); ev.allDay = !val.includes('T'); }
+      if (key === 'UID') ev.id = 'ics-' + val.slice(0, 80); }
+  }
+  return out;
+}
+async function pollIcs() {
+  const url = getPrefs().ics; if (!url) { icsEvents = []; return send('ics', { events: icsEvents }); }
+  try { const r = await net.fetch(url); if (!r.ok) throw new Error(r.status); const txt = await r.text();
+    const now = Date.now(); icsEvents = parseIcs(txt.slice(0, 5e6)).filter(e => e.at > now - 86400e3 && e.at < now + 60 * 86400e3).sort((a, b) => a.at - b.at).slice(0, 200).map(e => ({ ...e, ext: true }));
+    send('ics', { events: icsEvents, at: Date.now() });
+  } catch (e) { send('ics', { events: icsEvents, error: String(e.message || e) }); }
+}
+setInterval(pollIcs, 15 * 60000); app.whenReady().then(() => setTimeout(pollIcs, 2500));
+ipcMain.handle('ics:get', () => ({ events: icsEvents }));
+ipcMain.handle('ics:refresh', () => pollIcs().then(() => ({ events: icsEvents })));
+
+// ---- låttext (av som standard; bara låtnamn, artist och längd skickas till lrclib.net) ----
+const lyricCache = new Map();
+ipcMain.handle('lyrics:get', async (_e, { title, artist, dur } = {}) => {
+  if (!getPrefs().lyrics || !title) return null;
+  const key = `${title}|${artist}`; if (lyricCache.has(key)) return lyricCache.get(key);
+  let out = null;
+  try {
+    const q = new URLSearchParams({ track_name: String(title).slice(0, 200), artist_name: String(artist || '').slice(0, 200) }); if (dur) q.set('duration', String(Math.round(dur)));
+    const r = await net.fetch('https://lrclib.net/api/get?' + q, { headers: { 'User-Agent': 'ClaudeIsland/0.2 (personal)' } });
+    if (r.ok) { const j = await r.json(); out = { synced: j.syncedLyrics || '', plain: j.plainLyrics || '' }; }
+  } catch {}
+  if (lyricCache.size > 100) lyricCache.clear(); lyricCache.set(key, out); return out;
+});
+
+// ---- nätverk: bara läsning via Windows egna netsh, och genvägar till Windows inställningar ----
+// execFile finns redan importerad ovan
+ipcMain.handle('net:wifi', () => new Promise(r => {
+  if (process.platform !== 'win32') return r({ supported: false });
+  execFile('netsh.exe', ['wlan', 'show', 'interfaces'], { windowsHide: true, timeout: 4000 }, (err, out) => {
+    if (err) return r({ supported: true, none: true });
+    const get = k => (new RegExp('^\\s*' + k + '\\s*:\\s*(.+)$', 'mi').exec(out) || [])[1]?.trim() || '';
+    const state = get('State|Tillstånd'), ssid = get('SSID'), signal = parseInt(get('Signal|Signalstyrka')) || 0;
+    r({ supported: true, connected: /connected|ansluten/i.test(state) && !/dis|fr[åa]n/i.test(state), ssid, signal });
+  });
+}));
+ipcMain.handle('net:settings', (_e, which) => shell.openExternal({ wifi: 'ms-settings:network-wifi', bt: 'ms-settings:bluetooth', sound: 'ms-settings:sound' }[which] || 'ms-settings:network'));
+
+// ---- ikon i systemfältet ----
+let tray = null, trayState = 'idle';
+const trayIcon = s => nativeImage.createFromPath(path.join(__dirname, `tray-${s}.png`));
+function trayMenu() {
+  const P = getPrefs();
+  return Menu.buildFromTemplate([
+    { label: win?.isVisible() ? 'Göm ön' : 'Visa ön', click: () => { if (!win) return; win.isVisible() ? win.hide() : win.show(); tray.setContextMenu(trayMenu()); } },
+    { label: 'Öppna ön', click: () => { win?.show(); win?.webContents.send('goto', 'home'); } },
+    { label: 'Inställningar', click: () => openSettings() },
+    { type: 'separator' },
+    { label: 'Håll ön öppen', type: 'checkbox', checked: Boolean(trayPinned), click: i => { trayPinned = i.checked; win?.show(); win?.webContents.send('pin', trayPinned); } },
+    { label: 'Starta med Windows', type: 'checkbox', checked: Boolean(P.autostart), click: i => setPrefs({ autostart: i.checked, askedAutostart: true }) },
+    { label: 'Ljud', type: 'checkbox', checked: Boolean(P.sound), click: i => setPrefs({ sound: i.checked }) },
+    { type: 'separator' },
+    { label: 'Starta om', click: () => { app.relaunch(); app.exit(0); } },
+    { label: 'Avsluta Claude Island', click: () => app.quit() },
+  ]);
+}
+let trayPinned = false;
+function makeTray() {
+  if (tray) return;
+  try { tray = new Tray(trayIcon('idle')); } catch { return; }
+  tray.setToolTip('Claude Island · redo');
+  tray.setContextMenu(trayMenu());
+  tray.on('click', () => { if (!win) return; if (!win.isVisible()) { win.show(); win.webContents.send('goto', 'home'); } else win.hide(); });
+  core.listeners.add(snap => {
+    const s = snap.sessions.find(x => x.status === 'waiting') ? 'waiting' : snap.sessions.find(x => x.status === 'working') ? 'working' : snap.sessions[0]?.status === 'done' ? 'done' : 'idle';
+    if (s === trayState) return; trayState = s;
+    tray.setImage(trayIcon(s));
+    tray.setToolTip('Claude Island · ' + { idle: 'redo', working: 'Claude jobbar', waiting: 'Claude väntar på dig', done: 'Claude är klar' }[s] + ` · ${snap.jobsToday} jobb idag`);
+  });
+}
+ipcMain.on('tray:refresh', () => tray?.setContextMenu(trayMenu()));
+
+// ---- hovring: appen kollar själv var musen är (fungerar även när ett spel eller annat fönster har fokus) ----
+let hovering = false, ignoring = null, edgeSince = 0;
+function updateHit(force) {
+  if (!win || win.isDestroyed()) return;
+  if (editingPos) { if (ignoring !== false) { ignoring = false; win.setIgnoreMouseEvents(false); } return; }
+  const P = getPrefs(), p = screen.getCursorScreenPoint(), r = activeRect(), pad = hovering ? 8 : 0;
+  const hidden = hideNow() && lastKind === 'small' && !hovering, ghost = ghostNow() && lastKind === 'small' && !hovering;
+  // gömd ö: bara en kant högst upp räknas, och den släpper igenom alla klick
+  const rr = hidden ? { x: r.x, y: r.y, width: r.width, height: 3 } : r;
+  let inside = win.isVisible() && p.x >= rr.x - pad && p.x < rr.x + rr.width + pad && p.y >= rr.y - pad && p.y < rr.y + rr.height + pad;
+  if (hidden) {
+    if (inside) { edgeSince = edgeSince || Date.now(); inside = Date.now() - edgeSince >= P.showDelay; } else edgeSince = 0;
+  } else edgeSince = 0;
+  if (ghost && !hidden) { if (inside) { edgeSince = edgeSince || Date.now(); inside = Date.now() - edgeSince >= Math.max(300, P.showDelay); } else edgeSince = 0; }
+  const br = lastKind === 'small' && !hovering ? bubbleRect() : null, inBub = Boolean(br) && p.x >= br.x && p.x < br.x + br.width && p.y >= br.y && p.y < br.y + br.height;
+  const ig = inBub ? false : (hidden || ghost) ? true : !inside; if (ig !== ignoring || force) { ignoring = ig; win.setIgnoreMouseEvents(ig, { forward: true }); }
+  if (inside !== hovering) { hovering = inside; win.webContents.send('hover', inside); }
+}
+setInterval(() => updateHit(false), 60);
+
+// ---- flytta ön: bara i redigeringsläge (Inställningar > Ön > Flytta ön) ----
+let editingPos = false;
+function setEditPos(on) {
+  if (!win || win.isDestroyed()) return;
+  if (on === editingPos) return;
+  if (on) { editingPos = true; win.setIgnoreMouseEvents(false); win.setMovable(true); win.show(); win.webContents.send('editpos', true); }
+  else {
+    const b = win.getBounds(), disp = screen.getDisplayMatching(b), area = disp.workArea;
+    editingPos = false; win.setMovable(false); win.webContents.send('editpos', false);
+    setPrefs({ pos: 'custom', display: String(disp.id), customX: b.x - area.x, customY: b.y - area.y });
+  }
+  send('editpos:state', editingPos);
+}
+ipcMain.handle('editpos', (_e, on) => { setEditPos(Boolean(on)); return editingPos; });
+ipcMain.handle('editpos:get', () => editingPos);
+app.whenReady().then(() => setTimeout(() => { try { win?.setMovable(false); } catch {} }, 500));
+
+// ---- egna appar (Spotify, Discord …) + start vid uppstart ----
+ipcMain.handle('startapps:all', () => new Promise(r => {
+  if (process.platform !== 'win32') return r([]);
+  require('node:child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-StartApps | Select-Object Name, AppID | ConvertTo-Json -Compress'], { windowsHide: true, timeout: 20000, maxBuffer: 8e6 },
+    (err, out) => { if (err) return r([]); try { const j = JSON.parse(String(out || '[]')); r((Array.isArray(j) ? j : [j]).filter(a => a && a.Name && a.AppID).map(a => ({ name: a.Name, target: 'appid:' + a.AppID })).sort((a, b) => a.name.localeCompare(b.name, 'sv'))); } catch { r([]); } });
+}));
+ipcMain.handle('apps:pickfile', async () => {
+  const r = await dialog.showOpenDialog(setWin && !setWin.isDestroyed() ? setWin : win, { title: 'Välj ett program', properties: ['openFile'], filters: [{ name: 'Program och genvägar', extensions: ['exe', 'lnk', 'url', 'bat', 'cmd'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  return { name: path.basename(r.filePaths[0]).replace(/\.(exe|lnk|url|bat|cmd)$/i, ''), target: r.filePaths[0] };
+});
+const iconCache = new Map();
+ipcMain.handle('apps:icons', async () => {
+  const out = {};
+  for (const a of getPrefs().apps) {
+    if (a.target.startsWith('appid:')) continue;
+    if (!iconCache.has(a.target)) { try { const img = await app.getFileIcon(a.target, { size: 'large' }); iconCache.set(a.target, img.isEmpty() ? '' : img.toDataURL()); } catch { iconCache.set(a.target, ''); } }
+    out[a.id] = iconCache.get(a.target);
+  }
+  return out;
+});
+ipcMain.handle('apps:launch', async (_e, id) => { const a = getPrefs().apps.find(x => x.id === id); if (!a) return { ok: false }; const err = await openTarget(a.target); return { ok: !err, error: err || undefined }; });
+app.whenReady().then(() => setTimeout(() => { for (const a of getPrefs().apps) if (a.startup) openTarget(a.target).catch(() => {}); }, 4000));
+
+// ---- autostart: egen genväg "Claude Island" i Windows Autostart-mapp (syns med rätt namn och ikon) ----
+const startupLnk = () => path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Claude Island.lnk');
+function applyAutostart(on) {
+  if (process.platform !== 'win32') return;
+  try { app.setLoginItemSettings({ openAtLogin: false }); } catch {}          // ta bort ev. gammal registerpost ("Electron")
+  try {
+    if (on) shell.writeShortcutLink(startupLnk(), 'create', { target: process.execPath, cwd: path.dirname(process.execPath), description: 'Claude Island', icon: path.join(__dirname, 'icon.ico'), iconIndex: 0 });
+    else fs.rmSync(startupLnk(), { force: true });
+  } catch {}
+}
+const autostartOn = () => process.platform === 'win32' && fs.existsSync(startupLnk());
+ipcMain.handle('autostart:get', () => ({ on: autostartOn(), asked: Boolean(getPrefs().askedAutostart) || !getPrefs().askedSetup }));
+ipcMain.handle('autostart:set', (_e, on) => { setPrefs({ autostart: Boolean(on), askedAutostart: true }); return autostartOn(); });
+// håll inställningen i synk med verkligheten (t.ex. om genvägen tagits bort manuellt), och uppdatera sökvägen efter ominstallation
+app.whenReady().then(() => setTimeout(() => {
+  if (process.platform !== 'win32') return;
+  const P = getPrefs();
+  if (P.autostart) applyAutostart(true);
+  else if (autostartOn()) prefs.autostart = true;
+}, 1000));
+
+// ---- vad täcker skärmen? (fast skript fg.ps1.txt: bara aktiva fönstrets storlek) ----
+let fp = null, fpBuf = '', fpWait = null, fpFails = 0, fgState = { max: false, fs: false };
+function fgProc() {
+  if (process.platform !== 'win32' || fpFails > 3) return null;
+  if (fp && !fp.killed) return fp;
+  const script = fs.readFileSync(path.join(__dirname, 'fg.ps1.txt'), 'utf8');
+  fp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  fp.stdout.on('data', d => { fpBuf += d; let i; while ((i = fpBuf.indexOf('\n')) >= 0) { const l = fpBuf.slice(0, i).trim(); fpBuf = fpBuf.slice(i + 1); const r = fpWait; fpWait = null; try { r?.(JSON.parse(l)); } catch { r?.(null); } } });
+  fp.on('exit', () => { fp = null; fpFails++; fpWait?.(null); fpWait = null; });
+  return fp;
+}
+const needFg = () => { const P = getPrefs(); return P.autoHide === 'covered' || P.fsMode !== 'show'; };
+async function pollFg() {
+  if (!needFg() || !win || win.isDestroyed()) { if (fgState.max || fgState.fs) { fgState = { max: false, fs: false }; pushLook(); } return; }
+  const p = fgProc(); if (!p || fpWait) return;
+  const r = await new Promise(res => { const t = setTimeout(() => { fpWait = null; res(null); }, 3000); fpWait = v => { clearTimeout(t); res(v); }; p.stdin.write('q\n'); });
+  let st = { max: false, fs: false };
+  if (r && !r.none && r.w > 0 && r.h > 0) {
+    const ours = new Set(app.getAppMetrics().map(x => x.pid));
+    if (!ours.has(r.pid) && !/^(Progman|WorkerW|Shell_TrayWnd|Shell_SecondaryTrayWnd)$/.test(r.cls)) {
+      let rect = { x: r.x, y: r.y, width: r.w, height: r.h }; try { rect = screen.screenToDipRect(null, rect); } catch {}
+      const myDisp = screen.getDisplayMatching(win.getBounds()), d = screen.getDisplayMatching(rect);
+      if (d.id === myDisp.id) {
+        const b = d.bounds, wa = d.workArea, tol = 3;
+        st.fs = rect.x <= b.x + tol && rect.y <= b.y + tol && rect.x + rect.width >= b.x + b.width - tol && rect.y + rect.height >= b.y + b.height - tol;
+        st.max = !st.fs && rect.x <= wa.x + 10 && rect.y <= wa.y + 10 && rect.width >= wa.width - 20 && rect.height >= wa.height - 20;
+      }
+    }
+  }
+  if (st.max !== fgState.max || st.fs !== fgState.fs) { fgState = st; pushLook(); }
+}
+setInterval(pollFg, 700);
+function hideNow() { const P = getPrefs(); return P.autoHide === 'always' || (P.autoHide === 'covered' && (fgState.max || (fgState.fs && P.fsMode === 'hide'))) || (fgState.fs && P.fsMode === 'hide'); }
+function ghostNow() { const P = getPrefs(); return fgState.fs && P.fsMode === 'ghost'; }
+function pushLook() { if (win && !win.isDestroyed()) win.webContents.send('look', { hidden: hideNow(), ghost: ghostNow() && !hideNow(), fs: fgState.fs, max: fgState.max }); updateHit(true); }
+ipcMain.handle('look:get', () => ({ hidden: hideNow(), ghost: ghostNow() && !hideNow() }));
+app.on('before-quit', () => { try { fp?.kill(); } catch {} });
+
+// ================= chatt med Claude Code direkt i ön (claude -p, din vanliga inloggning) =================
+// Claude får ALDRIG köra kommandon härifrån (inget Bash). Läge: chat = inga verktyg, read = läsa filer, edit = läsa + ändra filer i vald mapp.
+const CHAT_TOOLS = { chat: '', read: 'Read,Glob,Grep', edit: 'Read,Glob,Grep,Edit,Write' };
+let chat = { msgs: [], session: null, busy: false }, chatProc = null, claudeBin = null;
+function findClaude() {
+  return new Promise(res => {
+    if (claudeBin && fs.existsSync(claudeBin)) return res(claudeBin);
+    const cands = process.platform === 'win32'
+      ? [path.join(os.homedir(), '.local', 'bin', 'claude.exe'), path.join(process.env.APPDATA || '', 'npm', 'claude.cmd'), path.join(process.env.LOCALAPPDATA || '', 'Programs', 'claude', 'claude.exe')]
+      : [path.join(os.homedir(), '.local', 'bin', 'claude'), '/usr/local/bin/claude', '/usr/bin/claude'];
+    const hit = cands.find(p => { try { return fs.existsSync(p); } catch { return false; } });
+    if (hit) { claudeBin = hit; return res(hit); }
+    require('node:child_process').execFile(process.platform === 'win32' ? 'where.exe' : 'which', ['claude'], { windowsHide: true, timeout: 5000 }, (err, out) => {
+      const lines = String(out || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      claudeBin = lines.find(l => /\.exe$/i.test(l)) || lines.find(l => /\.cmd$/i.test(l)) || lines[0] || null; res(claudeBin);
+    });
+  });
+}
+const chatSend = (ev) => send('chat', ev);
+ipcMain.handle('chat:get', async () => ({ ...chat, bin: await findClaude(), mode: getPrefs().chatMode, dir: getPrefs().chatDir || os.homedir(), model: getPrefs().chatModel }));
+ipcMain.handle('chat:new', () => { if (chatProc) try { chatProc.kill(); } catch {} chat = { msgs: [], session: null, busy: false }; chatSend({ type: 'reset' }); return true; });
+ipcMain.handle('chat:stop', () => { if (chatProc) try { chatProc.kill(); } catch {} return true; });
+ipcMain.handle('chat:send', async (_e, text) => {
+  text = String(text || '').trim().slice(0, 20000); if (!text || chat.busy) return { ok: false };
+  let shown = text;
+  if (pendingFile) { const f = pendingFile; pendingFile = null; send('chat', { type: 'file', data: null }); shown = `📄 ${f.name}\n${text}`;
+    text = `${text}\n\nFilen "${f.name}"${f.cut ? ` (bara de sista ${Math.round(f.text.length / 1000)} 000 tecknen av ${Math.round(f.size / 1000)} kB)` : ''}:\n"""\n${f.text}\n"""`; }
+  const bin = await findClaude(); if (!bin) { chatSend({ type: 'error', text: 'Hittar inte Claude Code. Installera det först (claude i terminalen ska fungera).' }); return { ok: false, error: 'no-claude' }; }
+  const P = getPrefs(), mode = CHAT_TOOLS[P.chatMode] !== undefined ? P.chatMode : 'chat', dir = P.chatDir && fs.existsSync(P.chatDir) ? P.chatDir : os.homedir();
+  const img = pendingImage; pendingImage = null; if (img) send('chat', { type: 'attach', data: null });
+  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...(img ? ['--input-format', 'stream-json'] : []), '--tools', CHAT_TOOLS[mode], '--disallowedTools', 'Bash', '--permission-mode', mode === 'edit' ? 'acceptEdits' : 'default'];
+  if (P.chatModel && P.chatModel !== 'default') args.push('--model', P.chatModel);
+  if (P.chatEffort && P.chatEffort !== 'auto') args.push('--effort', P.chatEffort);
+  if (P.chatThinking !== 'auto') { const f = path.join(app.getPath('userData'), 'chat-settings.json'); fs.writeFileSync(f, JSON.stringify({ alwaysThinkingEnabled: P.chatThinking === 'on' })); args.push('--settings', f); }
+  if (chat.session) args.push('--resume', chat.session);
+  chat.msgs.push({ role: 'user', text: shown, img: img ? 'data:image/png;base64,' + img : undefined, at: Date.now() }, { role: 'assistant', text: '', tools: [], at: Date.now() });
+  chat.busy = true; chatSend({ type: 'start', msgs: chat.msgs });
+  const isCmd = /\.cmd$/i.test(bin);
+  // prompten skickas via stdin, aldrig som del av en kommandorad
+  const opts = { cwd: dir, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, CLAUDE_ISLAND_CHAT: '1' } };
+  // .cmd (npm-installation) måste gå via cmd.exe; argumenten är fasta värden, din text går via stdin
+  chatProc = isCmd ? require('node:child_process').spawn('cmd.exe', ['/d', '/s', '/c', `"\"${bin}\" ${args.map(a => a === '' ? '""' : /^[\w.,:\-]+$/.test(a) ? a : '"' + a.replace(/"/g, '') + '"').join(' ')}"`], { ...opts, windowsVerbatimArguments: true })
+    : require('node:child_process').spawn(bin, args, opts);
+  const cur = chat.msgs[chat.msgs.length - 1]; let buf = '', err = '', sawDelta = false;
+  chatProc.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line) continue; let j; try { j = JSON.parse(line); } catch { continue; }
+    if (j.session_id) chat.session = j.session_id;
+    if (j.type === 'stream_event' && j.event?.type === 'content_block_delta' && j.event.delta?.type === 'thinking_delta') { cur.think = (cur.think || '') + (j.event.delta.thinking || ''); chatSend({ type: 'think', text: j.event.delta.thinking || '' }); }
+    else if (j.type === 'stream_event' && j.event?.type === 'content_block_delta' && j.event.delta?.type === 'text_delta') { sawDelta = true; cur.text += j.event.delta.text; chatSend({ type: 'delta', text: j.event.delta.text }); }
+    else if (j.type === 'assistant' && Array.isArray(j.message?.content)) {
+      for (const c of j.message.content) {
+        if (c.type === 'tool_use') { const t = `${c.name}${c.input?.file_path ? ': ' + path.basename(c.input.file_path) : c.input?.pattern ? ': ' + c.input.pattern : ''}`; cur.tools.push(t); chatSend({ type: 'tool', text: t }); }
+        if (c.type === 'text' && !sawDelta) { cur.text += c.text; chatSend({ type: 'delta', text: c.text }); }
+      }
+      sawDelta = false;
+    }
+    else if (j.type === 'result') { if (j.is_error && j.result) { if (cur.text.trim() === String(j.result).trim()) cur.text = ''; cur.text += (cur.text ? '\n\n' : '') + '⚠ ' + j.result + (/login|logged in|api key|auth/i.test(j.result) ? '\n\nKlicka Logga in nedan (öppnar Claude Code i PowerShell) och följ inloggningen en gång.' : ''); if (/login|logged in|api key|auth/i.test(j.result)) cur.needLogin = true; } cur.cost = j.total_cost_usd; }
+  } });
+  chatProc.stderr.on('data', d => { err += d; if (err.length > 4000) err = err.slice(-4000); });
+  chatProc.on('error', e => { cur.text += `⚠ Kunde inte starta Claude Code: ${e.message}`; });
+  chatProc.on('close', code => { chat.busy = false; chatProc = null; if (!cur.text && !cur.tools.length) cur.text = code ? `⚠ Claude Code avslutades (kod ${code}). ${err.trim().split('\n').slice(-2).join(' ').slice(0, 300)}` : '(tomt svar)';
+    chatSend({ type: 'done', msgs: chat.msgs }); });
+  if (img) chatProc.stdin.end(JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: img } }, { type: 'text', text }] } }) + '\n');
+  else chatProc.stdin.end(text);
+  return { ok: true };
+});
+ipcMain.handle('chat:pickdir', async () => { const r = await dialog.showOpenDialog(setWin && !setWin.isDestroyed() ? setWin : win, { title: 'Välj mapp Claude får arbeta i', properties: ['openDirectory'] }); if (r.canceled || !r.filePaths[0]) return null; setPrefs({ chatDir: r.filePaths[0] }); return r.filePaths[0]; });
+app.on('before-quit', () => { try { chatProc?.kill(); } catch {} });
+
+// ---- uppgradera gamla curl-hooks till Claude Codes inbyggda http-hooks (med säkerhetskopia) ----
+app.whenReady().then(() => setTimeout(() => {
+  try {
+    const raw = fs.existsSync(settingsPath()) ? fs.readFileSync(settingsPath(), 'utf8') : '';
+    if (raw.includes(`127.0.0.1:${core.PORT}/hook`) && raw.includes('curl')) {
+      fs.copyFileSync(settingsPath(), settingsPath() + '.island-backup-' + Date.now());
+      fs.writeFileSync(settingsPath(), JSON.stringify(core.withHooks(JSON.parse(raw), token()), null, 2));
+    }
+  } catch {}
+}, 1500));
+ipcMain.handle('hooks:asked', () => Boolean(getPrefs().askedHooks) || !getPrefs().askedSetup);
+ipcMain.handle('hooks:quick', (_e, yes) => {
+  setPrefs({ askedHooks: true });
+  if (!yes) return false;
+  const p = settingsPath(); fs.mkdirSync(path.dirname(p), { recursive: true });
+  if (fs.existsSync(p)) fs.copyFileSync(p, p + '.island-backup-' + Date.now());
+  fs.writeFileSync(p, JSON.stringify(core.withHooks(readSettings(), token()), null, 2)); return true;
+});
+
+// öppna Claude Code i ett eget PowerShell-fönster för inloggning (bara när du klickar)
+ipcMain.handle('chat:login', async () => {
+  const bin = await findClaude(); if (!bin || process.platform !== 'win32') return false;
+  require('node:child_process').spawn('cmd.exe', ['/d', '/c', 'start', '""', 'powershell.exe', '-NoExit', '-Command', `& '${bin.replace(/'/g, "''")}'`], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+  return true;
+});
+
+ipcMain.on('win:tall', (_e, v) => { const nv = v && typeof v === 'object' ? { w: Math.round(+v.w || 0), h: Math.round(+v.h || 0) } : v ? { w: 0, h: getPrefs().chatTallH } : null; if (JSON.stringify(nv) !== JSON.stringify(tallNow)) { tallNow = nv; place(lastKind); } });
+// snedstreckskommandon: dina egna (~/.claude/commands, skills) + öns egna
+function readCmds(dir, kind) {
+  const out = []; let ents = []; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
+  for (const e of ents) {
+    try {
+      let file = null, name = null;
+      if (kind === 'cmd' && e.isFile() && e.name.endsWith('.md')) { file = path.join(dir, e.name); name = e.name.slice(0, -3); }
+      if (kind === 'cmd' && e.isDirectory()) { for (const s of readCmds(path.join(dir, e.name), 'cmd')) out.push({ ...s, name: e.name + ':' + s.name }); continue; }
+      if (kind === 'skill' && e.isDirectory() && fs.existsSync(path.join(dir, e.name, 'SKILL.md'))) { file = path.join(dir, e.name, 'SKILL.md'); name = e.name; }
+      if (!file) continue;
+      const head = fs.readFileSync(file, 'utf8').slice(0, 2000), d = /^description:\s*(.+)$/m.exec(head);
+      out.push({ name, desc: d ? d[1].replace(/^["']|["']$/g, '').slice(0, 140) : '', kind });
+    } catch {}
+  }
+  return out;
+}
+ipcMain.handle('chat:commands', () => {
+  const P = getPrefs(), home = path.join(os.homedir(), '.claude'), proj = P.chatDir ? path.join(P.chatDir, '.claude') : null;
+  const list = [...readCmds(path.join(home, 'commands'), 'cmd'), ...readCmds(path.join(home, 'skills'), 'skill')];
+  if (proj) list.push(...readCmds(path.join(proj, 'commands'), 'cmd'), ...readCmds(path.join(proj, 'skills'), 'skill'));
+  const seen = new Set(); return list.filter(c => !seen.has(c.name) && seen.add(c.name)).slice(0, 200);
+});
+
+ipcMain.handle('sess:remove', (_e, id) => { core.remove(String(id)); return true; });
+ipcMain.handle('sess:seen', (_e, ids) => core.seen(Array.isArray(ids) ? ids.map(String) : null));
+ipcMain.handle('sess:clear', () => { for (const s of core.snapshot().sessions) core.remove(s.id); return true; });
+
+// ---- konfetti över hela skärmen (eget genomskinligt fönster, klick går igenom) ----
+let fxWin = null;
+ipcMain.on('fx:confetti', () => {
+  if (fxWin && !fxWin.isDestroyed()) return;
+  const d = win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
+  fxWin = new BrowserWindow({ ...d.bounds, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false, resizable: false, movable: false, hasShadow: false, backgroundColor: '#00000000',
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  fxWin.setIgnoreMouseEvents(true); fxWin.setAlwaysOnTop(true, 'screen-saver');
+  fxWin.loadFile('confetti.html', { hash: encodeURIComponent(getPrefs().accent || '#d4733a') });
+  setTimeout(() => { try { fxWin?.destroy(); } catch {} fxWin = null; }, 5200);
+});
+
+// ================= statistik per dag (sparas lokalt i stats.json) =================
+const statsFile = () => path.join(app.getPath('userData'), 'stats.json');
+let stats = null, statsDirty = false;
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function getStats() { if (!stats) { try { stats = JSON.parse(fs.readFileSync(statsFile(), 'utf8')); } catch { stats = {}; } } return stats; }
+function bump(field, n = 1, sub) {
+  const s = getStats(), k = dayKey(); const d = s[k] = s[k] || { jobs: 0, prompts: 0, tools: 0, focus: 0, games: 0, chat: 0, gamesBy: {} };
+  if (sub) d[field][sub] = (d[field][sub] || 0) + n; else d[field] = (d[field] || 0) + n;
+  const keys = Object.keys(s).sort(); while (keys.length > 120) delete s[keys.shift()];
+  statsDirty = true;
+}
+setInterval(() => { if (statsDirty) { statsDirty = false; try { fs.writeFileSync(statsFile(), JSON.stringify(stats)); } catch {} send('stats', stats); } }, 3000);
+core.eventListeners.add(ev => {
+  if (ev.hook_event_name === 'Stop') bump('jobs');
+  if (ev.hook_event_name === 'UserPromptSubmit') bump('prompts');
+  if (ev.hook_event_name === 'PreToolUse') bump('tools');
+});
+ipcMain.on('stat', (_e, kind, v) => {
+  if (kind === 'game') { bump('games'); bump('gamesBy', 1, String(v).slice(0, 20)); }
+  if (kind === 'focus') bump('focus', Math.max(0, Math.min(86400, Math.round(+v || 0))));
+  if (kind === 'chat') bump('chat');
+  if (kind === 'remind') bump('reminders');
+});
+ipcMain.handle('stats:get', () => getStats());
+ipcMain.handle('stats:clear', () => { stats = {}; statsDirty = true; return stats; });
+
+// ================= skärmdump till Claude =================
+let snapWin = null, snapImg = null, snapDisp = null;
+async function startSnap() {
+  if (snapWin && !snapWin.isDestroyed()) return;
+  snapDisp = win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
+  const wasVisible = win && !win.isDestroyed() && win.isVisible(); try { if (wasVisible) win.hide(); } catch {}
+  await new Promise(r => setTimeout(r, 220));
+  try {
+    const sf = snapDisp.scaleFactor || 1;
+    const srcs = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(snapDisp.size.width * sf), height: Math.round(snapDisp.size.height * sf) } });
+    const src = srcs.find(s => String(s.display_id) === String(snapDisp.id)) || srcs[0];
+    snapImg = src?.thumbnail;
+  } catch { snapImg = null; }
+  const restore = () => { try { if (wasVisible && win && !win.isDestroyed()) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); place(lastKind); } } catch {} };
+  restore();
+  if (!snapImg || snapImg.isEmpty()) { send('chat', { type: 'error', text: 'Kunde inte ta en skärmdump. Windows kan ha blockerat skärminspelning för appen.' }); return; }
+  snapWin = new BrowserWindow({ ...snapDisp.bounds, frame: false, transparent: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, movable: false, fullscreenable: false, backgroundColor: '#000000', show: false,
+    webPreferences: { preload: path.join(__dirname, 'snap-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  snapWin.setAlwaysOnTop(true, 'screen-saver');
+  snapWin.loadFile('snap.html'); snapWin.once('ready-to-show', () => { snapWin.show(); snapWin.focus(); });
+  snapWin.on('closed', () => { snapWin = null; setTimeout(() => { if (win && !win.isDestroyed()) { win.setAlwaysOnTop(true, 'screen-saver'); place(lastKind); } }, 150); });
+}
+ipcMain.handle('snap:image', () => snapImg ? snapImg.toDataURL() : '');
+ipcMain.on('snap:done', (_e, r) => {
+  try { snapWin?.close(); } catch {}
+  if (!r || !snapImg) return;
+  const full = snapImg.getSize(), kx = full.width / snapDisp.bounds.width, ky = full.height / snapDisp.bounds.height;
+  let img = snapImg.crop({ x: Math.round(r.x * kx), y: Math.round(r.y * ky), width: Math.max(1, Math.round(r.w * kx)), height: Math.max(1, Math.round(r.h * ky)) });
+  const s = img.getSize(), max = 1600; if (Math.max(s.width, s.height) > max) img = img.resize(s.width >= s.height ? { width: max } : { height: max });
+  const png = img.toPNG().toString('base64');
+  pendingImage = png;
+  if (win && !win.isDestroyed()) { win.showInactive(); place(lastKind); win.webContents.send('goto', 'claude'); }
+  send('chat', { type: 'attach', data: png, w: img.getSize().width, h: img.getSize().height });
+});
+let pendingImage = null;
+ipcMain.handle('snap:start', () => { startSnap(); return true; });
+ipcMain.handle('snap:clear', () => { pendingImage = null; send('chat', { type: 'attach', data: null }); return true; });
+
+// ---- håll ön på rätt plats: om Windows flyttar den (skalning, ny skärm, helskärmsfönster) läggs den tillbaka ----
+setInterval(() => { if (win && !win.isDestroyed() && win.isVisible() && !editingPos) place(lastKind); }, 2000);
+app.whenReady().then(() => { for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => setTimeout(() => place(lastKind), 300)); });

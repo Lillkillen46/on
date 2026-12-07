@@ -1,0 +1,17 @@
+# Claude Island: läser BARA storlek/position på det aktiva fönstret (inte titel eller innehåll),
+# så att ön kan gömma sig när något är maximerat eller i helskärm. Tar emot raden "q", svarar med en JSON-rad.
+$ErrorActionPreference = 'SilentlyContinue'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$root = [System.Windows.Automation.AutomationElement]::RootElement
+$walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+while ($true) {
+  $cmd = [Console]::In.ReadLine(); if ($null -eq $cmd) { break }
+  try {
+    $w = [System.Windows.Automation.AutomationElement]::FocusedElement
+    for ($i = 0; $i -lt 40 -and $w; $i++) { $p = $walker.GetParent($w); if ($null -eq $p -or $p.Equals($root)) { break }; $w = $p }
+    $r = $w.Current.BoundingRectangle
+    $o = [ordered]@{ x = [int]$r.X; y = [int]$r.Y; w = [int]$r.Width; h = [int]$r.Height; pid = $w.Current.ProcessId; cls = "$($w.Current.ClassName)" }
+    [Console]::Out.WriteLine(($o | ConvertTo-Json -Compress))
+  } catch { [Console]::Out.WriteLine('{"none":true}') }
+  [Console]::Out.Flush()
+}
