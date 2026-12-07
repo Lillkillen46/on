@@ -3,7 +3,7 @@
 En egen "ö" överst på skärmen i Windows som visar vad Claude Code gör: status, chatt, tidslinje, musik, fokus-timer, husdjuret Glimt, spel med mera.
 
 ## Installera (första gången)
-1. Ladda ner `ClaudeIsland-vNN.zip` från [Releases](../../releases/latest).
+1. Ladda ner den senaste `ClaudeIsland-vNN.zip` från mappen [updates](updates) (tryck på filen och sedan *Download raw file*).
 2. Packa upp, öppna mappen `pkg` i PowerShell och kör:
    ```
    powershell -ExecutionPolicy Bypass -File .\Installera-ClaudeIsland.ps1

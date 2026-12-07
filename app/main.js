@@ -582,13 +582,13 @@ async function ghFetch(url, ms = 20000) { const ac = new AbortController(), t = 
 async function checkGithub() {
   if (gh.checking) return; gh.checking = true; gh.error = '';
   try {
-    const rel = await (await ghFetch(`https://api.github.com/repos/${UPD_REPO}/releases/latest`)).json();
-    const v = +((/v(\d+)/.exec(rel.tag_name || '') || [])[1] || 0); gh.latest = v; gh.at = Date.now();
+    const RAW = `https://raw.githubusercontent.com/${UPD_REPO}/main/updates/`;
+    const rel = await (await ghFetch(RAW + 'latest.json?t=' + Date.now())).json();
+    const v = Math.floor(+rel.version || 0); gh.latest = v; gh.at = Date.now();
     if (v > BUILD && !(ghLocal()?.v >= v)) {
-      const name = `ClaudeIsland-v${v}.zip`, za = (rel.assets || []).find(a => a.name === name), sa = (rel.assets || []).find(a => a.name === name + '.sig');
-      if (!za || !sa) throw new Error('Versionen saknar fil eller signatur');
-      if (za.size > 40e6) throw new Error('Filen är för stor');
-      const zip = Buffer.from(await (await ghFetch(za.browser_download_url, 120000)).arrayBuffer()), sig = Buffer.from((await (await ghFetch(sa.browser_download_url)).text()).trim(), 'base64');
+      const name = `ClaudeIsland-v${v}.zip`;
+      const zip = Buffer.from(await (await ghFetch(RAW + name, 120000)).arrayBuffer()), sig = Buffer.from((await (await ghFetch(RAW + name + '.sig')).text()).trim(), 'base64');
+      if (zip.length > 40e6) throw new Error('Filen är för stor');
       if (!crypto.verify(null, zip, UPD_KEY, sig)) throw new Error('Signaturen stämmer inte. Filen installeras inte.');
       fs.mkdirSync(updDir(), { recursive: true }); fs.writeFileSync(path.join(updDir(), name), zip); fs.writeFileSync(path.join(updDir(), name + '.ok'), 'ok');
       for (const f of fs.readdirSync(updDir())) { const m = /^ClaudeIsland-v(\d+)\.zip/.exec(f); if (m && +m[1] < v) fs.rmSync(path.join(updDir(), f), { force: true }); }
