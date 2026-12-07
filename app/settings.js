@@ -305,7 +305,8 @@ function draw0() {
       row('Påminnelser', 'Husdjuret säger till i en bubbla. Tryck Gjort (ger XP) eller Senare. Tiden räknas bara när du använder datorn.', rsw('on')),
       ...R.items.map(it => `<div class="set"><div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1"><input type="text" class="emo" data-rie="${esc(it.id)}" value="${esc(it.icon)}" maxlength="4"><input type="text" data-rin="${esc(it.id)}" value="${esc(it.name)}" maxlength="80" style="flex:1;min-width:0"></div>
         <div class="sws"><span class="mut" style="font-size:12px">var</span><input type="number" min="1" max="480" data-rev="${esc(it.id)}" value="${it.every}" style="width:68px"><span class="mut" style="font-size:12px">min</span>${sw(it.on, `data-rion="${esc(it.id)}"`)}<button class="btn g" data-rtest="${esc(it.id)}" title="Testa nu">▶</button><button class="btn g" data-rdel="${esc(it.id)}" title="Ta bort">✕</button></div></div>`),
-      `<div class="set"><div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0"><input type="text" id="rnewi" class="emo" placeholder="🔔" maxlength="4"><input type="text" id="rnewn" placeholder="Egen påminnelse, t.ex. Ta medicin eller Ring mamma" maxlength="80" style="flex:1;min-width:0"></div>
+      `<div class="set" style="display:block"><div><b>Lägg till från mall</b><div class="d">Ett klick lägger till påminnelsen. Ändra tiden efteråt om du vill.</div></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${RTPL.map((t, i) => `<button class="btn g" data-rtpl="${i}" ${P.remind.items.some(x => x.name === t[1]) ? 'disabled' : ''}>${t[0]} ${esc(t[1])} (${t[2]} min)</button>`).join('')}</div></div>`,
+`<div class="set"><div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0"><input type="text" id="rnewi" class="emo" placeholder="🔔" maxlength="4"><input type="text" id="rnewn" placeholder="Egen påminnelse, t.ex. Ta medicin eller Ring mamma" maxlength="80" style="flex:1;min-width:0"></div>
         <div class="sws"><span class="mut" style="font-size:12px">var</span><input type="number" id="rneww" min="1" max="480" value="30" style="width:68px"><span class="mut" style="font-size:12px">min</span><button class="btn" data-act="radd">Lägg till</button></div></div>`,
     ]) + grp('NÄR OCH HUR', [
       row('Aktiv tid', 'Inga påminnelser utanför den här tiden.', `<div class="sws"><input type="time" id="rfrom" value="${R.from}"><span class="mut">till</span><input type="time" id="rto" value="${R.to}"></div>`),
@@ -446,6 +447,7 @@ document.addEventListener('change', e => { const d = e.target.dataset || {}; if 
   if (d.dfeat) DRAFT.f[d.dfeat] = on; if (d.dhooks) DRAFT.hooks = on; draw(); });
 let LITEI = null; const loadLite = () => island.liteInfo().then(x => { LITEI = x; if (page === 'general') draw(); }); loadLite(); island.onPrefs?.(() => setTimeout(loadLite, 50));
 let FACES = null; const loadFacesS = () => island.faces.get().then(f => { FACES = f; if (page === 'general') draw(); }); loadFacesS(); island.faces.on(loadFacesS);
+const RTPL = [['🟤', 'Snus', 45], ['💊', 'Ta medicin', 480], ['🍎', 'Ät något', 180], ['🚶', 'Gå en sväng', 120], ['🪟', 'Vädra rummet', 120], ['🦷', 'Borsta tänderna', 720]];
 let FXI = null; island.fivem.status().then(x => { FXI = x; if (page === 'fivem') draw(); });
 let NETI = null; island.netx.info().then(x => { NETI = x; if (page === 'net') draw(); });
 let UPD = null, DIAGMSG = ''; island.update.check().then(u => { UPD = u; if (page === 'about') draw(); });
@@ -488,6 +490,7 @@ document.addEventListener('click', async e => {
   const kk = t.closest('[data-key]'); if (kk) { REC = REC === kk.dataset.key ? '' : kk.dataset.key; return draw(); }
   const fc = t.closest('[data-face]'); if (fc) return island.faces.pick(+fc.dataset.face);
   const fx2 = t.closest('[data-facex]'); if (fx2) return island.faces.reset(+fx2.dataset.facex);
+  const tp = t.closest('[data-rtpl]'); if (tp) { const [icon, name, every] = RTPL[+tp.dataset.rtpl]; return saveR(R => ({ items: R.items.some(x => x.name === name) ? R.items : [...R.items, { id: 'c' + Date.now().toString(36), name, icon, every, on: true }] })); }
   const pre = t.closest('[data-pre]'); if (pre) { const want = { all: null, simple: ['home', 'claude', 'music', 'focus', 'notes'], claude: ['home', 'claude'], fun: ['home', 'claude', 'music', 'pet', 'games', 'jul'] }[pre.dataset.pre];
     if (!DRAFT) draftInit(); DRAFT.tabs = want ? [...want] : ALLT.filter(k => k !== 'set'); return draw(); }
   if (t.closest('[data-dsave]')) return draftSave();

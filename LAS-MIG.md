@@ -143,3 +143,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## Nytt i v54
 - **Större chatt**: Claude-chatten (och tidslinjen) öppnas stor som standard, 760 × 520. Ändra under Inställningar → Claude Code, eller tryck ⤢ i chatten.
 - Sök efter uppdatering frågar GitHub direkt, så en ny version syns med en gång.
+
+## Nytt i v55
+- **Påminnelsemallar**: Inställningar → Glimt och påminnelser → Lägg till från mall. Ett klick: Snus (45 min), Ta medicin, Ät något, Gå en sväng, Vädra rummet, Borsta tänderna. Inget är påslaget förrän du väljer det.
