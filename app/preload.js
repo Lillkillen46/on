@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld('island', {
   mix: (c, a, b) => ipcRenderer.invoke('mix', c, a, b), timeline: () => ipcRenderer.invoke('timeline'), chatFile: f => ipcRenderer.invoke('chat:file', f), chatFileClear: () => ipcRenderer.invoke('chat:fileclear'),
   fivem: { status: () => ipcRenderer.invoke('fivem:status'), connect: () => ipcRenderer.invoke('fivem:connect'), tx: () => ipcRenderer.invoke('fivem:tx'), setPw: p => ipcRenderer.invoke('fivem:setpw', p), restart: r => ipcRenderer.invoke('fivem:restart', r),
     on: f => ipcRenderer.on('fivem', (_e, x) => f(x)), onChange: f => ipcRenderer.on('fivem-change', (_e, x) => f(x)) },
+  diag: { copy: () => ipcRenderer.invoke('diag:copy'), open: () => ipcRenderer.invoke('diag:open') }, onUpdateFailed: f => ipcRenderer.on('update-failed', (_e, x) => f(x)),
   onExplain: f => ipcRenderer.on('explain', (_e, t) => f(t)),
   idle: () => ipcRenderer.invoke('sys:idle'), notify: (t, b) => ipcRenderer.invoke('notify', t, b), bubble: r => ipcRenderer.send('win:bubble', r),
   update: { check: f => ipcRenderer.invoke('update:check', Boolean(f)), run: () => ipcRenderer.invoke('update:run'), onReady: f => ipcRenderer.on('update-ready', (_e, u) => f(u)) },

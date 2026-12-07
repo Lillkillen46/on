@@ -237,3 +237,6 @@ async function checkUpdate() {
 setTimeout(async () => { try { const u = await island.update.check(), last = LS.get('last-build', 0); if (last && u.current > last) say(`Uppdaterad till v${u.current}! 🎉`, { id: 'upddone', mood: 'happy', ms: 9000, force: true }); LS.set('last-build', u.current); } catch {} }, 4000);
 island.update.onReady(() => checkUpdate());
 setTimeout(checkUpdate, 20000); setInterval(checkUpdate, 10 * 60000);
+
+// uppdateringen gick inte att starta: ön gick tillbaka till förra versionen
+island.onUpdateFailed?.(f => say(`Uppdateringen till v${f.v} startade inte, så jag gick tillbaka till v${f.from}. Inget är förlorat. 🛟`, { id: 'upderr', force: true, mood: 'wait', ms: 15000 }));

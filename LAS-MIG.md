@@ -120,3 +120,10 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## Nytt i v49
 - **Andra program än Proton**: Inställningar → Mail, lösenord och VPN. Välj per ruta: Mail (Proton Mail, Outlook, Thunderbird), Lösenord (Proton Pass, Bitwarden, 1Password, KeePassXC), Tvåstegskoder (Proton Authenticator, Ente Auth), VPN (Proton VPN, Surfshark, NordVPN, Mullvad), eller valfritt eget program. Rutor kan gömmas. Fliken heter "Appar" när du inte bara har Proton.
 - **Surfshark, NordVPN och Mullvad** känns igen som VPN i Nät-fliken, och knappen öppnar rätt app.
+
+## Nytt i v50
+- **Säkrare uppdateringar**: startar en ny version inte ordentligt läggs den förra tillbaka automatiskt, och Glimt berättar det.
+- **Felsökning**: Inställningar → Om appen → Kopiera felsökningsinfo (version, Windows, vilka funktioner som är på, senaste felen, inga lösenord). Loggen ligger i %APPDATA%\claude-island\logg.txt.
+- **Egen signeringsnyckel**: verktyg\Skapa-signeringsnyckel.ps1 och verktyg\Signera.ps1.
+- **Installera med en rad**: `irm https://raw.githubusercontent.com/Lillkillen46/on/main/install.ps1 | iex`
+- **Avinstallera** tar bort kopplingen till Claude Code och frågar om inställningarna ska tas bort.

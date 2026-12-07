@@ -1,6 +1,11 @@
 const { app, BrowserWindow, ipcMain, dialog, screen, globalShortcut, shell, clipboard, nativeImage, safeStorage, net, Tray, Menu, desktopCapturer, powerMonitor, Notification, session } = require('electron');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
 const core = require('./core.cjs');
+// ---- felsökningslogg (%APPDATA%\claude-island\logg.txt): bara fel och viktiga händelser, inga lösenord ----
+function logw(tag, msg) { try { const f = path.join(app.getPath('userData'), 'logg.txt'); try { if (fs.statSync(f).size > 400000) fs.renameSync(f, f + '.1'); } catch {}
+  fs.appendFileSync(f, `${new Date().toISOString()} [${tag}] ${String(msg).replace(/rcon \S+/gi, 'rcon ***').slice(0, 2000)}\n`); } catch {} }
+process.on('uncaughtException', e => logw('fel', e.stack || e.message));
+process.on('unhandledRejection', e => logw('fel', (e && (e.stack || e.message)) || e));
 
 const tokenFile = () => path.join(app.getPath('userData'), 'token.txt');
 function token() { try { return fs.readFileSync(tokenFile(), 'utf8').trim(); } catch { const t = crypto.randomBytes(24).toString('hex'); fs.mkdirSync(app.getPath('userData'), { recursive: true }); fs.writeFileSync(tokenFile(), t, { mode: 0o600 }); return t; } }
@@ -316,7 +321,7 @@ function mediaProc() {
   const script = fs.readFileSync(path.join(__dirname, 'media.ps1.txt'), 'utf8');
   mp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
   mp.stdout.on('data', d => { mpBuf += d; let i; while ((i = mpBuf.indexOf('\n')) >= 0) { const l = mpBuf.slice(0, i).trim(); mpBuf = mpBuf.slice(i + 1); const r = mpWait.shift(); try { r?.(JSON.parse(l)); } catch { r?.(null); } } });
-  mp.on('exit', () => { mp = null; mpFails++; for (const r of mpWait.splice(0)) r(null); });
+  mp.on('exit', (code) => { logw('skript', 'media.ps1 avslutades med kod ' + code); mp = null; mpFails++; for (const r of mpWait.splice(0)) r(null); });
   return mp;
 }
 function media(cmd) {
@@ -505,6 +510,29 @@ ipcMain.handle('faces:pick', async (_e, i) => {
   fs.mkdirSync(facesDir(), { recursive: true }); fs.writeFileSync(path.join(facesDir(), `face${i}.png`), img.toPNG()); send('faces', true); return true;
 });
 ipcMain.handle('faces:reset', (_e, i) => { for (const k of i == null ? [0, 1, 2] : [+i]) fs.rmSync(path.join(facesDir(), `face${k}.png`), { force: true }); send('faces', true); return true; });
+
+// ---- hälsokoll efter uppdatering + felsökningsinfo ----
+app.whenReady().then(() => {
+  const ud = app.getPath('userData'), pend = path.join(ud, 'update-pending.json'), failed = path.join(ud, 'update-failed.json');
+  setTimeout(() => { if (win && !win.isDestroyed() && fs.existsSync(pend)) { try { const p = JSON.parse(fs.readFileSync(pend, 'utf8')); logw('uppdatering', `v${p.to} startade som den ska`); } catch {} fs.rmSync(pend, { force: true }); } }, 25000);
+  try { const f = JSON.parse(fs.readFileSync(failed, 'utf8')); if (Date.now() - f.t < 600000 && !f.told) { f.told = true; fs.writeFileSync(failed, JSON.stringify(f)); setTimeout(() => send('update-failed', f), 8000); } } catch {}
+});
+app.on('web-contents-created', (_e, wc) => {
+  wc.on('console-message', ev => { const l = ev.level; if (l === 'error' || l === 3) logw('sida', `${ev.message} @${String(ev.sourceId || '').split(/[\\/]/).pop()}:${ev.lineNumber}`); });
+  wc.on('render-process-gone', (_ev, d) => { logw('krasch', `fönstret kraschade: ${d.reason} (${d.exitCode})`);
+    const pend = path.join(app.getPath('userData'), 'update-pending.json'); if (fs.existsSync(pend)) { try { const p = JSON.parse(fs.readFileSync(pend, 'utf8')); p.tries = 9; fs.writeFileSync(pend, JSON.stringify(p)); } catch {} app.relaunch(); app.exit(0); } });
+});
+app.whenReady().then(() => logw('start', `Claude Island v${BUILD} startade (Electron ${process.versions.electron}, ${os.platform()} ${os.release()})`));
+ipcMain.handle('diag:copy', () => {
+  const P = getPrefs(), home = os.homedir(), mask = t => String(t).split(home).join('%USERPROFILE%');
+  let lines = []; try { lines = fs.readFileSync(path.join(app.getPath('userData'), 'logg.txt'), 'utf8').trim().split('\n').slice(-80); } catch {}
+  const on = Object.entries({ Glimt: P.pet, 'Stör ej': P.quiet, Ljud: P.sound, Påminnelser: P.remind?.on, Musikpuls: P.pulse, Väder: P.weatherOn, Väderanimation: P.weatherFx, 'Auto-uppdatering': P.updAuto, Autostart: P.autostart, 'FiveM kopplad': Boolean(P.fivemAddr), 'VPN-app': P.vpnApp, Appar: JSON.stringify(P.slotApps) }).map(([k, v]) => `${k}: ${v}`).join(', ');
+  const txt = [`Claude Island v${BUILD} · Electron ${process.versions.electron} · ${os.platform()} ${os.release()} ${os.arch()} · skärmar: ${screen.getAllDisplays().length}`,
+    `Flikar: ${P.tabs.join(', ')}`, on, `Claude Code-hooks: ${JSON.stringify(readSettings()).includes(`127.0.0.1:${core.PORT}/hook`) ? 'kopplade' : 'inte kopplade'}`,
+    `Senaste uppdateringskoll: ${gh.at ? new Date(gh.at).toISOString() : 'aldrig'} ${gh.error ? '(' + gh.error + ')' : ''}`, '', '--- logg (senaste 80 raderna) ---', ...lines].map(mask).join('\n');
+  clipboard.writeText(txt); return { ok: true, lines: lines.length };
+});
+ipcMain.handle('diag:open', () => shell.openPath(app.getPath('userData')));
 // ================= FiveM-server: status från serverns egna öppna sidor (dynamic.json, players.json, info.json) =================
 const fivemPwFile = () => path.join(app.getPath('userData'), 'fivem-rcon.json');
 const fxClean = t => String(t || '').replace(/\^\d/g, '').replace(/~[a-zA-Z]~/g, '').trim();
@@ -555,9 +583,10 @@ let xp = null, xpBuf = '', xpWait = [], xpFails = 0; const mixIcons = new Map();
 function mixProc() {
   if (process.platform !== 'win32' || xpFails > 3) return null; if (xp && !xp.killed) return xp;
   const script = fs.readFileSync(path.join(__dirname, 'mixer.ps1.txt'), 'utf8');
-  xp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  xp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+  let xerr = ''; xp.stderr.on('data', d => { if (xerr.length < 3000) { xerr += d; if (/error|fel|exception/i.test(xerr)) logw('mixer', xerr.slice(0, 1500).replace(/\s+/g, ' ')); } });
   xp.stdout.on('data', d => { xpBuf += d; let i; while ((i = xpBuf.indexOf('\n')) >= 0) { const l = xpBuf.slice(0, i).trim(); xpBuf = xpBuf.slice(i + 1); const r = xpWait.shift(); try { r?.(JSON.parse(l)); } catch { r?.(null); } } });
-  xp.on('exit', () => { xp = null; xpFails++; for (const r of xpWait.splice(0)) r(null); });
+  xp.on('exit', (code) => { logw('skript', 'mixer.ps1 avslutades med kod ' + code); xp = null; xpFails++; for (const r of xpWait.splice(0)) r(null); });
   return xp;
 }
 async function iconOf(file) {
@@ -603,7 +632,9 @@ ipcMain.handle('notify', (_e, title, body) => { try { if (Notification.isSupport
 const BUILD = Number(String(require('./package.json').version).split('.')[1]) || 0;
 // ---- uppdateringar från GitHub (Lillkillen46/on): bara filer signerade med utvecklarens nyckel installeras ----
 const UPD_REPO = 'Lillkillen46/on';
-const UPD_KEY = crypto.createPublicKey('-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAaOKuWQDiR4kmjlgYdTW45nxzS5msnMuuZvqGqTI4t2g=\n-----END PUBLIC KEY-----\n');
+// Betrodda signeringsnycklar (bara publika delar). En fil installeras om den är signerad med någon av dem.
+const UPD_KEYS = ['MCowBQYDK2VwAyEAaOKuWQDiR4kmjlgYdTW45nxzS5msnMuuZvqGqTI4t2g='].map(k => crypto.createPublicKey(`-----BEGIN PUBLIC KEY-----\n${k}\n-----END PUBLIC KEY-----\n`));
+const sigOk = (buf, sig) => UPD_KEYS.some(k => { try { return crypto.verify(null, buf, k, sig); } catch { return false; } });
 const updDir = () => path.join(app.getPath('userData'), 'updates');
 let gh = { checking: false, error: '', at: 0, latest: 0 };
 function ghLocal() { // redan nerladdad och kontrollerad version
@@ -616,24 +647,26 @@ async function checkGithub() {
     const RAW = `https://raw.githubusercontent.com/${UPD_REPO}/main/updates/`;
     const rel = await (await ghFetch(RAW + 'latest.json?t=' + Date.now())).json();
     const v = Math.floor(+rel.version || 0); gh.latest = v; gh.at = Date.now();
-    if (v > BUILD && !(ghLocal()?.v >= v)) {
+    if (v > BUILD && !(ghLocal()?.v >= v) && v !== updFailedV()) {
       const name = `ClaudeIsland-v${v}.zip`;
       const zip = Buffer.from(await (await ghFetch(RAW + name, 120000)).arrayBuffer()), sig = Buffer.from((await (await ghFetch(RAW + name + '.sig')).text()).trim(), 'base64');
       if (zip.length > 40e6) throw new Error('Filen är för stor');
-      if (!crypto.verify(null, zip, UPD_KEY, sig)) throw new Error('Signaturen stämmer inte. Filen installeras inte.');
+      if (!sigOk(zip, sig)) { logw('uppdatering', `v${v}: fel signatur, installeras inte`); throw new Error('Signaturen stämmer inte. Filen installeras inte.'); }
       fs.mkdirSync(updDir(), { recursive: true }); fs.writeFileSync(path.join(updDir(), name), zip); fs.writeFileSync(path.join(updDir(), name + '.ok'), 'ok');
       for (const f of fs.readdirSync(updDir())) { const m = /^ClaudeIsland-v(\d+)\.zip/.exec(f); if (m && +m[1] < v) fs.rmSync(path.join(updDir(), f), { force: true }); }
     }
-  } catch (e) { gh.error = e.name === 'AbortError' ? 'GitHub svarade inte' : /HTTP 404/.test(e.message) ? 'Inga versioner på GitHub än' : e.message; gh.at = Date.now(); }
+  } catch (e) { logw('uppdatering', e.message); gh.error = e.name === 'AbortError' ? 'GitHub svarade inte' : /HTTP 404/.test(e.message) ? 'Inga versioner på GitHub än' : e.message; gh.at = Date.now(); }
   finally { gh.checking = false; }
   const u = findUpdate(); if (u.newer) send('update-ready', u); return u;
 }
 app.whenReady().then(() => { setTimeout(() => { if (getPrefs().updAuto) checkGithub(); }, 40000); setInterval(() => { if (getPrefs().updAuto) checkGithub(); }, 6 * 3600000); });
+const updFailedV = () => { try { return JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'update-failed.json'), 'utf8')).v || 0; } catch { return 0; } };
 function findUpdate() {
   const dirs = [...new Set([app.getPath('downloads'), path.join(os.homedir(), 'Downloads')])]; let best = null;
   for (const dir of dirs) try { for (const f of fs.readdirSync(dir)) { const m = /^ClaudeIsland-v(\d+)(?: \(\d+\))?\.zip$/i.exec(f); if (!m) continue; const v = +m[1], st = fs.statSync(path.join(dir, f));
     if (!best || v > best.v || (v === best.v && st.mtimeMs > best.t)) best = { v, name: f, t: st.mtimeMs, dir, src: 'downloads' }; } } catch {}
   const g = ghLocal(); if (g && (!best || g.v >= best.v)) best = { ...g, src: 'github' };
+  if (best && best.v === updFailedV()) best = null; // den versionen gick inte att starta, vänta på nästa
   return { current: BUILD, latest: best ? best.v : 0, name: best?.name || '', newer: Boolean(best && best.v > BUILD), folder: best?.dir || dirs[0], src: best?.src || '', auto: getPrefs().updAuto, gh: { latest: gh.latest, error: gh.error, at: gh.at, checking: gh.checking } };
 }
 ipcMain.handle('update:check', async (_e, force) => { if (force) await checkGithub(); return findUpdate(); });
@@ -684,8 +717,10 @@ ipcMain.handle('update:run', async () => {
     }
     fs.rmSync(tmp, { recursive: true, force: true });
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'updated.json'), JSON.stringify({ from: BUILD, to: u.latest, t: Date.now() })); } catch {}
+    try { fs.writeFileSync(path.join(app.getPath('userData'), 'update-pending.json'), JSON.stringify({ from: BUILD, to: u.latest, t: Date.now(), tries: 0 })); } catch {}
+    logw('uppdatering', `installerar v${u.latest} (från v${BUILD})`);
     setTimeout(() => { app.relaunch(); app.exit(0); }, 600); return { ok: true };
-  } catch (e) { updBusy = false; return { ok: false, error: e.message }; }
+  } catch (e) { updBusy = false; logw('uppdatering', 'misslyckades: ' + e.message); return { ok: false, error: e.message }; }
 });
 ipcMain.handle('app:restart', () => { app.relaunch(); app.exit(0); });
 ipcMain.handle('app:reset', () => { const keep = { name: getPrefs().name }; prefs = null; fs.rmSync(prefsFile(), { force: true }); return setPrefs({ ...keep, keys: KEY_DEFAULTS, autostart: false }); });

@@ -395,8 +395,10 @@ function draw0() {
   }
   if (page === 'about') {
     const u = UPD; $('p-about').innerHTML = `<p class="sub">Version v${esc(String(P.version).split('.')[1] || P.version)} · egen kod, öppen och läsbar i mappen resources\\app.</p>
-    <div class="box upd" style="margin-bottom:18px"><div style="flex:1"><b>${!u ? 'Söker…' : u.newer ? `Ny version: v${u.latest}` : `Du har v${u.current}`}</b><div class="d mut" style="font-size:12.5px;margin-top:3px">${!u ? 'Kollar GitHub…' : u.newer ? (u.src === 'github' ? 'Nedladdad från GitHub och kontrollerad. Ön startar om med den nya versionen. Inställningar, anteckningar och husdjuret finns kvar.' : `Hittade ${esc(u.name)} i Hämtade filer.`) : u.gh?.error ? `Kunde inte nå GitHub: ${esc(u.gh.error)}` : u.gh?.at ? 'Du har den senaste versionen.' : u.auto ? 'Ön kollar GitHub automatiskt några gånger om dagen.' : 'Automatisk koll är avstängd. Tryck Sök efter uppdatering.'}</div></div>
+    <div class="box upd" style="margin-bottom:12px"><div style="flex:1"><b>${!u ? 'Söker…' : u.newer ? `Ny version: v${u.latest}` : `Du har v${u.current}`}</b><div class="d mut" style="font-size:12.5px;margin-top:3px">${!u ? 'Kollar GitHub…' : u.newer ? (u.src === 'github' ? 'Nedladdad från GitHub och kontrollerad. Ön startar om med den nya versionen. Inställningar, anteckningar och husdjuret finns kvar.' : `Hittade ${esc(u.name)} i Hämtade filer.`) : u.gh?.error ? `Kunde inte nå GitHub: ${esc(u.gh.error)}` : u.gh?.at ? 'Du har den senaste versionen.' : u.auto ? 'Ön kollar GitHub automatiskt några gånger om dagen.' : 'Automatisk koll är avstängd. Tryck Sök efter uppdatering.'}</div></div>
       <button class="btn g" data-act="updcheck">Sök efter uppdatering</button>${u?.newer ? '<button class="btn" data-act="updrun">Uppdatera</button>' : ''}</div>
+    <div class="box upd" style="margin-bottom:18px"><div style="flex:1"><b>Felsökning</b><div class="d mut" style="font-size:12.5px;margin-top:3px">Strular något? Kopiera felsökningsinfo och skicka den till den som hjälper dig. Den innehåller version, Windows-version, vilka funktioner som är på och de senaste felen, men inga lösenord, nycklar eller adresser.${DIAGMSG ? `<br><span style="color:#3ddc97">${esc(DIAGMSG)}</span>` : ''}</div></div>
+      <button class="btn g" data-act="diagopen">Öppna loggmappen</button><button class="btn" data-act="diagcopy">Kopiera felsökningsinfo</button></div>
     <div class="cols" style="grid-template-columns:1fr 1fr"><div class="box"><div class="h">Det här gör den</div><div style="padding:14px 16px"><ul class="bul"><li>Visar vad Claude Code gör: status, verktyg, prompter och tokens</li><li>Chatt med Claude direkt i ön</li><li>Musik med omslag, låttext och spela/pausa/nästa</li><li>Proton Mail (olästa), Pass, VPN och Authenticator</li><li>Fokus-timer, kalender, väder, anteckningar, fack och urklipp</li><li>Glimt med kläder, pratbubblor och påminnelser</li><li>Spel, julkalender och statistik</li><li>Uppdaterar sig från zip-filer i Hämtade filer</li></ul></div></div>
     <div class="box"><div class="h">Det här gör den aldrig</div><div style="padding:14px 16px"><ul class="bul"><li>Kontaktar internet för annat än det du har bockat i (uppdateringar från GitHub, väder, låttext, omslag, kalender, FiveM)</li><li>Trycker tangenter eller klickar åt dig</li><li>Kör annan PowerShell än sina egna fasta skript, och installationsskriptet när du själv trycker Uppdatera</li><li>Läser innehållet i dina mail eller lösenord (bara antal olästa via Bridge)</li><li>Använder Google eller andra mailtjänster</li><li>Tar betalt eller kräver konto</li></ul></div></div></div>`;
   }
@@ -441,7 +443,7 @@ document.addEventListener('change', e => { const d = e.target.dataset || {}; if 
 let FACES = null; const loadFacesS = () => island.faces.get().then(f => { FACES = f; if (page === 'general') draw(); }); loadFacesS(); island.faces.on(loadFacesS);
 let FXI = null; island.fivem.status().then(x => { FXI = x; if (page === 'fivem') draw(); });
 let NETI = null; island.netx.info().then(x => { NETI = x; if (page === 'net') draw(); });
-let UPD = null; island.update.check().then(u => { UPD = u; if (page === 'about') draw(); });
+let UPD = null, DIAGMSG = ''; island.update.check().then(u => { UPD = u; if (page === 'about') draw(); });
 let rq = Promise.resolve(); // spara i tur och ordning så att två snabba ändringar inte skriver över varandra
 const saveR = part => (rq = rq.then(() => save({ remind: { ...P.remind, ...(typeof part === 'function' ? part(P.remind) : part) } })).catch(() => {}));
 const saveItem = (id, f) => saveR(R => ({ items: R.items.map(x => x.id === id ? { ...x, ...f(x) } : x) }));
@@ -502,6 +504,8 @@ document.addEventListener('click', async e => {
     if (a === 'radd') { const n = $('rnewn').value.trim(); if (!n) return $('rnewn').focus(); const it = { id: 'c' + Date.now().toString(36), name: n, icon: $('rnewi').value.trim() || '🔔', every: +$('rneww').value || 30, on: true };
       delete typed.rnewn; delete typed.rnewi; delete typed.rneww; $('rnewn').value = ''; $('rnewi').value = ''; return saveR(R => ({ items: [...R.items, it] })); }
     if (a === 'rreset') { if (confirm('Återställa påminnelserna till standardlistan?')) return saveR({ items: null }); return; }
+    if (a === 'diagcopy') { const r = await island.diag.copy(); DIAGMSG = `Kopierat (${r.lines} loggrader). Klistra in med Ctrl+V.`; return draw(); }
+    if (a === 'diagopen') return island.diag.open();
     if (a === 'updcheck') { UPD = null; draw(); UPD = await island.update.check(true); return draw(); }
     if (a === 'updrun') { act.disabled = true; act.textContent = 'Uppdaterar…'; const r = await island.update.run(); if (r?.ok) { act.textContent = r.full ? 'Installerar…' : 'Startar om…'; return; } act.disabled = false; act.textContent = 'Uppdatera'; if (r?.error) alert('Uppdateringen gick inte:\n\n' + r.error); return; }
     if (a === 'restart') return island.restart(); if (a === 'quit') return island.close();
