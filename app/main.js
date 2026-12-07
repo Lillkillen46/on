@@ -16,7 +16,7 @@ const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { wid
 const WIDGET_TYPES = ['pet', 'fivem', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
   lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: false, chatTallH: 460, gameBig: true, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
-  petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
+  petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
   remind: { on: true, from: '08:00', to: '23:00', days: 'all', idle: 5, focus: true, full: true, sound: true, notify: false, stay: true, snooze: 10,
@@ -57,6 +57,9 @@ function setPrefs(part) {
   prefs.fivemRes = String(prefs.fivemRes || '').split(/[,\s]+/).filter(x => /^[\w.-]{1,64}$/.test(x)).slice(0, 20).join(', ');
   prefs.quiet = Boolean(prefs.quiet); prefs.quietFocus = prefs.quietFocus !== false; prefs.quietFull = prefs.quietFull !== false; prefs.quietKeep = prefs.quietKeep !== false;
   if (prefs.keys?.explain === 'Control+Alt+E') prefs.keys = { ...prefs.keys, explain: 'Control+Alt+F' }; // AltGr+E skriver € på svenskt tangentbord
+  { const ok = { mail: ['proton', 'outlook', 'thunderbird', 'other'], pass: ['proton', 'bitwarden', 'onepassword', 'keepassxc', 'other'], auth: ['proton', 'ente', 'other'] }, a = { ...DEFAULTS.slotApps, ...(p.slotApps || {}), ...(part.slotApps || {}) };
+    prefs.slotApps = Object.fromEntries(Object.keys(ok).map(k => [k, ok[k].includes(a[k]) ? a[k] : 'proton'])); const h = { ...DEFAULTS.slotHide, ...(p.slotHide || {}), ...(part.slotHide || {}) }; prefs.slotHide = Object.fromEntries(Object.keys(DEFAULTS.slotHide).map(k => [k, Boolean(h[k])])); }
+  pick('vpnApp', ['proton', 'surfshark', 'nordvpn', 'mullvad', 'other']); prefs.vpnAppPath = /\.(exe|lnk)$/i.test(String(prefs.vpnAppPath || '')) ? String(prefs.vpnAppPath).slice(0, 400) : '';
   prefs.updAuto = prefs.updAuto !== false; prefs.weatherFx = prefs.weatherFx !== false; prefs.weatherFxStr = Math.min(100, Math.max(10, Math.round(+prefs.weatherFxStr || 60))); prefs.celebrate = prefs.celebrate !== false;
   prefs.petBirthday = /^\d{4}-\d{2}-\d{2}$/.test(String(prefs.petBirthday || '')) ? prefs.petBirthday : ''; pick('quoteKind', ['mix', 'fakta', 'citat', 'kod']);
   pick('buddy', ['', 'katt', 'spoke', 'pingvin']); pick('petVoice', ['off', 'chirp', 'soft']); prefs.petVoiceVol = Math.min(100, Math.max(5, Math.round(+prefs.petVoiceVol || 70)));
@@ -170,14 +173,30 @@ ipcMain.on('win:min', () => win?.minimize());
 const PROTON = { mail: { name: 'Proton Mail' }, pass: { name: 'Proton Pass' }, auth: { name: 'Proton Authenticator' }, vpn: { name: 'Proton VPN' } };
 const cfgFile = () => path.join(app.getPath('userData'), 'apps.json');
 const cfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch { return {}; } };
-ipcMain.handle('proton:state', () => { const c = cfg(); return Object.fromEntries(Object.keys(PROTON).map(k => { const f = (c[k] && fs.existsSync(c[k])) ? c[k] : findProton(k); return [k, { name: PROTON[k].name, app: Boolean(f), chosen: Boolean(c[k]), path: f || '' }]; })); });
+const PF = process.env.ProgramFiles || 'C:\\Program Files', PF86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', LA = process.env.LOCALAPPDATA || '';
+const SLOT_APPS = {
+  mail: { proton: ['Proton Mail'], outlook: ['Outlook', /^(microsoft )?outlook\b/i, [path.join(PF, 'Microsoft Office', 'root', 'Office16', 'OUTLOOK.EXE'), path.join(PF86, 'Microsoft Office', 'root', 'Office16', 'OUTLOOK.EXE')]], thunderbird: ['Thunderbird', /thunderbird/i, [path.join(PF, 'Mozilla Thunderbird', 'thunderbird.exe')]], other: ['Eget program'] },
+  pass: { proton: ['Proton Pass'], bitwarden: ['Bitwarden', /^bitwarden/i, [path.join(LA, 'Programs', 'Bitwarden', 'Bitwarden.exe')]], onepassword: ['1Password', /^1password/i, [path.join(LA, '1Password', 'app', '8', '1Password.exe')]], keepassxc: ['KeePassXC', /keepassxc/i, [path.join(PF, 'KeePassXC', 'KeePassXC.exe')]], other: ['Eget program'] },
+  auth: { proton: ['Proton Authenticator'], ente: ['Ente Auth', /ente ?auth/i, [path.join(LA, 'Programs', 'ente_auth', 'ente_auth.exe')]], other: ['Eget program'] },
+  vpn: { proton: ['Proton VPN'], surfshark: ['Surfshark', /surfshark/i, [path.join(PF, 'Surfshark', 'Surfshark.exe')]], nordvpn: ['NordVPN', /nordvpn/i, [path.join(PF, 'NordVPN', 'NordVPN.exe')]], mullvad: ['Mullvad VPN', /mullvad/i, [path.join(PF, 'Mullvad VPN', 'Mullvad VPN.exe')]], other: ['Eget program'] },
+};
+const slotChoice = k => k === 'vpn' ? getPrefs().vpnApp : (getPrefs().slotApps?.[k] || 'proton');
+function findSlot(k) {
+  const ch = slotChoice(k), c = cfg(); if (c[k] && fs.existsSync(c[k])) return c[k];
+  if (ch === 'proton') return findProton(k); if (ch === 'other') return '';
+  const [, rx, known] = SLOT_APPS[k][ch] || []; const kf = (known || []).find(f => fs.existsSync(f)); if (kf) return kf;
+  const l = rx ? findStartLink(rx) : ''; if (l) return l; const sa = rx && startApps.find(a => rx.test(a.Name)); return sa ? 'appid:' + sa.AppID : '';
+}
+const slotName = k => { const ch = slotChoice(k); if (ch === 'other') { const f = cfg()[k]; return f ? path.basename(f).replace(/\.(exe|lnk)$/i, '') : 'Eget program'; } return SLOT_APPS[k][ch]?.[0] || PROTON[k].name; };
+ipcMain.handle('proton:state', () => { const c = cfg(), P = getPrefs(); return Object.fromEntries(Object.keys(PROTON).map(k => { const f = findSlot(k); return [k, { name: slotName(k), choice: slotChoice(k), hide: Boolean(P.slotHide?.[k]), app: Boolean(f), chosen: Boolean(c[k]), path: f || '' }]; })); });
+ipcMain.handle('slot:set', (_e, k, ch) => { if (!SLOT_APPS[k]?.[ch]) return false; const c = cfg(); delete c[k]; fs.writeFileSync(cfgFile(), JSON.stringify(c)); setPrefs(k === 'vpn' ? { vpnApp: ch } : { slotApps: { [k]: ch } }); return true; });
 // Hittar installerade Proton-appar via deras genvägar i Start-menyn (och vanliga installationsmappar). Öppnar ALDRIG webben.
 const PROTON_NAMES = { mail: [/^proton ?mail\b(?!.*bridge)/i], pass: [/^proton ?pass\b/i], auth: [/^proton ?authenticator\b/i], vpn: [/^proton ?vpn\b/i] };
 // Windows-appar (t.ex. från Microsoft Store) saknar exe-genväg. Fast, skrivskyddat kommando: listar bara installerade appars namn och ID.
 let startApps = [];
 function loadStartApps() {
   if (process.platform !== 'win32') return;
-  require('node:child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-StartApps | Where-Object Name -like "*Proton*" | Select-Object Name, AppID | ConvertTo-Json -Compress'],
+  require('node:child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-StartApps | Where-Object Name -match "Proton|Outlook|Thunderbird|Bitwarden|1Password|KeePass|Ente|Surfshark|NordVPN|Mullvad" | Select-Object Name, AppID | ConvertTo-Json -Compress'],
     { windowsHide: true, timeout: 15000 }, (err, out) => { if (err) return; try { const j = JSON.parse(String(out || '[]')); startApps = (Array.isArray(j) ? j : [j]).filter(a => a && a.Name && a.AppID); send('prefs', getPrefs()); } catch {} });
 }
 app.whenReady().then(() => setTimeout(loadStartApps, 1500));
@@ -197,17 +216,18 @@ function openTarget(t) {
     return new Promise(r => require('node:child_process').execFile('explorer.exe', ['shell:AppsFolder\\' + id], { windowsHide: true }, () => r(''))); }
   return shell.openPath(t);
 }
-ipcMain.handle('proton:open', async (_e, key) => {
-  const p = PROTON[key]; if (!p) return { ok: false };
-  let exe = cfg()[key] && fs.existsSync(cfg()[key]) ? cfg()[key] : findProton(key);
-  if (!exe) { loadStartApps(); await new Promise(r => setTimeout(r, 2500)); exe = findProton(key); }
-  if (!exe) return { ok: false, error: 'not-found', name: p.name };
+async function openSlot(key) {
+  if (!PROTON[key]) return { ok: false };
+  let exe = findSlot(key);
+  if (!exe && slotChoice(key) !== 'other') { loadStartApps(); await new Promise(r => setTimeout(r, 2500)); exe = findSlot(key); }
+  if (!exe) return { ok: false, error: 'not-found', name: slotName(key) };
   const err = await openTarget(exe); return { ok: !err, error: err || undefined };
-});
-ipcMain.handle('proton:found', () => Object.fromEntries(Object.keys(PROTON).map(k => [k, (cfg()[k] && fs.existsSync(cfg()[k])) ? cfg()[k] : findProton(k)])));
+}
+ipcMain.handle('proton:open', (_e, key) => openSlot(key));
+ipcMain.handle('proton:found', () => Object.fromEntries(Object.keys(PROTON).map(k => [k, findSlot(k)])));
 ipcMain.handle('proton:pick', async (_e, key) => {
   if (!PROTON[key]) return { ok: false };
-  const r = await dialog.showOpenDialog(win, { title: `Välj ${PROTON[key].name} (.exe)`, properties: ['openFile'], filters: [{ name: 'Program', extensions: ['exe', 'lnk'] }] });
+  const r = await dialog.showOpenDialog(setWin && !setWin.isDestroyed() ? setWin : win, { title: `Välj ${slotName(key)} (.exe eller genväg)`, properties: ['openFile'], filters: [{ name: 'Program', extensions: ['exe', 'lnk'] }] });
   if (r.canceled || !r.filePaths[0]) return { ok: false };
   const c = cfg(); c[key] = r.filePaths[0]; fs.writeFileSync(cfgFile(), JSON.stringify(c)); return { ok: true };
 });
@@ -386,7 +406,7 @@ ipcMain.handle('keys:reset', () => setPrefs({ keys: KEY_DEFAULTS }));
 
 // ================= nätverk och VPN (Nät-fliken) =================
 const { execFile } = require('node:child_process');
-const VPN_RE = /proton|wireguard|wintun|openvpn|\btun\b|tap-|vpn/i;
+const VPN_RE = /proton|surfshark|nordlynx|nordvpn|mullvad|windscribe|expressvpn|cyberghost|ipvanish|wireguard|wintun|openvpn|\btun\b|tap-|vpn/i;
 function ifaces() {
   const out = []; for (const [name, list] of Object.entries(os.networkInterfaces())) { const v4 = (list || []).find(a => a.family === 'IPv4' && !a.internal); if (v4) out.push({ name, ip: v4.address }); }
   return out;
@@ -411,11 +431,20 @@ async function throughput() {
   if (!prev || now - prev.t > 15000 || rx < prev.rx) return null;
   const dt = (now - prev.t) / 1000; return { down: Math.max(0, (rx - prev.rx) / dt), up: Math.max(0, (tx - prev.tx) / dt) };
 }
-let protonRun = { t: 0, v: false };
+// VPN-appar ön kan öppna och känna igen
+const VPN_APPS = { proton: ['Proton VPN', 'ProtonVPN*', /protonvpn/i], surfshark: ['Surfshark', 'Surfshark*', /surfshark/i], nordvpn: ['NordVPN', 'NordVPN*', /nordvpn/i], mullvad: ['Mullvad VPN', 'mullvad*', /mullvad/i], other: ['VPN-appen', '', null] };
+let protonRun = { t: 0, v: false, k: '' };
 async function protonVpnRunning() {
-  if (process.platform !== 'win32') return false; if (Date.now() - protonRun.t < 15000) return protonRun.v;
-  const o = await run('tasklist', ['/FO', 'CSV', '/NH', '/FI', 'IMAGENAME eq ProtonVPN*']); protonRun = { t: Date.now(), v: /protonvpn/i.test(o) }; return protonRun.v;
+  const k = getPrefs().vpnApp, a = VPN_APPS[k]; if (process.platform !== 'win32' || !a?.[1]) return false; if (Date.now() - protonRun.t < 15000 && protonRun.k === k) return protonRun.v;
+  const o = await run('tasklist', ['/FO', 'CSV', '/NH', '/FI', 'IMAGENAME eq ' + a[1]]); protonRun = { t: Date.now(), v: a[2].test(o), k }; return protonRun.v;
 }
+function findStartLink(rx) {
+  const roots = [path.join(process.env.APPDATA || '', 'Microsoft\\Windows\\Start Menu\\Programs'), path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft\\Windows\\Start Menu\\Programs'), path.join(os.homedir(), 'Desktop')];
+  const walk = (dir, d) => { let out = []; let es = []; try { es = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; } for (const e of es) { const p = path.join(dir, e.name); if (e.isDirectory() && d < 3) out = out.concat(walk(p, d + 1)); else if (/\.(lnk|exe)$/i.test(e.name)) out.push(p); } return out; };
+  for (const r of roots) for (const f of walk(r, 0)) { const n = path.basename(f); if (rx.test(n) && !/uninstall|avinstall|support|help/i.test(n)) return f; } return '';
+}
+ipcMain.handle('vpn:open', () => openSlot('vpn'));
+ipcMain.handle('vpn:pick', async () => { const r = await dialog.showOpenDialog(setWin && !setWin.isDestroyed() ? setWin : undefined, { title: 'Välj din VPN-app', properties: ['openFile'], filters: [{ name: 'Program', extensions: ['exe', 'lnk'] }] }); if (r.canceled || !r.filePaths[0]) return false; const c = cfg(); c.vpn = r.filePaths[0]; fs.writeFileSync(cfgFile(), JSON.stringify(c)); setPrefs({ vpnApp: 'other' }); return true; });
 function tcpPing(host, port = 443, ms = 3000) {
   return new Promise(res => { const t0 = process.hrtime.bigint(), sock = require('node:net').connect({ host, port }); let done = false;
     const end = v => { if (done) return; done = true; sock.destroy(); res(v); };
@@ -425,7 +454,7 @@ let lastPing = null;
 ipcMain.handle('net:info', async () => {
   const p = getPrefs(); if (p.netPing) lastPing = await tcpPing(p.pingHost);
   const [w, tp, pr] = await Promise.all([wifi(), throughput(), protonVpnRunning()]);
-  return { vpn: vpnState(), protonApp: pr, wifi: w, rate: tp, ifaces: ifaces(), ping: p.netPing ? lastPing : undefined, host: p.pingHost };
+  return { vpn: vpnState(), protonApp: pr, vpnName: VPN_APPS[getPrefs().vpnApp]?.[0] || 'VPN-appen', wifi: w, rate: tp, ifaces: ifaces(), ping: p.netPing ? lastPing : undefined, host: p.pingHost };
 });
 ipcMain.handle('net:ip', async () => {
   try { const r = await net.fetch('https://1.1.1.1/cdn-cgi/trace', { cache: 'no-store' }); const t = await r.text(), g = k => (new RegExp('^' + k + '=(.*)$', 'm').exec(t) || [])[1] || '';

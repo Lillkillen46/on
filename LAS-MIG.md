@@ -116,3 +116,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Stäng av ljud**: ⋯ → Stäng av ljud. 🔕/🔇 syns i den ihopfällda ön.
 - Rättat: bilder (appikoner och egna bilder) syns i inställningarna, väderanimationen drar inte CPU när den inte syns, påminnelser kan inte fastna.
 - Ändrat: Förklara det här är nu Ctrl+Alt+F (Ctrl+Alt+E krockade med € på svenskt tangentbord).
+
+## Nytt i v49
+- **Andra program än Proton**: Inställningar → Mail, lösenord och VPN. Välj per ruta: Mail (Proton Mail, Outlook, Thunderbird), Lösenord (Proton Pass, Bitwarden, 1Password, KeePassXC), Tvåstegskoder (Proton Authenticator, Ente Auth), VPN (Proton VPN, Surfshark, NordVPN, Mullvad), eller valfritt eget program. Rutor kan gömmas. Fliken heter "Appar" när du inte bara har Proton.
+- **Surfshark, NordVPN och Mullvad** känns igen som VPN i Nät-fliken, och knappen öppnar rätt app.

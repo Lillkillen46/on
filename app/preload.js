@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('island', {
   lyrics: q => ipcRenderer.invoke('lyrics:get', q),
   net: { wifi: () => ipcRenderer.invoke('net:wifi'), settings: w => ipcRenderer.invoke('net:settings', w) },
   remindTest: id => ipcRenderer.invoke('remind:test', id), onRemindTest: f => ipcRenderer.on('remind-test', (_e, id) => f(id)),
+  slotSet: (k, c) => ipcRenderer.invoke('slot:set', k, c), vpnOpen: () => ipcRenderer.invoke('vpn:open'), vpnPick: () => ipcRenderer.invoke('vpn:pick'),
   netx: { info: () => ipcRenderer.invoke('net:info'), ip: () => ipcRenderer.invoke('net:ip'), speed: () => ipcRenderer.invoke('net:speed'), vpn: () => ipcRenderer.invoke('net:vpn'),
     onSpeed: f => ipcRenderer.on('net-speed', (_e, x) => f(x)), onVpn: f => ipcRenderer.on('vpn', (_e, x) => f(x)), onPing: f => ipcRenderer.on('ping', (_e, x) => f(x)) },
   mix: (c, a, b) => ipcRenderer.invoke('mix', c, a, b), timeline: () => ipcRenderer.invoke('timeline'), chatFile: f => ipcRenderer.invoke('chat:file', f), chatFileClear: () => ipcRenderer.invoke('chat:fileclear'),

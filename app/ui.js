@@ -46,7 +46,8 @@ document.addEventListener('mousedown', e => { if (small && P.open === 'click') s
 // ---------- flikar ----------
 function nav() {
   const vis = (P.tabs || TABS.map(x => x[0])).map(k => TABS.find(x => x[0] === k)).filter(Boolean);
-  $('nav').innerHTML = vis.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}" title="${l}">${ic(k)}<span>${l.toUpperCase()}</span></button>`).join('');
+  const allProton = Object.values(P.slotApps || {}).every(v => v === 'proton') && (P.vpnApp || 'proton') === 'proton';
+  $('nav').innerHTML = vis.map(([k, l]) => (l = k === 'proton' && !allProton ? 'Appar' : l, `<button data-t="${k}" class="${k === tab ? 'on' : ''}" title="${l}">${ic(k)}<span>${l.toUpperCase()}</span></button>`)).join('');
 }
 $('nav').onclick = e => { const b = e.target.closest('[data-t]'); if (b) show(b.dataset.t); };
 // högerklick på en flik: göm den eller öppna flikinställningarna
@@ -108,7 +109,9 @@ function draw() {
   if (tab === 'home') drawHome(s, st);
   if (tab === 'claude') drawClaude();
   if (tab === 'proton') {
-    $('t-proton').innerHTML = [['mail', 'Mail'], ['pass', 'Pass'], ['auth', 'Authenticator'], ['vpn', 'VPN']].map(([k, l]) => `<div class="card pt" data-p="${k}"><span class="g" data-g="${k}" title="Välj app manuellt">${ic('gear')}</span>${ic(k)}<div><b>Proton ${l}</b><div class="muted">${prot[k]?.app ? 'Öppnar appen' : 'Hittades inte'}</div></div></div>`).join('');
+    const vis = [['mail', 'Mail'], ['pass', 'Lösenord'], ['auth', 'Koder'], ['vpn', 'VPN']].filter(([k]) => !prot[k]?.hide);
+    $('t-proton').innerHTML = vis.length ? vis.map(([k, l]) => `<div class="card pt" data-p="${k}"><span class="g" data-q="set" title="Välj program i inställningarna">${ic('gear')}</span>${ic(k)}<div><b>${esc(prot[k]?.name || 'Proton ' + l)}</b><div class="muted">${prot[k]?.app ? 'Öppnar appen' : prot[k]?.choice === 'other' ? 'Välj program' : 'Hittades inte'}</div></div></div>`).join('')
+      : '<div class="chint"><b>Inga appar valda</b><div class="muted">Välj program under Inställningar → Mail, lösenord och VPN.</div></div>';
   }
   if (tab === 'focus') {
     $('t-focus').innerHTML = `<div class="row"><div class="modes">${Object.entries(MODES).map(([k, m]) => `<button data-mode="${k}" class="${k === fMode ? 'on' : ''}">${m[0]}</button>`).join('')}</div><span class="muted" style="font-size:12px">${MODES[fMode][2] ? 'Tyst ö medan timern går' : 'Ön säger till när Claude behöver dig'}</span></div><div class="row"><div id="clock">${mmss(fLeft)}</div><div style="display:flex;gap:8px"><button class="btn ghost" data-f="reset">Nollställ</button><button class="btn" data-f="go">${fRun ? 'Pausa' : 'Starta'}</button></div></div>

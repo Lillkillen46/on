@@ -5,13 +5,15 @@ const eye = () => `<button class="neye" data-neye title="${SHOWIP ? 'Dölj' : 'V
 const priv = t => `<span class="priv ${SHOWIP ? '' : 'hid'}">${t}</span>`;
 const flag = cc => /^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '';
 const mbit = bps => bps == null ? '–' : bps * 8 / 1e6 >= 10 ? Math.round(bps * 8 / 1e6) + ' Mbit/s' : (bps * 8 / 1e6).toFixed(1) + ' Mbit/s';
+const VPNN = { proton: 'Proton VPN', surfshark: 'Surfshark', nordvpn: 'NordVPN', mullvad: 'Mullvad VPN', other: 'VPN-appen' }, vpnName = () => VPNN[P.vpnApp] || 'VPN-appen';
+const vpnOpen = () => island.vpnOpen().then(r => { if (!r.ok) say(r.error || 'Kunde inte öppna VPN-appen.', { id: 'cfile', force: true, mood: 'wait', ms: 6000 }); });
 const LAND = { SE: 'Sverige', NO: 'Norge', DK: 'Danmark', FI: 'Finland', DE: 'Tyskland', NL: 'Nederländerna', CH: 'Schweiz', GB: 'Storbritannien', US: 'USA', FR: 'Frankrike', IS: 'Island', ES: 'Spanien', IT: 'Italien', PL: 'Polen', JP: 'Japan', CA: 'Kanada' };
 
 island.netx.vpn().then(v => { VPNS = v; draw(); });
 island.netx.onPing(v => { PINGV = v; draw(); });
 island.netx.onVpn(v => {
   VPNS = v; NETIP = null; draw();
-  if (EV('vpn')) { if (!v.on) say('⚠ VPN:en slogs av!', { id: 'vpn', mood: 'wait', urgent: true, force: true, ms: 0, sound: P.sound, buttons: [['Öppna Proton VPN', () => island.proton.open('vpn')], ['OK', () => {}]] });
+  if (EV('vpn')) { if (!v.on) say('⚠ VPN:en slogs av!', { id: 'vpn', mood: 'wait', urgent: true, force: true, ms: 0, sound: P.sound, buttons: [['Öppna ' + vpnName(), vpnOpen], ['OK', () => {}]] });
     else say('🛡 VPN är på igen.', { id: 'vpn', mood: 'happy', ms: 5000, force: true }); }
   if (P.netAutoIp) setTimeout(getIp, 3000);
 });
@@ -35,7 +37,7 @@ function drawNet() {
   const sp = !SPEED ? '<button class="lbtn" data-nspeed>Testa</button>' : SPEED.busy ? `<div class="nprog"><i style="width:${SPEED.phase === 'up' ? 100 : SPEED.pct || 0}%"></i></div>` : SPEED.ok ? `↓${SPEED.down} ↑${SPEED.up}` : '<button class="lbtn" data-nspeed>Försök igen</button>';
   const spSub = SPEED && !SPEED.busy && !SPEED.ok ? '<div class="ns">Ingen kontakt</div>' : SPEED?.busy ? `<div class="ns">${SPEED.phase === 'up' ? 'Testar uppladdning…' : 'Testar nedladdning…'}</div>` : SPEED?.ok ? `<div class="ns">Mbit/s · ping ${SPEED.ping ?? '–'} ms · <a data-nspeed>igen</a></div>` : '';
   el.innerHTML = `<div class="netv"><div class="nvpn ${v.on ? 'on' : 'off'}">${shield(v.on)}<div><div class="nbig">${v.on ? 'VPN på' : 'VPN av'}</div>
-      <div class="ns">${v.on ? esc(v.name) + (v.ip ? ' · ' + priv(esc(v.ip)) : '') : n?.protonApp ? 'Proton VPN är igång men inte ansluten' : 'Du surfar utan VPN'}</div>
+      <div class="ns">${v.on ? esc(v.name) + (v.ip ? ' · ' + priv(esc(v.ip)) : '') : n?.protonApp ? `${esc(vpnName())} är igång men inte ansluten` : 'Du surfar utan VPN'}</div>
       <button class="lbtn" data-nvpn style="margin-top:7px">${v.on ? 'Öppna VPN' : 'Anslut VPN'}</button></div></div>
     <div class="ngrid">${card(w ? 'WI-FI' : 'NÄTVERK', conn, w?.signal != null ? `<div class="nsig">${[25, 50, 75, 100].map(t => `<i class="${w.signal >= t - 12 ? 'on' : ''}"></i>`).join('')}</div>` : '')}
       ${card('LOKAL IP', `<span class="mono">${priv(esc(local))}</span>`, eye())}
@@ -49,7 +51,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-nip]')) return getIp();
   if (e.target.closest('[data-nspeed]')) return runSpeed();
   if (e.target.closest('[data-nping]')) return island.setPrefs({ netPing: true }).then(pollNet);
-  if (e.target.closest('[data-nvpn]')) return island.proton.open('vpn');
+  if (e.target.closest('[data-nvpn]')) return vpnOpen();
 });
 
 // ================= musikpuls =================
