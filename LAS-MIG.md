@@ -127,3 +127,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Egen signeringsnyckel**: verktyg\Skapa-signeringsnyckel.ps1 och verktyg\Signera.ps1.
 - **Installera med en rad**: `irm https://raw.githubusercontent.com/Lillkillen46/on/main/install.ps1 | iex`
 - **Avinstallera** tar bort kopplingen till Claude Code och frågar om inställningarna ska tas bort.
+
+## Nytt i v51
+- Inställningar-fliken längst ner är borttagen: inställningarna finns under ⋯ (uppe till höger). Du kan slå på fliken igen under Flikar och ordning.
+- Får inte alla flikar plats blir raden tätare, och till sist går den att scrolla med mushjulet.

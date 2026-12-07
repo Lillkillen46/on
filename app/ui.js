@@ -48,6 +48,9 @@ function nav() {
   const vis = (P.tabs || TABS.map(x => x[0])).map(k => TABS.find(x => x[0] === k)).filter(Boolean);
   const allProton = Object.values(P.slotApps || {}).every(v => v === 'proton') && (P.vpnApp || 'proton') === 'proton';
   $('nav').innerHTML = vis.map(([k, l]) => (l = k === 'proton' && !allProton ? 'Appar' : l, `<button data-t="${k}" class="${k === tab ? 'on' : ''}" title="${l}">${ic(k)}<span>${l.toUpperCase()}</span></button>`)).join('');
+  // får inte alla flikar plats: först utan text på den valda, sedan tätare, sist går raden att scrolla
+  const nv = $('nav'); nv.classList.remove('fit1', 'fit2'); if (nv.scrollWidth > nv.clientWidth + 1) { nv.classList.add('fit1'); if (nv.scrollWidth > nv.clientWidth + 1) nv.classList.add('fit2'); }
+  nv.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 $('nav').onclick = e => { const b = e.target.closest('[data-t]'); if (b) show(b.dataset.t); };
 // högerklick på en flik: göm den eller öppna flikinställningarna
@@ -800,3 +803,6 @@ setInterval(() => { if (tab === 'pet' && !small) drawPetTab(); }, 1000);
   isl.addEventListener('scroll', () => fix(isl)); document.querySelectorAll('.island > *').forEach(c => { if (!c.classList.contains('tab')) c.addEventListener('scroll', () => fix(c)); });
   const all = () => [isl, $('big'), document.querySelector('.tab')?.parentElement].filter(Boolean); all().forEach(el => el.addEventListener('scroll', () => fix(el)));
   document.addEventListener('focusin', () => requestAnimationFrame(() => all().forEach(fix))); setInterval(() => all().forEach(fix), 1000); })();
+
+// mushjulet scrollar flikraden i sidled om den inte får plats
+$('nav').addEventListener('wheel', e => { const n = $('nav'); if (n.scrollWidth > n.clientWidth) { e.preventDefault(); n.scrollLeft += e.deltaY || e.deltaX; } }, { passive: false });

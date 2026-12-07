@@ -229,14 +229,14 @@ function draw0() {
     const order = [...P.tabs, ...Object.keys(TN).filter(k => !P.tabs.includes(k))];
     const TD = { home: ['🏠', 'Klocka och widgets'], claude: ['✳', 'Status, chatt och tidslinje för Claude Code'], music: ['🎵', 'Det som spelas, med omslag och låttext'], pet: ['🐾', 'Husdjuret Glimt'], jul: ['🎄', 'Julkalender i december'],
       games: ['🎮', 'Snake, Tomtejakten, Blockfall med flera'], fivem: ['🚗', 'Din FiveM-server: status och spelare'], net: ['🛡', 'VPN, Wi-Fi, ping och hastighetstest'], focus: ['⏱', 'Fokus-timer med alarm'], tray: ['📥', 'Släpp filer och dra ut dem igen'],
-      clips: ['📋', 'Det du har kopierat'], notes: ['📝', 'Snabba anteckningar'], cal: ['📅', 'Kalender och väder'], proton: ['🔐', 'Proton Mail, Pass, VPN och Authenticator'], set: ['⚙', 'Kan inte gömmas'] };
+      clips: ['📋', 'Det du har kopierat'], notes: ['📝', 'Snabba anteckningar'], cal: ['📅', 'Kalender och väder'], proton: ['🔐', 'Proton Mail, Pass, VPN och Authenticator'], set: ['⚙', 'Behövs inte: inställningarna finns också under ⋯ i ön'] };
     const PRE = { all: ['Allt', Object.keys(TN)], simple: ['Enkel', ['home', 'claude', 'music', 'focus', 'notes', 'set']], claude: ['Bara Claude', ['home', 'claude', 'set']], fun: ['Kul', ['home', 'claude', 'music', 'pet', 'games', 'jul', 'set']] };
     if (!DRAFT) draftInit();
     $('p-tabs').innerHTML = `<p class="sub">Bocka i flikarna du vill ha längst ner i ön och tryck Spara. Du kan också högerklicka på en ikon i ön och välja Göm.</p>${saveBar()}
     <div class="gl">SNABBVAL</div><div class="box" style="margin-bottom:18px"><div class="set"><div><b>Börja från ett förval</b><div class="d">Ordningen behålls. Du kan ändra varje flik efteråt.</div></div><div class="seg">${Object.entries(PRE).map(([k, [l]]) => `<button data-pre="${k}">${l}</button>`).join('')}</div></div></div>
     <div class="gl">LÄNGST NER I ÖN</div><div class="box" style="margin-bottom:18px">${order.map((k, i) => { const on = P.tabs.includes(k);
-      const don = DRAFT ? DRAFT.tabs.includes(k) : on; return `<div class="set ${don ? '' : 'off'}"><div style="display:flex;align-items:center;gap:12px;min-width:0">${k === 'set' ? '<span style="width:22px"></span>' : cbx(don, `data-dtab="${k}"`)}<span class="temo">${TD[k]?.[0] || '•'}</span><div style="min-width:0"><b>${TN[k]}</b><div class="d">${TD[k]?.[1] || ''}</div></div></div>
-      <div class="sws">${on ? `<input type="color" data-tc="${k}" value="${P.tabColors?.[k] || (/^#/.test(DEF[k]) ? DEF[k] : '#d4733a')}" title="Färg"><button class="btn g" data-mv="tabs:${k}:-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn g" data-mv="tabs:${k}:1" ${i >= P.tabs.length - 1 ? 'disabled' : ''}>↓</button>` : ''}${k === 'set' ? '<span class="mut" style="font-size:12px">Alltid</span>' : ''}</div></div>`; }).join('')}
+      const don = DRAFT ? DRAFT.tabs.includes(k) : on; return `<div class="set ${don ? '' : 'off'}"><div style="display:flex;align-items:center;gap:12px;min-width:0">${cbx(don, `data-dtab="${k}"`)}<span class="temo">${TD[k]?.[0] || '•'}</span><div style="min-width:0"><b>${TN[k]}</b><div class="d">${TD[k]?.[1] || ''}</div></div></div>
+      <div class="sws">${on ? `<input type="color" data-tc="${k}" value="${P.tabColors?.[k] || (/^#/.test(DEF[k]) ? DEF[k] : '#d4733a')}" title="Färg"><button class="btn g" data-mv="tabs:${k}:-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn g" data-mv="tabs:${k}:1" ${i >= P.tabs.length - 1 ? 'disabled' : ''}>↓</button>` : ''}</div></div>`; }).join('')}
       ${row('Färger tillbaka', 'Alla flikfärger till standard.', '<button class="btn g" data-act="tcreset">Återställ</button>')}</div>
     <div class="gl">ORDNING I IHOPFÄLLD Ö</div><div class="box">${P.pillOrder.map((k, i) => `<div class="set"><div style="display:flex;align-items:center;gap:12px"><input type="checkbox" data-pill="${k}" ${P.pill?.[k] ? 'checked' : ''} style="accent-color:var(--acc)"><b>${PN[k]}</b></div>
       <div class="sws"><button class="btn g" data-mv="pillOrder:${k}:-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn g" data-mv="pillOrder:${k}:1" ${i === P.pillOrder.length - 1 ? 'disabled' : ''}>↓</button></div></div>`).join('')}</div>`;
@@ -431,7 +431,7 @@ const saveBar = () => draftDirty() ? `<div class="savebar"><span>Du har ändring
 async function draftSave(setup) {
   const patch = {}, merge = (a, b) => { for (const [k, v] of Object.entries(b)) a[k] = v && typeof v === 'object' && !Array.isArray(v) && a[k] && typeof a[k] === 'object' ? { ...a[k], ...v } : v; };
   for (const x of FEATS.flatMap(g => g[1])) if (Boolean(x[3](P)) !== DRAFT.f[x[0]]) merge(patch, x[4](DRAFT.f[x[0]]));
-  const order = [...P.tabs, ...ALLT.filter(k => !P.tabs.includes(k))]; let tb = order.filter(k => DRAFT.tabs.includes(k) || k === 'set'); tb = [...tb.filter(k => k !== 'set'), 'set']; patch.tabs = tb;
+  const order = [...P.tabs, ...ALLT.filter(k => !P.tabs.includes(k))]; patch.tabs = order.filter(k => DRAFT.tabs.includes(k));
   if (setup) Object.assign(patch, { askedSetup: true, askedAutostart: true, askedHooks: true });
   await save(patch);
   if (DRAFT.hooks !== Boolean(hooks?.installed)) { if (DRAFT.hooks) await island.hooksQuick(true); else await island.remove(); hooks = await island.hooksState(); }
@@ -483,11 +483,11 @@ document.addEventListener('click', async e => {
   const kk = t.closest('[data-key]'); if (kk) { REC = REC === kk.dataset.key ? '' : kk.dataset.key; return draw(); }
   const fc = t.closest('[data-face]'); if (fc) return island.faces.pick(+fc.dataset.face);
   const fx2 = t.closest('[data-facex]'); if (fx2) return island.faces.reset(+fx2.dataset.facex);
-  const pre = t.closest('[data-pre]'); if (pre) { const want = { all: null, simple: ['home', 'claude', 'music', 'focus', 'notes', 'set'], claude: ['home', 'claude', 'set'], fun: ['home', 'claude', 'music', 'pet', 'games', 'jul', 'set'] }[pre.dataset.pre];
-    if (!DRAFT) draftInit(); DRAFT.tabs = want ? [...want] : [...ALLT]; return draw(); }
+  const pre = t.closest('[data-pre]'); if (pre) { const want = { all: null, simple: ['home', 'claude', 'music', 'focus', 'notes'], claude: ['home', 'claude'], fun: ['home', 'claude', 'music', 'pet', 'games', 'jul'] }[pre.dataset.pre];
+    if (!DRAFT) draftInit(); DRAFT.tabs = want ? [...want] : ALLT.filter(k => k !== 'set'); return draw(); }
   if (t.closest('[data-dsave]')) return draftSave();
   if (t.closest('[data-dundo]')) { DRAFT = null; return draw(); }
-  if (t.closest('[data-dall]')) { const on = t.closest('[data-dall]').dataset.dall === '1'; for (const k of Object.keys(DRAFT.f)) DRAFT.f[k] = on; DRAFT.hooks = on; DRAFT.tabs = on ? [...ALLT] : ['home', 'claude', 'set']; return draw(); }
+  if (t.closest('[data-dall]')) { const on = t.closest('[data-dall]').dataset.dall === '1'; for (const k of Object.keys(DRAFT.f)) DRAFT.f[k] = on; DRAFT.hooks = on; DRAFT.tabs = on ? ALLT.filter(k => k !== 'set') : ['home', 'claude']; return draw(); }
   if (t.closest('[data-setupdone]')) return draftSave(true);
   const rmt = t.closest('[data-rmt]'); if (rmt) return saveR(R => ({ [rmt.dataset.rmt]: !R[rmt.dataset.rmt] }));
   const pev = t.closest('[data-pev]'); if (pev) return save({ petEvents: { [pev.dataset.pev]: P.petEvents?.[pev.dataset.pev] === false } });
