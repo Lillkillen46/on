@@ -335,8 +335,8 @@ body:not(.small) #bubble{top:auto;bottom:54px}body:not(.small) #bubble::before{d
 .pe-flame{animation:pflame .6s ease-in-out infinite alternate;transform-origin:center bottom;transform-box:fill-box}@keyframes pflame{to{transform:scaleY(.8) scaleX(1.1)}}
 
 /* musikpuls */
-body.pulsing .island{box-shadow:inset 0 0 0 calc(1px + var(--pv,0) * 2.5px) color-mix(in srgb,var(--mc,#7a5cff) calc(var(--pv,0) * 100%),transparent),inset 0 0 calc(var(--pv,0) * 30px) color-mix(in srgb,var(--mc,#7a5cff) calc(var(--pv,0) * 60%),transparent)!important}
-body.pulsing.autohide.small .island{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--mc,#7a5cff) calc(30% + var(--pv,0) * 70%),transparent)!important}
+#pulsefx{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;opacity:0;box-shadow:inset 0 0 0 3px var(--mc,#7a5cff),inset 0 0 26px color-mix(in srgb,var(--mc,#7a5cff) 60%,transparent);will-change:opacity;transform:translateZ(0)}
+
 #pill .vpnon{color:#3ddc97}
 /* nät-fliken */
 .priv{transition:filter .2s}.priv.hid{filter:blur(5px);user-select:none}
@@ -389,6 +389,12 @@ body.cdrop #t-claude::after{content:"Släpp filen så läser Claude den";positio
 #navmenu{width:180px;padding:5px}.nmi{display:block;width:100%;text-align:left;border:0;background:none;color:#f2f2f5;font:600 12.5px var(--ui);padding:7px 10px;border-radius:9px;cursor:pointer}.nmi:hover{background:rgba(255,255,255,.08)}
 #menu{width:min(360px,calc(100% - 28px))!important;max-height:calc(var(--bh,236px) - 44px);overflow-y:auto}#menu .qgrid{grid-template-columns:repeat(3,1fr);gap:5px}#menu .q{padding:7px 4px 6px;font-size:11px;gap:3px;line-height:1.15}
 #menu::-webkit-scrollbar{width:5px}#menu::-webkit-scrollbar-thumb{background:#33333d;border-radius:3px}
+/* Glimt i den ihopfällda ön: gungar som en helhet (billigt) i stället för att rita om SVG:n varje bildruta */
+body.small #pill .pet:is(.st-idle,.st-music,.st-sleep) *{animation-play-state:paused!important}
+body.small #pill .pet:is(.st-idle,.st-music,.st-sleep){animation:pbobw 2.4s steps(6) infinite;will-change:transform}@keyframes pbobw{50%{transform:translateY(-1px)}}
+/* sparläge: inga löpande animationer, ingen glöd */
+body.lite *,body.lite *::before,body.lite *::after{animation-play-state:paused!important}body.lite .island::after{display:none}body.lite #wxfx,body.lite #pulsefx{display:none}
+body.lite .island,body.lite #big{transition-duration:.12s!important}body.lite .foodfly{transition:none}
 /* fivem */
 #t-fivem{container-type:size}.fxv{display:flex;gap:16px;height:100%;width:100%}
 .fxl{width:40%;min-width:0;display:flex;flex-direction:column;justify-content:center}.fxst{display:flex;align-items:center;gap:8px}.fxst b{font:800 18px var(--ui)}
@@ -401,7 +407,7 @@ body.cdrop #t-claude::after{content:"Släpp filen så läser Claude den";positio
 /* mat */
 .foodfly{position:fixed;z-index:60;font-size:26px;pointer-events:none;transition:left .55s cubic-bezier(.3,.7,.4,1),top .55s cubic-bezier(.4,-0.4,.6,1),transform .55s,opacity .55s}
 /* väder */
-#wxfx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#wxfx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;will-change:transform;transform:translateZ(0)}
 /* dagens fakta */
 .wg.quote{cursor:pointer;justify-content:center}.wg.quote .qt{font:600 min(14px,7cqw) var(--ui);line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.wg.quote.w1 .qt{font-size:min(12px,8cqw);-webkit-line-clamp:5}
 </style></head><body class="small">

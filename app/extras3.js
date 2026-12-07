@@ -117,20 +117,20 @@ function wxKindOf() {
   if (c === 45 || c === 48) return 'fog'; if (c === 2 || c === 3) return 'cloud'; return WX.day === false || WX.day === 0 ? 'stars' : 'sun';
 }
 function wxSeed(kind, w, h) {
-  const n = { rain: 70, storm: 90, snow: 45, cloud: 5, fog: 4, stars: 40, sun: 0 }[kind] || 0;
+  const n = { rain: 45, storm: 60, snow: 32, cloud: 4, fog: 3, stars: 30, sun: 0 }[kind] || 0;
   WXP = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, v: .6 + Math.random() * .8, r: Math.random(), p: Math.random() * 6.28 }));
 }
 let wxRaf = 0;
-const wxWant = () => !(small || document.body.classList.contains('ghost') || document.hidden) && wxKindOf();
+const wxWant = () => !(small || document.body.classList.contains('lite') || document.body.classList.contains('ghost') || document.hidden) && wxKindOf();
 function wxFrame(t) {
   wxRaf = 0; const kind = wxWant() || '';
   if (!kind) { if (wxKind) { wxc.getContext('2d').clearRect(0, 0, wxc.width, wxc.height); wxKind = ''; } return; } // stannar tills vädret ska synas igen
-  wxRaf = requestAnimationFrame(wxFrame); if (t - wxT < 33) return; const dt = Math.min(3, (t - wxT) / 16.7); wxT = t;
+  wxRaf = requestAnimationFrame(wxFrame); if (t - wxT < 66) return; const dt = Math.min(3, (t - wxT) / 16.7); wxT = t;
   const k = (P.weatherFxStr || 60) / 100;
   const w = wxc.clientWidth, h = wxc.clientHeight; if (!w) return;
-  if (wxc.width !== w || wxc.height !== h || kind !== wxKind) { wxc.width = w; wxc.height = h; wxKind = kind; wxSeed(kind, w, h); }
-  const g = wxc.getContext('2d'); g.clearRect(0, 0, w, h); if (!kind) return;
-  if (kind === 'rain' || kind === 'storm') { g.strokeStyle = `rgba(160,190,255,${.28 * k})`; g.lineWidth = 1; g.beginPath();
+  if (wxc.width !== (w >> 1) || kind !== wxKind) { wxc.width = w >> 1; wxc.height = h >> 1; wxKind = kind; wxSeed(kind, w, h); } // halv upplösning: en fjärdedel så mycket att rita
+  const g = wxc.getContext('2d'); g.setTransform(.5, 0, 0, .5, 0, 0); g.clearRect(0, 0, w, h); if (!kind) return;
+  if (kind === 'rain' || kind === 'storm') { g.strokeStyle = `rgba(160,190,255,${.28 * k})`; g.lineWidth = 2; g.beginPath();
     for (const p of WXP) { p.y += 9 * p.v * dt; p.x -= 1.6 * p.v * dt; if (p.y > h) { p.y = -12; p.x = Math.random() * (w + 40); } g.moveTo(p.x, p.y); g.lineTo(p.x + 2.2, p.y - 11 * p.v); } g.stroke();
     if (kind === 'storm') { if (Math.random() < .004 * dt) wxFlash = 1; if (wxFlash > 0) { g.fillStyle = `rgba(220,230,255,${wxFlash * .22 * k})`; g.fillRect(0, 0, w, h); wxFlash -= .08 * dt; } } }
   if (kind === 'snow') { g.fillStyle = `rgba(255,255,255,${.55 * k})`;
@@ -166,3 +166,8 @@ document.addEventListener('click', e => { if (!e.target.closest('[data-qnext]'))
 // ================= egna bilder i Tomtejakten =================
 window.JAKT_FACES = [null, null, null];
 const loadFaces = () => island.faces.get().then(f => { window.JAKT_FACES = f; }); loadFaces(); island.faces.on(loadFaces);
+
+// ================= sparläge =================
+let LITE = null;
+async function applyLite() { if (!LITE) LITE = await island.liteInfo(); const on = P.lite === 'on' || (P.lite !== 'off' && LITE.weak); document.body.classList.toggle('lite', on); }
+applyLite(); island.onPrefs(() => setTimeout(applyLite, 0));

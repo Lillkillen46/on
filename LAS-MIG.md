@@ -131,3 +131,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## Nytt i v51
 - Inställningar-fliken längst ner är borttagen: inställningarna finns under ⋯ (uppe till höger). Du kan slå på fliken igen under Flikar och ordning.
 - Får inte alla flikar plats blir raden tätare, och till sist går den att scrolla med mushjulet.
+
+## Nytt i v52
+- **Sparläge** (Inställningar → Allmänt → Prestanda): Automatiskt slår på för datorer med få kärnor eller lite minne. Inga löpande animationer, ingen musikpuls, väderanimation eller konfetti, och ön kollar saker mer sällan. Kan också slås på eller av för hand.
+- Lättare överallt: musikpulsen ritas på ett eget lager och mer sällan, väderanimationen i halv upplösning, Glimt i den ihopfällda ön ritas om mer sällan, GPU-mätningen körs bara när GPU visas.

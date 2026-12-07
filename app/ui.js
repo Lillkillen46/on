@@ -348,7 +348,7 @@ function sound(kind) {
     o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 1); });
 }
 // konfetti
-function confetti() { if (P.confetti) island.confetti(); }
+function confetti() { if (P.confetti && !document.body.classList.contains('lite')) island.confetti(); }
 // meny + nätverk
 function closePops() { $('menu').classList.remove('on'); $('netp').classList.remove('on'); $('mixp')?.classList.remove('on'); $('navmenu')?.classList.remove('on'); }
 const QI = { bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/>', mute: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>', pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', set: ICON.set, pin: '<path d="M9 4h6l-1 5 3 3H7l3-3zM12 12v8"/>', fold: '<path d="M6 15l6-6 6 6"/>', link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', re: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>', off: '<path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/>' };

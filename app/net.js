@@ -62,14 +62,15 @@ function vivid(c) {
   if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return `hsl(${Math.round(h * 60 + 360) % 360} ${d < .08 ? 10 : 85}% 62%)`;
 }
-const wantPulse = () => P.pulse !== 'off' && music?.playing && !document.body.classList.contains('ghost') && !document.hidden;
+const pfx = document.createElement('div'); pfx.id = 'pulsefx'; document.querySelector('.island').appendChild(pfx);
+const wantPulse = () => P.pulse !== 'off' && !document.body.classList.contains('lite') && music?.playing && !document.body.classList.contains('ghost') && !document.hidden;
 async function startBeat() {
   if (PL.stream || PL.fails > 2) return Boolean(PL.stream);
   try {
     const st = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
     st.getVideoTracks().forEach(t => t.stop());
     if (!st.getAudioTracks().length) throw new Error('inget ljud');
-    PL.ctx = new AudioContext(); const src = PL.ctx.createMediaStreamSource(st); PL.an = PL.ctx.createAnalyser(); PL.an.fftSize = 512; PL.an.smoothingTimeConstant = .35; src.connect(PL.an);
+    PL.ctx = new AudioContext(); const src = PL.ctx.createMediaStreamSource(st); PL.an = PL.ctx.createAnalyser(); PL.an.fftSize = 256; PL.an.smoothingTimeConstant = .35; src.connect(PL.an);
     PL.stream = st; PL.buf = new Uint8Array(PL.an.frequencyBinCount); LS.set('pulse-err', ''); return true;
   } catch (e) { PL.fails++; LS.set('pulse-err', String(e?.message || e)); return false; }
 }
@@ -83,10 +84,10 @@ function pulseFrame(t) {
     const hit = bass > PL.avg * 1.12 + 6 ? Math.min(1, (bass - PL.avg) / 60) : 0;
     PL.pv = Math.max(PL.pv * .87, hit, bass / 255 * .25);
   } else PL.pv = .18 + .32 * (.5 + .5 * Math.sin(t / 650));
-  document.body.style.setProperty('--pv', (PL.pv * k).toFixed(3));
-  PL.raf = requestAnimationFrame(pulseFrame);
+  const o = Math.round(PL.pv * k * 25) / 25; if (o !== PL.last) { PL.last = o; pfx.style.opacity = o; } // bara opacity på ett eget lager: billigt
+  PL.raf = requestAnimationFrame(t2 => { if (t2 - (PL.t || 0) < 66) { PL.raf = requestAnimationFrame(pulseFrame); return; } PL.t = t2; pulseFrame(t2); });
 }
-function endPulse() { document.body.classList.remove('pulsing'); document.body.style.setProperty('--pv', 0); if (PL.raf) cancelAnimationFrame(PL.raf); PL.raf = 0; }
+function endPulse() { document.body.classList.remove('pulsing'); pfx.style.opacity = 0; PL.last = 0; if (PL.raf) cancelAnimationFrame(PL.raf); PL.raf = 0; }
 setInterval(async () => {
   if (!wantPulse()) { if (PL.stream && !PL.stopT) PL.stopT = setTimeout(() => { stopBeat(); PL.stopT = 0; }, 8000); return; }
   clearTimeout(PL.stopT); PL.stopT = 0;
@@ -94,7 +95,7 @@ setInterval(async () => {
   if (P.pulse !== 'beat' && PL.stream) stopBeat();
   artColor?.();
   const col = P.pulseColor === 'cover' && ARTC ? vivid(ARTC) : getComputedStyle(document.documentElement).getPropertyValue('--glow').trim() || '#7a5cff';
-  document.body.style.setProperty('--mc', col);
+  if (pfx.dataset.c !== col) { pfx.dataset.c = col; pfx.style.setProperty('--mc', col); }
   document.body.classList.add('pulsing'); if (!PL.raf) PL.raf = requestAnimationFrame(pulseFrame);
 }, 1000);
 island.onPrefs?.(() => { PL.fails = 0; });

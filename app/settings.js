@@ -374,6 +374,9 @@ function draw0() {
     ]));
   }
   if (page === 'general') {
+    $('p-general').insertAdjacentHTML('afterbegin', grp('PRESTANDA', [
+      row('Sparläge', `För datorer med lite kraft: inga löpande animationer, ingen musikpuls, väderanimation eller konfetti, och ön kollar saker mer sällan. ${LITEI ? `Den här datorn: ${LITEI.cores} kärnor, ${LITEI.ram} GB minne${LITEI.weak ? ', räknas som svag' : ''}. Sparläget är <b>${LITEI.on ? 'på' : 'av'}</b> just nu.` : ''}`, seg('lite', [['auto', 'Automatiskt'], ['on', 'På'], ['off', 'Av']])),
+    ]));
     $('p-general').insertAdjacentHTML('beforeend', grp('TOMTEJAKTEN', [
       ...[0, 1, 2].map(i => row(`Fiende ${i + 1}`, FACES?.[i] ? 'Egen bild' : 'Tecknad standardbild', `<div class="sws">${FACES?.[i] ? `<img src="${FACES[i]}" style="width:34px;height:34px;border-radius:50%">` : ''}<button class="btn g" data-face="${i}">Välj bild…</button>${FACES?.[i] ? `<button class="btn g" data-facex="${i}">Ta bort</button>` : ''}</div>`)),
     ]) + grp('UPPDATERINGAR', [row('Sök uppdateringar automatiskt', 'Ön kollar GitHub (Lillkillen46/on) några gånger om dagen. Bara versioner med rätt signatur installeras.', sw(P.updAuto, 'data-tg="updAuto"'))]));
@@ -421,7 +424,7 @@ const FEATS = [
     ['weatherFx', 'Väderanimation', 'Regn, snö och sol i ön (kräver väder)', P => P.weatherFx !== false, v => ({ weatherFx: v })]]],
   ['NÄTVERK', [['vpnwarn', 'Varna när VPN slås av', '', P => P.petEvents?.vpn !== false, v => ({ petEvents: { vpn: v } })],
     ['netPing', 'Ping', 'Mäter svarstiden mot en server', P => Boolean(P.netPing), v => ({ netPing: v })]]],
-  ['DATORN', [['updAuto', 'Sök uppdateringar automatiskt', 'Kollar GitHub (Lillkillen46/on) några gånger om dagen', P => P.updAuto !== false, v => ({ updAuto: v })], ['autostart', 'Starta med Windows', 'Ön startar när du loggar in', P => Boolean(P.autostart), v => ({ autostart: v })]]],
+  ['DATORN', [['notlite', 'Alla animationer', 'Bocka ur för sparläge på svagare datorer', P => P.lite === 'off' || (P.lite !== 'on' && !LITEI?.weak), v => ({ lite: v ? 'off' : 'on' })], ['updAuto', 'Sök uppdateringar automatiskt', 'Kollar GitHub (Lillkillen46/on) några gånger om dagen', P => P.updAuto !== false, v => ({ updAuto: v })], ['autostart', 'Starta med Windows', 'Ön startar när du loggar in', P => Boolean(P.autostart), v => ({ autostart: v })]]],
 ];
 let DRAFT = null, draftPage = '';
 function draftInit() { DRAFT = { tabs: [...P.tabs], f: Object.fromEntries(FEATS.flatMap(g => g[1]).map(x => [x[0], Boolean(x[3](P))])), hooks: Boolean(hooks?.installed) }; }
@@ -440,6 +443,7 @@ async function draftSave(setup) {
 document.addEventListener('change', e => { const d = e.target.dataset || {}; if (!(d.dtab || d.dfeat || d.dhooks)) return; if (!DRAFT) draftInit(); const on = e.target.checked;
   if (d.dtab) DRAFT.tabs = on ? [...new Set([...DRAFT.tabs, d.dtab])] : DRAFT.tabs.filter(x => x !== d.dtab);
   if (d.dfeat) DRAFT.f[d.dfeat] = on; if (d.dhooks) DRAFT.hooks = on; draw(); });
+let LITEI = null; const loadLite = () => island.liteInfo().then(x => { LITEI = x; if (page === 'general') draw(); }); loadLite(); island.onPrefs?.(() => setTimeout(loadLite, 50));
 let FACES = null; const loadFacesS = () => island.faces.get().then(f => { FACES = f; if (page === 'general') draw(); }); loadFacesS(); island.faces.on(loadFacesS);
 let FXI = null; island.fivem.status().then(x => { FXI = x; if (page === 'fivem') draw(); });
 let NETI = null; island.netx.info().then(x => { NETI = x; if (page === 'net') draw(); });

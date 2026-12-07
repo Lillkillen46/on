@@ -4,6 +4,10 @@ const core = require('./core.cjs');
 // ---- felsökningslogg (%APPDATA%\claude-island\logg.txt): bara fel och viktiga händelser, inga lösenord ----
 function logw(tag, msg) { try { const f = path.join(app.getPath('userData'), 'logg.txt'); try { if (fs.statSync(f).size > 400000) fs.renameSync(f, f + '.1'); } catch {}
   fs.appendFileSync(f, `${new Date().toISOString()} [${tag}] ${String(msg).replace(/rcon \S+/gi, 'rcon ***').slice(0, 2000)}\n`); } catch {} }
+// ---- sparläge: Auto slår på för datorer med få kärnor eller lite minne ----
+const WEAK = os.cpus().length <= 2 || os.totalmem() <= 4.6e9 || (os.cpus().length <= 4 && os.totalmem() <= 8.6e9);
+const lite = () => { const l = (prefs || {}).lite || 'auto'; return l === 'on' || (l === 'auto' && WEAK); };
+const every = (fn, ms, liteMs) => { const run = async () => { try { await fn(); } catch {} setTimeout(run, lite() ? liteMs : ms); }; setTimeout(run, ms); };
 process.on('uncaughtException', e => logw('fel', e.stack || e.message));
 process.on('unhandledRejection', e => logw('fel', (e && (e.stack || e.message)) || e));
 
@@ -21,7 +25,7 @@ const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { wid
 const WIDGET_TYPES = ['pet', 'fivem', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
   lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: false, chatTallH: 460, gameBig: true, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
-  petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
+  petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, lite: 'auto', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
   remind: { on: true, from: '08:00', to: '23:00', days: 'all', idle: 5, focus: true, full: true, sound: true, notify: false, stay: true, snooze: 10,
@@ -66,6 +70,7 @@ function setPrefs(part) {
   { const ok = { mail: ['proton', 'outlook', 'thunderbird', 'other'], pass: ['proton', 'bitwarden', 'onepassword', 'keepassxc', 'other'], auth: ['proton', 'ente', 'other'] }, a = { ...DEFAULTS.slotApps, ...(p.slotApps || {}), ...(part.slotApps || {}) };
     prefs.slotApps = Object.fromEntries(Object.keys(ok).map(k => [k, ok[k].includes(a[k]) ? a[k] : 'proton'])); const h = { ...DEFAULTS.slotHide, ...(p.slotHide || {}), ...(part.slotHide || {}) }; prefs.slotHide = Object.fromEntries(Object.keys(DEFAULTS.slotHide).map(k => [k, Boolean(h[k])])); }
   pick('vpnApp', ['proton', 'surfshark', 'nordvpn', 'mullvad', 'other']); prefs.vpnAppPath = /\.(exe|lnk)$/i.test(String(prefs.vpnAppPath || '')) ? String(prefs.vpnAppPath).slice(0, 400) : '';
+  pick('lite', ['auto', 'on', 'off']);
   prefs.updAuto = prefs.updAuto !== false; prefs.weatherFx = prefs.weatherFx !== false; prefs.weatherFxStr = Math.min(100, Math.max(10, Math.round(+prefs.weatherFxStr || 60))); prefs.celebrate = prefs.celebrate !== false;
   prefs.petBirthday = /^\d{4}-\d{2}-\d{2}$/.test(String(prefs.petBirthday || '')) ? prefs.petBirthday : ''; pick('quoteKind', ['mix', 'fakta', 'citat', 'kod']);
   pick('buddy', ['', 'katt', 'spoke', 'pingvin']); pick('petVoice', ['off', 'chirp', 'soft']); prefs.petVoiceVol = Math.min(100, Math.max(5, Math.round(+prefs.petVoiceVol || 70)));
@@ -251,7 +256,7 @@ function pollGpu() {
   }
   gpBusy = true; try { gp.stdin.write('q\n'); } catch { gpBusy = false; }
 }
-setInterval(pollGpu, 2500); app.on('before-quit', () => { try { gp?.kill(); } catch {} });
+every(() => { const P = getPrefs(); if (P.pill?.gpu || (P.widgets || []).some(w => w.t === 'system') || (P.cards || []).includes('system')) pollGpu(); }, 2500, 6000); app.on('before-quit', () => { try { gp?.kill(); } catch {} });
 
 let prevCpu = os.cpus().map(c => c.times);
 ipcMain.handle('sys', () => {
@@ -341,7 +346,7 @@ async function pollMusic(cmd = 'state') {
   }
   send('music', music); return music;
 }
-setInterval(() => pollMusic(), 2500);
+every(() => pollMusic(), 2500, 4000);
 // omslag från Apples öppna katalog (itunes.apple.com) när Windows inte ger någon bild. Bara låtnamn + artist skickas.
 const coverCache = new Map();
 async function webCover(title, artist) {
@@ -626,6 +631,7 @@ ipcMain.handle('chat:file', async (_e, file) => {
 });
 ipcMain.handle('chat:fileclear', () => { pendingFile = null; return true; });
 ipcMain.handle('remind:test', (_e, id) => { if (win && !win.isDestroyed()) win.webContents.send('remind-test', String(id || '')); });
+ipcMain.handle('lite:info', () => ({ weak: WEAK, on: lite(), cores: os.cpus().length, ram: Math.round(os.totalmem() / 1e9) }));
 ipcMain.handle('sys:idle', () => powerMonitor.getSystemIdleTime());
 ipcMain.handle('notify', (_e, title, body) => { try { if (Notification.isSupported()) new Notification({ title: String(title).slice(0, 80), body: String(body).slice(0, 200), icon: path.join(__dirname, 'icon.png'), silent: true }).show(); } catch {} });
 
@@ -845,7 +851,7 @@ function updateHit(force) {
   const ig = inBub ? false : (hidden || ghost) ? true : !inside; if (ig !== ignoring || force) { ignoring = ig; win.setIgnoreMouseEvents(ig, { forward: true }); }
   if (inside !== hovering) { hovering = inside; win.webContents.send('hover', inside); }
 }
-setInterval(() => updateHit(false), 60);
+every(() => updateHit(false), 60, 110);
 
 // ---- flytta ön: bara i redigeringsläge (Inställningar > Ön > Flytta ön) ----
 let editingPos = false;
@@ -940,7 +946,7 @@ async function pollFg() {
   }
   if (st.max !== fgState.max || st.fs !== fgState.fs) { fgState = st; pushLook(); }
 }
-setInterval(pollFg, 700);
+every(pollFg, 700, 1500);
 function hideNow() { const P = getPrefs(); return P.autoHide === 'always' || (P.autoHide === 'covered' && (fgState.max || (fgState.fs && P.fsMode === 'hide'))) || (fgState.fs && P.fsMode === 'hide'); }
 function ghostNow() { const P = getPrefs(); return fgState.fs && P.fsMode === 'ghost'; }
 function pushLook() { if (win && !win.isDestroyed()) win.webContents.send('look', { hidden: hideNow(), ghost: ghostNow() && !hideNow(), fs: fgState.fs, max: fgState.max }); updateHit(true); }
