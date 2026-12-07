@@ -139,3 +139,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## Nytt i v53
 - **Sök i alla inställningar**: sökrutan (Ctrl+F eller /) hittar allt på alla sidor. Pil upp/ned och Enter, så hoppar den dit och lyser upp raden.
 - **Kopiera låten**: klicka på låtnamnet i musikfliken så kopieras "Artist – Låt".
+
+## Nytt i v54
+- **Större chatt**: Claude-chatten (och tidslinjen) öppnas stor som standard, 760 × 520. Ändra under Inställningar → Claude Code, eller tryck ⤢ i chatten.
+- Sök efter uppdatering frågar GitHub direkt, så en ny version syns med en gång.

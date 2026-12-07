@@ -125,7 +125,8 @@ function draw0() {
       ${row('Ansträngning', 'Hur mycket Claude anstränger sig. Högre = noggrannare men långsammare. Auto = modellens standard.', seg('chatEffort', [['auto', 'Auto'], ['low', 'Låg'], ['medium', 'Medel'], ['high', 'Hög'], ['xhigh', 'X-hög'], ['max', 'Max']]))}
       ${row('Utökat tänkande', 'Av fungerar inte på Opus 5.5, Sonnet 5.5, Haiku 5.5 och Fable – där tänker Claude alltid.', seg('chatThinking', [['auto', 'Standard'], ['on', 'På'], ['off', 'Av']]))}
       ${row('Stor chatt', 'Gör ön högre när du chattar (knappen ⤢ i chatten).', sw(P.chatTall, 'data-tg="chatTall"'))}
-      ${row('Höjd på stor chatt', '', sl('chatTallH', 260, 800, 10, ' px'))}
+      ${row('Höjd på stor chatt', '', sl('chatTallH', 260, 900, 10, ' px'))}
+      ${row('Bredd på stor chatt', '0 = samma som ön.', sl('chatTallW', 0, 1200, 20, ' px'))}
     </div>
     <div class="box"><div class="h">Sessioner</div>${snap.sessions.length ? snap.sessions.map(x => `<div class="set"><div style="display:flex;gap:12px;align-items:center;min-width:0"><i class="ring ${x.status}"></i><div style="min-width:0"><b>${LBL[x.status]}</b> <span class="mut">· ${esc(x.cwd)}</span><div class="d" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.last)}</div></div></div>
       <div class="mono mut" style="text-align:right;font-size:12px;flex:none">${x.prompts} prompter · ${x.tools} verktyg${x.usage ? `<br>${esc(x.usage.model)} · ut ${n(x.usage.output)}` : ''}</div></div>`).join('') : '<div class="empty">Inga sessioner än. Koppla och starta Claude Code i en terminal.</div>'}</div>`;
