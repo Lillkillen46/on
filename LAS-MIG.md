@@ -135,3 +135,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## Nytt i v52
 - **Sparläge** (Inställningar → Allmänt → Prestanda): Automatiskt slår på för datorer med få kärnor eller lite minne. Inga löpande animationer, ingen musikpuls, väderanimation eller konfetti, och ön kollar saker mer sällan. Kan också slås på eller av för hand.
 - Lättare överallt: musikpulsen ritas på ett eget lager och mer sällan, väderanimationen i halv upplösning, Glimt i den ihopfällda ön ritas om mer sällan, GPU-mätningen körs bara när GPU visas.
+
+## Nytt i v53
+- **Sök i alla inställningar**: sökrutan (Ctrl+F eller /) hittar allt på alla sidor. Pil upp/ned och Enter, så hoppar den dit och lyser upp raden.
+- **Kopiera låten**: klicka på låtnamnet i musikfliken så kopieras "Artist – Låt".

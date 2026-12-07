@@ -313,6 +313,7 @@ setInterval(async () => {
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('clips', clips);
 }, 1000);
 ipcMain.handle('clips:get', () => clips);
+ipcMain.handle('copy:text', (_e, t) => { t = String(t || '').slice(0, 500); if (!t) return false; lastClip = t; clipboard.writeText(t); return true; });
 ipcMain.handle('clips:copy', async (_e, i) => { const c = clips[i]; if (c) { lastClip = c.text; await clipboard.writeText(c.text); } return Boolean(c); });
 ipcMain.handle('clips:clear', () => { clips = []; return clips; });
 

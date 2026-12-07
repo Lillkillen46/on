@@ -276,7 +276,7 @@ function drawMusic() {
   if (!music) { $('t-music').innerHTML = `<div class="art">${ic('music')}</div><div class="mus"><div class="tt">Inget spelas</div><div class="muted">Starta musik i Spotify, YouTube i webbläsaren eller någon annan app så syns den här. (Fungerar på Windows.)</div></div>`; return; }
   const pos = musicPos(), dur = music.dur || 0;
   $('t-music').innerHTML = `<div class="art" style="${music.art ? `background-image:url(${artUrl(music.art)})` : ''}">${music.art ? '' : ic('music')}</div>
-  <div class="mus"><div class="tt ell">${esc(music.title || 'Okänd låt')}</div><div class="ar ell">${esc(music.artist || '')}${music.album ? ` <span class="muted">· ${esc(music.album)}</span>` : ''}</div>${P.lyrics ? `<div class="lyr ell ${lyricLine() ? '' : 'dim'}">${esc(lyricLine() || (LYR.loading ? 'Hämtar låttext…' : LYR.none ? 'Ingen låttext hittades' : ''))}</div>` : ''}
+  <div class="mus"><div class="tt ell" data-copysong title="Klicka för att kopiera artist och låt">${esc(music.title || 'Okänd låt')}</div><div class="ar ell">${esc(music.artist || '')}${music.album ? ` <span class="muted">· ${esc(music.album)}</span>` : ''}</div>${P.lyrics ? `<div class="lyr ell ${lyricLine() ? '' : 'dim'}">${esc(lyricLine() || (LYR.loading ? 'Hämtar låttext…' : LYR.none ? 'Ingen låttext hittades' : ''))}</div>` : ''}
   ${dur ? `<div class="prog"><span>${fmtT(pos)}</span><div class="bar"><i style="width:${(pos / dur) * 100}%"></i></div><span>-${fmtT(Math.max(0, dur - pos))}</span></div>` : ''}
   <div class="ctl"><button data-mc="prev" title="Föregående">${SVG.prev}</button><button class="pp" data-mc="toggle" title="Spela/pausa">${music.playing ? SVG.pause : SVG.play}</button><button data-mc="next" title="Nästa">${SVG.next}</button>
   <span class="muted mono" style="font-size:11px;margin-left:auto">${esc((music.app || '').split('!').pop().split('.')[0])}</span></div></div>`;
@@ -806,3 +806,8 @@ setInterval(() => { if (tab === 'pet' && !small) drawPetTab(); }, 1000);
 
 // mushjulet scrollar flikraden i sidled om den inte får plats
 $('nav').addEventListener('wheel', e => { const n = $('nav'); if (n.scrollWidth > n.clientWidth) { e.preventDefault(); n.scrollLeft += e.deltaY || e.deltaX; } }, { passive: false });
+
+// klicka på låtnamnet: kopiera "Artist – Låt"
+document.addEventListener('click', async e => { const el = e.target.closest('[data-copysong]'); if (!el || !music) return;
+  const t = [music.artist, music.title].filter(Boolean).join(' – '); if (!t || !(await island.copyText(t))) return;
+  const old = el.textContent; el.textContent = '✓ Kopierat'; el.classList.add('copied'); setTimeout(() => { el.textContent = old; el.classList.remove('copied'); }, 1200); });

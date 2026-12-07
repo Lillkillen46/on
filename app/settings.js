@@ -573,11 +573,48 @@ function sample(pack) { try { const a = new AudioContext(), w = { classic: 'sine
   [660, 880].forEach((f, i) => { const t = a.currentTime + i * 0.13, o = a.createOscillator(), g = a.createGain(); o.type = w; o.frequency.value = pack === 'soft' ? f * 0.75 : f; const v = (P.volume / 100) * (pack === '8bit' ? 0.06 : 0.18);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + (pack === 'bells' ? 0.9 : 0.22)); o.connect(g).connect(a.destination); o.start(t); o.stop(t + 1); }); } catch {} }
 // ---- sök ----
-$('srch').addEventListener('input', () => {
-  const q2 = $('srch').value.trim().toLowerCase(), pg = $('p-' + page);
-  pg.querySelectorAll('.set').forEach(r => { r.style.display = !q2 || r.textContent.toLowerCase().includes(q2) ? '' : 'none'; });
-  pg.querySelectorAll('.box').forEach(b => { const any = [...b.querySelectorAll('.set')].some(r => r.style.display !== 'none'); b.style.display = !q2 || any || !b.querySelector('.set') ? '' : 'none'; const gl = b.previousElementSibling; if (gl?.classList.contains('gl')) gl.style.display = b.style.display; });
+// ---- sök i ALLA inställningar ----
+let SIDX = null;
+function buildIndex() {
+  const keep = page, d = DRAFT, out = [];
+  for (const [, items] of PAGES) for (const [k, l] of items) {
+    out.push({ k, l, b: l, d: SUB[k] || '', sel: null, page: true });
+    page = k; try { draw0(); } catch {} const el = $('p-' + k); if (!el) continue;
+    el.querySelectorAll('.set, .fitem').forEach((r, i) => { const b = r.querySelector('b')?.textContent?.trim(); if (!b) return;
+      out.push({ k, l, b, d: (r.querySelector('.d')?.textContent || '').trim(), sel: [r.classList.contains('fitem') ? '.fitem' : '.set', [...el.querySelectorAll(r.classList.contains('fitem') ? '.fitem' : '.set')].indexOf(r)] }); });
+  }
+  page = keep; DRAFT = d; draw0(); return out;
+}
+const norm = t => String(t).toLowerCase().normalize('NFC');
+function searchHits(q) {
+  const words = norm(q).split(/\s+/).filter(Boolean); if (!words.length) return [];
+  return SIDX.map(x => { const hay = norm(`${x.b} ${x.d} ${x.l}`), title = norm(x.b); if (!words.every(w => hay.includes(w))) return null;
+    return { ...x, score: (x.page ? 3 : 0) + words.filter(w => title.includes(w)).length * 2 + (title.startsWith(words[0]) ? 2 : 0) }; }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 12);
+}
+const sres = document.createElement('div'); sres.id = 'sres'; document.body.appendChild(sres);
+const placeRes = () => { const r = $('srch').getBoundingClientRect(); sres.style.top = (r.bottom + 6) + 'px'; sres.style.left = Math.max(8, r.right - 420) + 'px'; };
+let SH = [], SSEL = 0;
+function drawRes() {
+  sres.innerHTML = SH.length ? SH.map((x, i) => `<button class="sr ${i === SSEL ? 'on' : ''}" data-sr="${i}"><b>${esc(x.b)}</b><span>${esc(x.page ? 'Sida' : x.l)}</span>${x.d && !x.page ? `<small>${esc(x.d.slice(0, 90))}${x.d.length > 90 ? '…' : ''}</small>` : ''}</button>`).join('')
+    : `<div class="sr none">Inget hittades för "${esc($('srch').value)}"</div>`;
+  placeRes(); sres.classList.toggle('on', Boolean($('srch').value.trim()));
+}
+function openHit(x) {
+  sres.classList.remove('on'); $('srch').value = ''; go(x.k);
+  if (!x.sel) return; setTimeout(() => { const r = $('p-' + x.k).querySelectorAll(x.sel[0])[x.sel[1]]; if (!r) return; r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1800); }, 60);
+}
+$('srch').addEventListener('focus', () => { SIDX = null; });
+$('srch').addEventListener('input', () => { const q = $('srch').value.trim(); if (!q) { sres.classList.remove('on'); return; } if (!SIDX) SIDX = buildIndex(); SH = searchHits(q); SSEL = 0; drawRes(); });
+$('srch').addEventListener('keydown', e => {
+  if (!sres.classList.contains('on')) return;
+  if (e.key === 'ArrowDown') { SSEL = Math.min(SH.length - 1, SSEL + 1); drawRes(); e.preventDefault(); }
+  if (e.key === 'ArrowUp') { SSEL = Math.max(0, SSEL - 1); drawRes(); e.preventDefault(); }
+  if (e.key === 'Enter' && SH[SSEL]) { openHit(SH[SSEL]); e.preventDefault(); }
+  if (e.key === 'Escape') { $('srch').value = ''; sres.classList.remove('on'); }
 });
+sres.addEventListener('mousedown', e => { const b = e.target.closest('[data-sr]'); if (b) { e.preventDefault(); openHit(SH[+b.dataset.sr]); } });
+$('srch').addEventListener('blur', () => setTimeout(() => sres.classList.remove('on'), 150));
+document.addEventListener('keydown', e => { if ((e.ctrlKey && e.key.toLowerCase() === 'f') || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || ''))) { e.preventDefault(); $('srch').focus(); $('srch').select(); } });
 (async () => {
   ST = await island.stats.get() || {}; island.stats.on(x => { ST = x || {}; if (page === 'stats') draw(); });
   AICON = await island.apps.icons(); island.onPrefs(async () => { AICON = await island.apps.icons(); if (page === 'apps') draw(); });
