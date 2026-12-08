@@ -5,12 +5,12 @@
   function stop() { if (jaktStop) { jaktStop(); jaktStop = null; } cancelAnimationFrame(raf); raf = 0; if (keyH) document.removeEventListener('keydown', keyH, true); keyH = null; game = null; }
   function accent() { return getComputedStyle(document.documentElement).getPropertyValue('--glow').trim() || '#d4733a'; }
 
-  const LIST = [['snake', '🐍', 'Snake', 'Pilar / WASD'], ['flaxa', '◯', 'Flaxa', 'Mellanslag / klick'], ['jakt', '🎅', 'Tomtejakten', 'Pilar / WASD'],
+  const LIST = [['snake', '🐍', 'Snake', 'Pilar / WASD'], ['flaxa', '◯', 'Flaxa', 'Mellanslag / klick'], ['jakt', '🎅', 'Tomtejakten', 'Pilar / WASD'], ['jakt3d', '🎄', 'Tomtejakten 3D', 'Pilar / WASD'],
     ['block', '🧱', 'Blockfall', 'Pilar, mellanslag'], ['2048', '🔢', '2048', 'Pilar eller svep'], ['mines', '💣', 'Minröj', 'Vänster/höger klick']];
   const ACH = [
     ['snake10', 'Hungrig orm', '10 äpplen i Snake', s => best('snake') >= 10], ['snake100', 'Jätteorm', '100 äpplen i Snake', s => best('snake') >= 100],
     ['flaxa10', 'Lyftet', '10 rör i Flaxa', s => best('flaxa') >= 10], ['flaxa50', 'Pilot', '50 rör i Flaxa', s => best('flaxa') >= 50],
-    ['jakt3', 'Tomtefångare', 'Fånga alla tre lärarna på en pepparkaka', s => s.jaktcombo >= 3], ['jaktlvl3', 'Labyrintmästare', 'Nå nivå 3 i Tomtejakten', s => s.jaktlevel >= 3],
+    ['jakt3d1k', '3D-jägare', '1000 poäng i Tomtejakten 3D', s => best('jakt3d') >= 1000], ['jakt3', 'Tomtefångare', 'Fånga alla tre lärarna på en pepparkaka', s => s.jaktcombo >= 3], ['jaktlvl3', 'Labyrintmästare', 'Nå nivå 3 i Tomtejakten', s => s.jaktlevel >= 3],
     ['block4', 'Fyrling', 'Rensa fyra rader på en gång i Blockfall', s => s.lines4], ['block50', 'Murbrytare', '50 rader i Blockfall', s => (s.linesTotal || 0) >= 50],
     ['t512', 'Halvvägs', 'Nå 512 i 2048', s => (s.tileMax || 0) >= 512], ['t2048', '2048!', 'Nå 2048', s => (s.tileMax || 0) >= 2048],
     ['mines1', 'Minröjare', 'Klara en omgång Minröj', s => s.minesWins >= 1], ['mines60', 'Snabb röjare', 'Klara Minröj på under 60 s', s => s.minesFast],
@@ -61,6 +61,8 @@
 
     const api = { accent, score: v => { score = v; hud(); if (v > best(kind)) setBest(kind, v); }, end: v => { score = v; end(); }, event: (n, v) => event(kind, n, v) };
     if (kind === 'jakt') jaktStop = window.ISLAND_JAKT.run(cv, null, api);
+    if (kind === 'jakt3d') { let fn = null, gone = false; jaktStop = () => { gone = true; fn?.(); };
+      window.ISLAND_JAKT3D.run(cv, api).then(f => { if (gone) f(); else fn = f; }).catch(e => { g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '600 13px system-ui'; g.fillText('3D fungerar inte här: ' + e.message, cv.width / 2, cv.height / 2); }); }
     if (kind === 'block') jaktStop = window.ISLAND_GAMES2.blockfall(cv, api);
     if (kind === '2048') jaktStop = window.ISLAND_GAMES2.g2048(cv, api);
     if (kind === 'mines') jaktStop = window.ISLAND_GAMES2.mines(cv, api);

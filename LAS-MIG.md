@@ -146,3 +146,9 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## Nytt i v55
 - **Påminnelsemallar**: Inställningar → Glimt och påminnelser → Lägg till från mall. Ett klick: Snus (45 min), Ta medicin, Ät något, Gå en sväng, Vädra rummet, Borsta tänderna. Inget är påslaget förrän du väljer det.
+
+## v56 – Tomtejakten 3D
+- Nytt spel under Spel: **Tomtejakten 3D**. Samma labyrint och lärare, men i förstapersonsvy med tomteluvor och röda ögon.
+- Vänster/höger svänger (köas till nästa korsning), upp = rakt fram, ner = vänd, mellanslag = paus. Man kan också klicka på vänster/mitten/höger del av spelrutan.
+- Minikarta uppe till höger, snö och stjärnhimmel. I sparläge stängs snön och ljuseffekterna av.
+- Ny prestation: 3D-jägare (1000 poäng).
