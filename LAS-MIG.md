@@ -158,3 +158,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v58
 - Tomtejakten 3D: du går lite långsammare, och lärarna är alltid långsammare än du (även på höga nivåer).
+
+## v59
+- Tomtejakten 3D: knappen "‹ Spel" fungerar igen (spelrutan låg över den).
