@@ -152,3 +152,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Vänster/höger svänger (köas till nästa korsning), upp = rakt fram, ner = vänd, mellanslag = paus. Man kan också klicka på vänster/mitten/höger del av spelrutan.
 - Minikarta uppe till höger, snö och stjärnhimmel. I sparläge stängs snön och ljuseffekterna av.
 - Ny prestation: 3D-jägare (1000 poäng).
+
+## v57
+- Kläder hos Glimt: listan hoppar inte längre upp när man har skrollat ner.

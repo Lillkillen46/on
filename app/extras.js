@@ -23,13 +23,17 @@ island.onPrefs(() => setTimeout(syncAcc, 0)); setTimeout(syncAcc, 300);
 let petView = '';
 const _dpt = drawPetTab;
 drawPetTab = function () {
+  // fliken ritas om varje sekund: spara skrollen i klädlistan innan och lägg tillbaka den efter
+  const og = document.querySelector('#t-pet .wgrid'), gs = og ? og.scrollTop : 0, ob = document.querySelector('#t-pet .pinfo'), bs = ob ? ob.scrollTop : 0;
   _dpt();
   const box = document.querySelector('#t-pet .pinfo'); if (!box) return;
   if (petView !== 'war') return;
   const L = petLevel();
-  box.innerHTML = `<div class="phead"><b>Kläder</b><span class="muted mono">NIVÅ ${L}</span><span style="flex:1"></span><button class="lbtn pwbtn" data-pw>Klar</button></div>
+  const html = `<div class="phead"><b>Kläder</b><span class="muted mono">NIVÅ ${L}</span><span style="flex:1"></span><button class="lbtn pwbtn" data-pw>Klar</button></div>
     <div class="wgrid">${Object.entries(ACC_INFO).map(([k, [slot, name, em]]) => { const own = accOwned(k), on = (P.acc || {})[slot] === k;
       return `<button class="wchip ${on ? 'on' : ''} ${own ? '' : 'locked'}" ${own ? `data-wear="${k}"` : ''} title="${own ? (on ? 'Ta av' : 'Ta på') : 'Låses upp: ' + accLock(k)}"><span>${own ? em : '🔒'}</span><div class="wn"><b>${name}</b>${own ? '' : `<small>${accLock(k)}</small>`}</div></button>`; }).join('')}</div>`;
+  box.innerHTML = html;
+  const g1 = box.querySelector('.wgrid'), put = () => { if (g1) g1.scrollTop = gs; box.scrollTop = bs; }; put(); requestAnimationFrame(put); // en gång till när layouten satt sig
 };
 document.addEventListener('click', e => {
   if (e.target.closest('[data-pw]')) { petView = petView === 'war' ? '' : 'war'; drawPetTab(); return; }
