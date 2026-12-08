@@ -161,3 +161,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v59
 - Tomtejakten 3D: knappen "‹ Spel" fungerar igen (spelrutan låg över den).
+
+## v60 – Larm
+- Fokus har nu en knapp **⏰ Larm**. Där ställer du egna larm på ett klockslag, t.ex. för medicin. Inga färdiga larm finns.
+- Välj dagar (eller inga = en gång). Larmet plingar tills du trycker Klar, eller +5 min för snooze.
+- Ringer även i Stör ej. Är datorn i vila när larmet skulle gå, ringer det när den vaknar (upp till 10 min sent). Ön måste vara igång.
