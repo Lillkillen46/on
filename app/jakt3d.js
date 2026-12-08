@@ -98,11 +98,11 @@
     const wall = (x, y) => { if (y < 0 || y >= ROWS) return true; x = (x + COLS) % COLS; return MAP[y][x] === '#'; };
     const canGo = (e, d) => { const [dx, dy] = DIRS[d]; return !wall(Math.round(e.x) + dx, Math.round(e.y) + dy); };
     let level = 1, lives = 3, score = 0, over = false, paused = false, scaredT = 0, combo = 0, readyT = 0, flash = 0, hurtT = 0;
-    const player = { x: 13, y: 10, dir: 'l', want: 'l', sp: 4.2 }, START = [{ x: 12, y: 6 }, { x: 13, y: 6 }, { x: 14, y: 6 }];
+    const player = { x: 13, y: 10, dir: 'l', want: 'l', sp: 3.2 }, START = [{ x: 12, y: 6 }, { x: 13, y: 6 }, { x: 14, y: 6 }];
     let ghosts, yaw = YAW.l;
     function resetPos() {
       Object.assign(player, { x: 13, y: 10, dir: 'l', want: 'l' }); yaw = YAW.l;
-      ghosts = START.map((s, i) => ({ x: s.x, y: s.y, dir: 'u', home: { ...s }, i, state: 'wait', wait: 2 + i * 2.6, sp: 3.1 + level * 0.25 })); scaredT = 0; readyT = 1.8;
+      ghosts = START.map((s, i) => ({ x: s.x, y: s.y, dir: 'u', home: { ...s }, i, state: 'wait', wait: 2 + i * 2.6, sp: Math.min(3.0, 2.5 + level * 0.1) })); scaredT = 0; readyT = 1.8;
     }
     function step(e, sp, dt, choose) {
       let left = sp * dt, guard = 0;

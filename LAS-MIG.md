@@ -155,3 +155,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v57
 - Kläder hos Glimt: listan hoppar inte längre upp när man har skrollat ner.
+
+## v58
+- Tomtejakten 3D: du går lite långsammare, och lärarna är alltid långsammare än du (även på höga nivåer).
