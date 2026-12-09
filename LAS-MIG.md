@@ -185,3 +185,10 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Ön växer när du öppnar kalendern: större månad, större text och upp till 30 kommande händelser.
 - Händelser visar IDAG / IMORGON / datum och tiden i en egen kolumn. Håll musen över en lång titel för att se hela.
 - Går att stänga av under Inställningar → Kalender → Större kalender.
+
+## v65 – Telefon (Android)
+- Ny sida i Inställningar: **Telefon**. Få telefonens notiser som pratbubbla i ön.
+- Appen till telefonen: se README på GitHub (ClaudeIsland-Telefon.apk). Koppla genom att skanna QR-koden i ön.
+- Krypterat hela vägen (X25519 + AES-256-GCM), direkt över ditt wifi, ingen server. Engångskod i QR-koden som gäller 5 min, skydd mot omspelning.
+- Tysta enskilda appar, se de senaste notiserna, ta bort kopplade telefoner. Följer Stör ej.
+- Windows brandvägg frågar första gången: välj Privata nätverk.

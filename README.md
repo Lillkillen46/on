@@ -17,3 +17,11 @@ Vill du hellre göra det för hand: ladda ner zip-filen i mappen [updates](updat
 Mer info: [LAS-MIG.md](LAS-MIG.md) · [Testlista](Testlista.md)
 
 Avinstallera: kör `Avinstallera-ClaudeIsland.ps1`.
+
+## Telefon (Android)
+Få telefonens notiser i ön, krypterat direkt över ditt wifi (ingen server).
+1. Ladda ner appen på telefonen: [ClaudeIsland-Telefon.apk](https://github.com/Lillkillen46/on/releases/download/telefon/ClaudeIsland-Telefon.apk) och installera (tillåt "okända appar" för webbläsaren).
+2. Öppna appen → **Ge åtkomst till notiser**.
+3. I ön: ⋯ → Inställningar → **Telefon** → slå på → **Visa QR-kod**. Skanna med appen.
+
+Appen byggs från mappen `android/` av GitHub Actions. Bara Android: iPhone låter inte appar läsa andra appars notiser.

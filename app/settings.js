@@ -17,7 +17,7 @@ const I = {
   look: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.5 0 1.5-2 .5-3s-.5-3 1.5-3h3a4 4 0 0 0 3.5-4"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/>',
   tabs: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 4v5"/>',
   keys: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/>',
-  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
   music: '<circle cx="7" cy="18" r="2.6"/><circle cx="18" cy="16" r="2.6"/><path d="M9.6 18V6l11-2.3v12.3"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', day: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   tool: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>', token: '<path d="M4 7h16M4 12h10M4 17h7"/>',
@@ -26,13 +26,13 @@ const I = {
   vpn: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', go: '<path d="M9 6l6 6-6 6"/>',
 };
 const ic = k => `<svg class="i" viewBox="0 0 24 24">${I[k]}</svg>`;
-const PAGES = [['ÖVERSIKT', [['home', 'Översikt'], ['feat', 'Mina funktioner'], ['stats', 'Statistik']]], ['ANPASSA', [['island', 'Ön'], ['look', 'Utseende'], ['apps', 'Appar'], ['glimt', 'Glimt och påminnelser'], ['tabs', 'Flikar och ordning'], ['general', 'Allmänt'], ['keys', 'Kortkommandon']]], ['KOPPLINGAR', [['claude', 'Claude Code'], ['proton', 'Mail, lösenord och VPN'], ['cal', 'Kalender och väder'], ['music', 'Musik'], ['net', 'Nätverk och VPN'], ['fivem', 'FiveM-server']]], ['ÖVRIGT', [['about', 'Om appen']]]];
-const TITLE = { feat: 'Mina funktioner', setup: 'Välkommen till Claude Island', fivem: 'FiveM-server', net: 'Nätverk och VPN', glimt: 'Glimt och påminnelser', stats: 'Statistik', apps: 'Appar', look: 'Utseende', tabs: 'Flikar och ordning', home: 'Översikt', island: 'Ön', general: 'Allmänt', keys: 'Kortkommandon', claude: 'Claude Code', proton: 'Mail, lösenord och VPN', cal: 'Kalender och väder', music: 'Musik', about: 'Om appen' };
-const SUB = { feat: 'Bocka i det du vill ha', setup: 'Bocka i det du vill ha. Allt går att ändra sen.', fivem: 'Status, spelare och omstart av resurser', net: 'VPN-vakt, ping och hastighetstest', glimt: 'Husdjuret, pratbubblor, påminnelser och kläder', stats: 'Claude, fokus och spel dag för dag', apps: 'Appar på Hem och appar som startar automatiskt', look: 'Hemvy, klocka, färger och former', tabs: 'Välj vad som syns och i vilken ordning', home: 'Allt Claude Code gör, på ett ställe', island: 'Hur ön ser ut och vad den visar', general: 'Beteende, ljud och själva appen', keys: 'Snabbtangenter som fungerar överallt', claude: 'Kopplingen till Claude Code', proton: 'Välj vilket program varje ruta öppnar', cal: 'Proton- och Google-kalender och vädret', music: 'Det som spelas och låttext', about: 'Vad appen gör och inte gör' };
+const PAGES = [['ÖVERSIKT', [['home', 'Översikt'], ['feat', 'Mina funktioner'], ['stats', 'Statistik']]], ['ANPASSA', [['island', 'Ön'], ['look', 'Utseende'], ['apps', 'Appar'], ['glimt', 'Glimt och påminnelser'], ['tabs', 'Flikar och ordning'], ['general', 'Allmänt'], ['keys', 'Kortkommandon']]], ['KOPPLINGAR', [['claude', 'Claude Code'], ['proton', 'Mail, lösenord och VPN'], ['cal', 'Kalender och väder'], ['phone', 'Telefon'], ['music', 'Musik'], ['net', 'Nätverk och VPN'], ['fivem', 'FiveM-server']]], ['ÖVRIGT', [['about', 'Om appen']]]];
+const TITLE = { feat: 'Mina funktioner', setup: 'Välkommen till Claude Island', fivem: 'FiveM-server', net: 'Nätverk och VPN', glimt: 'Glimt och påminnelser', stats: 'Statistik', apps: 'Appar', look: 'Utseende', tabs: 'Flikar och ordning', home: 'Översikt', island: 'Ön', general: 'Allmänt', keys: 'Kortkommandon', claude: 'Claude Code', proton: 'Mail, lösenord och VPN', cal: 'Kalender och väder', phone: 'Telefon', music: 'Musik', about: 'Om appen' };
+const SUB = { feat: 'Bocka i det du vill ha', setup: 'Bocka i det du vill ha. Allt går att ändra sen.', fivem: 'Status, spelare och omstart av resurser', net: 'VPN-vakt, ping och hastighetstest', glimt: 'Husdjuret, pratbubblor, påminnelser och kläder', stats: 'Claude, fokus och spel dag för dag', apps: 'Appar på Hem och appar som startar automatiskt', look: 'Hemvy, klocka, färger och former', tabs: 'Välj vad som syns och i vilken ordning', home: 'Allt Claude Code gör, på ett ställe', island: 'Hur ön ser ut och vad den visar', general: 'Beteende, ljud och själva appen', keys: 'Snabbtangenter som fungerar överallt', claude: 'Kopplingen till Claude Code', proton: 'Välj vilket program varje ruta öppnar', cal: 'Proton- och Google-kalender och vädret', phone: 'Notiser från din Android-telefon, krypterade', music: 'Det som spelas och låttext', about: 'Vad appen gör och inte gör' };
 const LBL = { working: 'Jobbar', waiting: 'Väntar på dig', done: 'Klar', idle: 'Redo', ended: 'Avslutad' };
 const EV = { SessionStart: 'Session start', UserPromptSubmit: 'Din prompt', PreToolUse: 'Verktyg', PostToolUse: 'Verktyg klart', Notification: 'Behöver dig', Stop: 'Jobb klart', SessionEnd: 'Session slut' };
 const ACCENTS = ['#d4733a', '#e0457b', '#7a5cff', '#2f8cff', '#19b37a', '#e8b22d'];
-let ST = {}, AICON = {}, ALIST = null, AQ = '', EDITPOS = false, MUS = null, DISP = [], KS = {}, REC = '', ICSI = {}, WXI = null, mail = { set: false }, mailMsg = '', page = 'home', P = {}, snap = { sessions: [], feed: [], jobsToday: 0 }, prot = {}, hooks = {}, q = '', SYS = { cpu: 0, ram: 0 };
+let ST = {}, AICON = {}, ALIST = null, AQ = '', EDITPOS = false, MUS = null, DISP = [], KS = {}, REC = '', ICSI = {}, PHS = null, PHQ = null, PHT = 0, WXI = null, mail = { set: false }, mailMsg = '', page = 'home', P = {}, snap = { sessions: [], feed: [], jobsToday: 0 }, prot = {}, hooks = {}, q = '', SYS = { cpu: 0, ram: 0 };
 
 function side() {
   $('sidenav').innerHTML = PAGES.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([k, l]) => `<div class="nav ${k === page ? 'on' : ''}" data-p="${k}">${ic(k)}${l}</div>`).join('')).join('');
@@ -371,6 +371,20 @@ function draw0() {
       row('Fira saker', 'Konfetti vid 10, 100, 1000 jobb med Claude, fokus-timmar, ny nivå, fredagsmys och nyår.', sw(P.celebrate, 'data-tg="celebrate"')),
     ]));
   }
+  if (page === 'phone') {
+    const S = PHS || {}, ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'nyss' : m < 60 ? m + ' min sedan' : m < 1440 ? Math.round(m / 60) + ' h sedan' : Math.round(m / 1440) + ' d sedan'; };
+    const apps = Object.entries(S.apps || {}).sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+    $('p-phone').innerHTML = grp('TELEFON', [
+      row('Ta emot notiser', 'Notiser från din Android-telefon visas som en pratbubbla i ön. Allt skickas krypterat direkt över ditt eget wifi, ingen server. Första gången frågar Windows brandvägg: välj <b>Privata nätverk</b>.', sw(P.phone, 'data-tg="phone"')),
+      ...(P.phone ? [
+        row('Status', S.running ? `Lyssnar på ${esc((S.ips || []).join(', ') || 'inget nätverk hittat')} · port ${S.port}` : '<span style="color:#ff8a8a">Startar inte (porten upptagen?)</span>', ''),
+        row('Koppla en telefon', '1. Installera appen <b>Claude Island Telefon</b> på telefonen (länk i README på GitHub). 2. Ge den åtkomst till notiser. 3. Tryck <i>Skanna QR</i> i appen.', PHQ ? '<button class="btn g" data-act="phcancel">Avbryt</button>' : '<button class="btn" data-act="phpair">Visa QR-kod</button>'),
+      ] : []),
+    ]) + (P.phone && PHQ ? `<div class="box" style="margin-bottom:18px"><div class="phqr"><img alt="QR-kod" src="data:image/svg+xml;base64,${btoa(PHQ.svg)}"><div><b style="font-size:15px">Skanna med appen</b><div class="d" style="margin-top:4px">Koden gäller i 5 minuter och bara en gång. Telefonen måste vara på samma wifi som datorn.</div><div class="d mono" style="margin-top:6px">Datorns kod: ${esc(S.fp || '')}</div></div></div></div>` : '')
+    + (P.phone && (S.phones || []).length ? grp('KOPPLADE TELEFONER', S.phones.map(p => row(esc(p.name), 'Senast hörd: ' + ago(p.last), `<button class="btn g" data-phrm="${esc(p.id)}">Ta bort</button>`))) : '')
+    + (P.phone && apps.length ? grp('APPAR', apps.map(([pkg, name]) => row(esc(name || pkg), `<span class="mono">${esc(pkg)}</span>`, sw(!(S.muted || []).includes(pkg), `data-phmute="${esc(pkg)}"`)))) : '')
+    + (P.phone && (S.history || []).length ? grp('SENASTE NOTISER', [row('Rensa', 'Notiserna sparas bara på den här datorn.', '<button class="btn g" data-act="phclear">Rensa</button>'), ...S.history.slice(0, 15).map(n => row(`${esc(n.app)}${n.title ? ' · ' + esc(n.title) : ''}`, esc(n.text), `<span class="d">${ago(n.at)}</span>`))]) : '');
+  }
   if (page === 'cal') {
     $('p-cal').insertAdjacentHTML('beforeend', grp('VÄDERANIMATION', [
       row('Vädret i ön', 'Regn, snö, sol, moln, dimma, åska eller stjärnor syns svagt bakom innehållet när ön är utfälld. Kräver att väder är påslaget.', sw(P.weatherFx, 'data-tg="weatherFx"')),
@@ -528,10 +542,15 @@ document.addEventListener('click', async e => {
     if (a === 'editpos') { EDITPOS = await island.editPos(!EDITPOS); return draw(); }
     if (a === 'grad') return save({ clockGrad: $('cg1').value + ',' + $('cg2').value });
     if (a === 'tcreset') return save({ tabColors: null });
+    if (a === 'phpair') { PHQ = await island.phone.pair(); clearTimeout(PHT); PHT = setTimeout(() => { PHQ = null; if (page === 'phone') draw(); }, PHQ.until - Date.now()); return draw(); }
+    if (a === 'phcancel') { PHQ = null; await island.phone.cancel(); return draw(); }
+    if (a === 'phclear') { await island.phone.clear(); return; }
     if (a === 'ics') return save({ ics: $('ics').value.trim() });
     if (a === 'icsG') return save({ icsG: $('icsG').value.trim() });
     if (a === 'icsr') { ICSI = await island.ics.refresh(); return draw(); }
     if (a === 'city') return save({ city: $('city').value.trim(), weatherOn: true }); }
+  const prm = t.closest('[data-phrm]'); if (prm) { await island.phone.remove(prm.dataset.phrm); return; }
+  const pmu = t.closest('[data-phmute]'); if (pmu) { await island.phone.mute(pmu.dataset.phmute, !(PHS?.muted || []).includes(pmu.dataset.phmute)); return; }
   const tg = t.closest('[data-tg]'); if (tg) return save({ [tg.dataset.tg]: !P[tg.dataset.tg] });
   if (t.closest('[data-hk]')) { hooks.installed ? await island.remove() : await island.install(); return refresh(); }
   const pp = t.closest('[data-pp]'); if (pp) { const k = pp.dataset.pp; prot[k]?.chosen ? await island.proton.clear(k) : await island.proton.pick(k); return refresh(); }
@@ -628,6 +647,7 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey && e.key.toLowerCase(
   EDITPOS = await island.editPosState(); island.onEditPos(v => { EDITPOS = v; if (page === 'island') draw(); });
   MUS = await island.music.get(); island.music.on(m => { const ch = (m?.title || '') !== (MUS?.title || ''); MUS = m; if (ch && page === 'island') draw(); });
   DISP = await island.displays(); KS = await island.keys.status(); island.keys.on(s => { KS = s; if (page === 'keys') draw(); });
+  PHS = await island.phone.state(); island.phone.on(x => { const wasPair = PHS?.pairing; PHS = x; if (wasPair && !x.pairing) PHQ = null; if (page === 'phone') draw(); });
   ICSI = await island.ics.get(); island.ics.on(x => { ICSI = x; if (page === 'cal') draw(); });
   WXI = await island.weather.get(); island.weather.on(w => { WXI = w; if (page === 'cal') draw(); });
   draw();
