@@ -18,7 +18,7 @@ const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsPat
 
 let win, setWin;
 const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F' };
-const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
+const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'phone', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
 const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping', 'phonebat'];
 const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'system', 'proton'];
 const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
@@ -35,7 +35,7 @@ const prefsFile = () => path.join(app.getPath('userData'), 'prefs.json');
 let prefs = null;
 function getPrefs() { if (!prefs) { let p = {}, existed = false; try { p = JSON.parse(fs.readFileSync(prefsFile(), 'utf8')); existed = true; } catch {} if (existed && p.askedSetup === undefined) p.askedSetup = true; if (existed && !p.chatV2) { p.chatTall = true; p.chatTallH = Math.max(+p.chatTallH || 0, 520); p.chatTallW = 760; p.chatV2 = true; } if (existed && !p.navV2 && Array.isArray(p.tabs)) { p.tabs = p.tabs.filter(t => t !== 'set'); p.navV2 = true; } prefs = { askedSetup: false, ...DEFAULTS, ...p, pill: { ...DEFAULTS.pill, ...(p.pill || {}) }, keys: { ...KEY_DEFAULTS, ...(p.keys || {}) } }; if (p.width === undefined && PRESETS[p.size]) Object.assign(prefs, PRESETS[p.size]); if (prefs.autoHide === true) prefs.autoHide = 'covered';
     if (Array.isArray(p.tabs) && !Array.isArray(p.knownTabs)) { for (const t of ['pet', 'games']) if (!p.tabs.includes(t)) { const i = Math.max(0, prefs.tabs.indexOf('set')); prefs.tabs = [...prefs.tabs]; prefs.tabs.splice(i, 0, t); } }
-    else if (Array.isArray(p.knownTabs)) { for (const t of ALL_TABS) if (!p.knownTabs.includes(t) && !prefs.tabs.includes(t)) { const after = t === 'jul' ? prefs.tabs.indexOf('pet') : -1; const i = after >= 0 ? after + 1 : Math.max(0, prefs.tabs.indexOf('set')); prefs.tabs = [...prefs.tabs]; prefs.tabs.splice(i, 0, t); } }
+    else if (Array.isArray(p.knownTabs)) { for (const t of ALL_TABS) if (!p.knownTabs.includes(t) && !prefs.tabs.includes(t)) { const after = t === 'jul' ? prefs.tabs.indexOf('pet') : t === 'phone' ? prefs.tabs.indexOf('fivem') : -1; const si = prefs.tabs.indexOf('set'); const i = after >= 0 ? after + 1 : si >= 0 ? si : prefs.tabs.length; prefs.tabs = [...prefs.tabs]; prefs.tabs.splice(i, 0, t); } }
     prefs.knownTabs = ALL_TABS; if (prefs.autoHide === false) prefs.autoHide = 'off'; } return prefs; }
 function setPrefs(part) {
   const p = getPrefs(); prefs = { ...p, ...part, pill: { ...p.pill, ...(part.pill || {}) }, keys: { ...p.keys, ...(part.keys || {}) }, tabColors: part.tabColors === null ? {} : { ...p.tabColors, ...(part.tabColors || {}) } };

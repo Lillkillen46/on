@@ -224,7 +224,7 @@ function draw0() {
       </div>`;
   }
   if (page === 'tabs') {
-    const TN = { home: 'Hem', claude: 'Claude', music: 'Musik', pet: 'Husdjur', jul: 'Julkalender', net: 'Nät', fivem: 'FiveM', games: 'Spel', focus: 'Fokus', tray: 'Fack', clips: 'Urklipp', notes: 'Anteckningar', cal: 'Kalender', proton: 'Proton', set: 'Inställningar' };
+    const TN = { home: 'Hem', claude: 'Claude', music: 'Musik', pet: 'Husdjur', jul: 'Julkalender', net: 'Nät', fivem: 'FiveM', phone: 'Telefon', games: 'Spel', focus: 'Fokus', tray: 'Fack', clips: 'Urklipp', notes: 'Anteckningar', cal: 'Kalender', proton: 'Proton', set: 'Inställningar' };
     const PN = { fivem: 'FiveM-spelare', status: 'Claude-status', music: 'Låt som spelas', lyrics: 'Låttext', mail: 'Olästa mail', clock: 'Klocka', jobs: 'Jobb idag', cpu: 'CPU', ram: 'RAM', gpu: 'GPU', battery: 'Batteri', vpn: 'VPN-status', ping: 'Ping', phonebat: 'Telefonens batteri' };
     const DEF = { fivem: '#f08c00', net: '#2fb380', jul: '#c92a2a', pet: '#7a5cff', games: '#7a5cff', apps: '#19b37a', home: P.accent, claude: P.accent, music: '#e0457b', focus: '#5b3fd6', tray: '#8a8a96', clips: '#3a3a48', notes: '#c9a227', cal: '#2f8cff', proton: '#6d4aff', set: '#3a3a48' };
     const order = [...P.tabs, ...Object.keys(TN).filter(k => !P.tabs.includes(k))];
@@ -409,7 +409,7 @@ function draw0() {
 
   if (page === 'feat' || page === 'setup') {
     if (!DRAFT) draftInit();
-    const TNm = { home: 'Hem', claude: 'Claude', music: 'Musik', pet: 'Glimt', jul: 'Julkalender', games: 'Spel', fivem: 'FiveM', net: 'Nät och VPN', focus: 'Fokus', tray: 'Fack', clips: 'Urklipp', notes: 'Anteckningar', cal: 'Kalender', proton: 'Proton' };
+    const TNm = { home: 'Hem', claude: 'Claude', music: 'Musik', pet: 'Glimt', jul: 'Julkalender', games: 'Spel', fivem: 'FiveM', phone: 'Telefon', net: 'Nät och VPN', focus: 'Fokus', tray: 'Fack', clips: 'Urklipp', notes: 'Anteckningar', cal: 'Kalender', proton: 'Proton' };
     const item = (attr, on, name, desc) => `<label class="fitem ${on ? 'on' : ''}">${cbx(on, attr)}<div><b>${name}</b>${desc ? `<div class="d">${desc}</div>` : ''}</div></label>`;
     $('p-' + page).innerHTML = (page === 'setup' ? `<p class="sub" style="font-size:14.5px">Hej! Bocka i det du vill ha i ön. Saker du bockar ur syns inte och kör inte. Allt kan ändras senare under <b>Mina funktioner</b>.</p>` : `<p class="sub">Bocka i det du vill ha och tryck Spara.</p>`)
       + `<div class="fall"><button class="btn g" data-dall="1">Bocka i allt</button><button class="btn g" data-dall="0">Bocka ur allt</button></div>`
@@ -430,7 +430,7 @@ function draw0() {
 }
 
 // ---- bocka i: utkast som sparas med Spara ----
-const ALLT = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
+const ALLT = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'phone', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
 const cbx = (on, attr) => `<span class="cbx"><input type="checkbox" ${attr} ${on ? 'checked' : ''}><i></i></span>`;
 const FEATS = [
   ['GLIMT', [['notquiet', 'Glimt får säga till', 'Bocka ur för Stör ej: inga bubblor alls', P => !P.quiet, v => ({ quiet: !v })], ['pet', 'Glimt, husdjuret', 'Syns i ön och får XP när du jobbar', P => P.pet, v => ({ pet: v })],

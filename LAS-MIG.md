@@ -199,3 +199,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Skicka till telefonen** (Inställningar → Telefon): text hamnar i telefonens urklipp, filer (max 50 MB) i Hämtade filer.
 - **Fast nyckel för appen:** kör verktyg\Skapa-telefonnyckel.ps1 en gång, så kan telefonappen uppdateras utan att avinstallera.
 - Kräver den nya telefonappen (samma länk som förut).
+
+## v67 – Telefon-flik
+- Ny flik **Telefon** i ön (läggs till efter FiveM): telefonens namn och om den är ansluten, batteri med laddning, skicka text och filer, och de senaste notiserna med Svara-knapp.
+- Går att ta bort/flytta under Flikar och ordning.

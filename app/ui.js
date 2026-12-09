@@ -5,6 +5,7 @@ const n = x => (x || 0).toLocaleString('sv-SE');
 const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? s + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h'; };
 const LBL = { working: 'Jobbar', waiting: 'Väntar på dig', done: 'Klar', idle: 'Redo', ended: 'Avslutad' };
 const ICON = {
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
   fivem: '<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 10.5v4M6 12.5h4"/><circle cx="15.5" cy="11.5" r=".9"/><circle cx="17.5" cy="13.5" r=".9"/>',
   mix: '<path d="M6 4v16M12 4v16M18 4v16"/><rect x="4" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="11" width="4" height="3" rx="1"/>',
   net: '<path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
@@ -30,8 +31,8 @@ const ICON = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"/>',
 };
 const ic = k => `<svg class="i" viewBox="0 0 24 24">${ICON[k]}</svg>`;
-const TABS = [['home', 'Hem'], ['claude', 'Claude'], ['music', 'Musik'], ['pet', 'Glimt'], ['jul', 'Jul'], ['games', 'Spel'], ['fivem', 'FiveM'], ['net', 'Nät'], ['focus', 'Fokus'], ['tray', 'Fack'], ['clips', 'Klipp'], ['notes', 'Anteckn.'], ['cal', 'Kalender'], ['proton', 'Proton'], ['set', 'Inställn.']];
-const GLOW = { fivem: '#f08c00', mix: '#4dabf7', net: '#2fb380', jul: '#c92a2a', pet: '#7a5cff', games: '#7a5cff', apps: '#19b37a', tray: '#8a8a96', clips: '#3a3a48', notes: '#c9a227', cal: '#2f8cff', music: '#e0457b', home: '#d4733a', claude: '#d4733a', proton: '#6d4aff', focus: '#5b3fd6', set: '#3a3a48', waiting: '#ff3d5a', working: '#d4733a', done: '#1fbf75' };
+const TABS = [['home', 'Hem'], ['claude', 'Claude'], ['music', 'Musik'], ['pet', 'Glimt'], ['jul', 'Jul'], ['games', 'Spel'], ['fivem', 'FiveM'], ['phone', 'Telefon'], ['net', 'Nät'], ['focus', 'Fokus'], ['tray', 'Fack'], ['clips', 'Klipp'], ['notes', 'Anteckn.'], ['cal', 'Kalender'], ['proton', 'Proton'], ['set', 'Inställn.']];
+const GLOW = { phone: '#19b37a', fivem: '#f08c00', mix: '#4dabf7', net: '#2fb380', jul: '#c92a2a', pet: '#7a5cff', games: '#7a5cff', apps: '#19b37a', tray: '#8a8a96', clips: '#3a3a48', notes: '#c9a227', cal: '#2f8cff', music: '#e0457b', home: '#d4733a', claude: '#d4733a', proton: '#6d4aff', focus: '#5b3fd6', set: '#3a3a48', waiting: '#ff3d5a', working: '#d4733a', done: '#1fbf75' };
 let HOOKED = null, TALL = null;
 let P = { pill: { status: true, cpu: true, ram: true }, accent: '#d4733a', peek: true, delay: 700 }, SYS = { cpu: 0, ram: 0 };
 let tab = 'home', snap = { sessions: [], feed: [], jobsToday: 0 }, pinned = '', prot = {};

@@ -27,6 +27,45 @@
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } if (e.key === 'Escape') close(); });
   }
 
+  // ---- egen flik: Telefon ----
+  let PH = null;
+  island.phone.state().then(s => { PH = s; if (tab === 'phone') drawPhone(); });
+  island.phone.on(s => { PH = s; if (tab === 'phone') drawPhone(); });
+  const agoTxt = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'nyss' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' d'; };
+  function drawPhone() {
+    const el = document.getElementById('t-phone'); if (!el) return;
+    if (document.activeElement?.closest?.('#t-phone input')) return; // skriver du något ritas inget om
+    const p = PH?.phones?.[0];
+    if (!PH?.on || !p) {
+      el.innerHTML = `<div class="phempty"><div style="font-size:30px">📱</div><b>${PH?.on ? 'Ingen telefon kopplad än' : 'Telefonen är inte påslagen'}</b><div class="muted">Få telefonens notiser här, svara på meddelanden, se batteriet och skicka text och filer till telefonen. Bara Android.</div><button class="btn sm" data-phset>Koppla telefon</button></div>`;
+      return;
+    }
+    const keep = el.querySelector('.phlist')?.scrollTop || 0;
+    const b = p.bat && Date.now() - p.bat.at < 3 * 3600e3 ? p.bat : null;
+    const hist = (PH.history || []).slice(0, 25);
+    el.innerHTML = `<div class="phv">
+      <div class="phl">
+        <div class="phn"><span class="phdot ${p.online ? 'on' : ''}"></span><b class="ell">${esc(p.name)}</b><span class="muted" style="font-size:11px">${p.online ? 'ansluten' : 'senast ' + agoTxt(p.last)}</span></div>
+        ${b ? `<div class="phbat"><span class="mono">${b.level}%</span>${b.plugged ? '<span class="phchg">⚡ laddar</span>' : ''}</div><div class="phbar"><i style="width:${b.level}%;background:${b.level <= 15 && !b.plugged ? '#ff5a5a' : b.plugged ? '#5ee08a' : 'var(--accent,#d4733a)'}"></i></div>` : '<div class="muted" style="font-size:12px;margin:6px 0 10px">Inget batteri än</div>'}
+        <div class="phsend"><input id="phtx" maxlength="20000" placeholder="Skicka text till telefonen…"><button class="btn sm" data-phtx title="Hamnar i telefonens urklipp">Skicka</button></div>
+        <button class="btn ghost sm" data-phfile style="margin-top:6px;width:100%">📎 Skicka fil…</button>
+      </div>
+      <div class="phr"><div class="phh"><span>NOTISER · ${hist.length}</span>${hist.length ? '<span class="x" data-phclr title="Rensa">Rensa</span>' : ''}</div>
+        <div class="phlist">${hist.length ? hist.map((n, i) => `<div class="phi"><div class="ell"><b>${esc(n.app)}</b>${n.title ? ' · ' + esc(n.title) : ''} <span class="muted mono" style="font-size:10.5px">${agoTxt(n.at)}</span></div>${n.text ? `<div class="muted phtxt">${esc(n.text)}</div>` : ''}${n.rk && n.pid && Date.now() - n.at < 3600e3 ? `<button class="lbtn" data-phrep="${i}">Svara</button>` : ''}</div>`).join('') : '<div class="muted" style="padding:6px 2px">Inga notiser än.</div>'}</div></div>
+    </div>`;
+    const l = el.querySelector('.phlist'); if (l) { l.scrollTop = keep; requestAnimationFrame(() => { l.scrollTop = keep; }); }
+  }
+  const _drawPh = draw; draw = function () { _drawPh.apply(this, arguments); if (tab === 'phone') drawPhone(); };
+  document.addEventListener('click', async e => {
+    const t = e.target;
+    if (t.closest('[data-phset]')) return island.openSettings?.('phone');
+    const r = t.closest('[data-phrep]'); if (r) { const n = (PH.history || [])[+r.dataset.phrep]; if (n) openReply(n); return; }
+    if (t.closest('[data-phclr]')) return island.phone.clear();
+    if (t.closest('[data-phfile]')) { pinned = 'phone'; const x = await island.phone.file(); if (pinned === 'phone') pinned = ''; if (x?.ok) say(`📱 Skickar ${x.name} till telefonen…`, { id: 'phfs', force: true, ms: 4000 }); else if (x?.error) say('📱 ' + x.error, { id: 'phfs', force: true, ms: 5000 }); return; }
+    if (t.closest('[data-phtx]')) { const i = document.getElementById('phtx'), v = i.value.trim(); if (!v) return; await island.phone.text(v); i.value = ''; i.blur(); say('📱 Texten skickas till telefonen…', { id: 'phts', force: true, ms: 3000 }); drawPhone(); }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'phtx') document.querySelector('[data-phtx]')?.click(); });
+
   // ---- batteri och kvitton ----
   let full = false, low = false;
   const setBat = b => { window.PHONEBAT = b; try { clock(); } catch {} };
