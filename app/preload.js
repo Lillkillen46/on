@@ -25,7 +25,7 @@ contextBridge.exposeInMainWorld('island', {
   apps: { startList: () => ipcRenderer.invoke('startapps:all'), pickFile: () => ipcRenderer.invoke('apps:pickfile'), icons: () => ipcRenderer.invoke('apps:icons'), launch: id => ipcRenderer.invoke('apps:launch', id) },
   autostart: { get: () => ipcRenderer.invoke('autostart:get'), set: on => ipcRenderer.invoke('autostart:set', on) },
   look: { get: () => ipcRenderer.invoke('look:get'), on: f => ipcRenderer.on('look', (_e, v) => f(v)) },
-  chat: { get: () => ipcRenderer.invoke('chat:get'), send: t => ipcRenderer.invoke('chat:send', t), stop: () => ipcRenderer.invoke('chat:stop'), reset: () => ipcRenderer.invoke('chat:new'), pickDir: () => ipcRenderer.invoke('chat:pickdir'), login: () => ipcRenderer.invoke('chat:login'), commands: () => ipcRenderer.invoke('chat:commands'), tall: v => ipcRenderer.send('win:tall', v), on: f => ipcRenderer.on('chat', (_e, v) => f(v)) },
+  chat: { get: () => ipcRenderer.invoke('chat:get'), send: t => ipcRenderer.invoke('chat:send', t), stop: () => ipcRenderer.invoke('chat:stop'), reset: () => ipcRenderer.invoke('chat:new'), pickDir: () => ipcRenderer.invoke('chat:pickdir'), login: () => ipcRenderer.invoke('chat:login'), approve: (id, yes) => ipcRenderer.invoke('chat:approve', id, yes), commands: () => ipcRenderer.invoke('chat:commands'), tall: v => ipcRenderer.send('win:tall', v), on: f => ipcRenderer.on('chat', (_e, v) => f(v)) },
   hooksAsked: () => ipcRenderer.invoke('hooks:asked'), hooksQuick: y => ipcRenderer.invoke('hooks:quick', y),
   sess: { remove: id => ipcRenderer.invoke('sess:remove', id), seen: ids => ipcRenderer.invoke('sess:seen', ids), clear: () => ipcRenderer.invoke('sess:clear') },
   confetti: () => ipcRenderer.send('fx:confetti'),

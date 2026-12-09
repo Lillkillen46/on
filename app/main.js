@@ -961,6 +961,44 @@ app.on('before-quit', () => { try { fp?.kill(); } catch {} });
 // ================= chatt med Claude Code direkt i ön (claude -p, din vanliga inloggning) =================
 // Claude får ALDRIG köra kommandon härifrån (inget Bash). Läge: chat = inga verktyg, read = läsa filer, edit = läsa + ändra filer i vald mapp.
 const CHAT_TOOLS = { chat: '', read: 'Read,Glob,Grep', edit: 'Read,Glob,Grep,Edit,Write' };
+// ---- godkänna filändringar som Claude Code nekades (den kan inte visa sin fråga när den körs från ön) ----
+const FILE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit']), denied = new Map(); let denySeq = 0;
+const clip = (t, n) => { t = String(t ?? ''); return t.length > n ? t.slice(0, n) + '…' : t; };
+function denyPreview(tool, inp) {
+  if (tool === 'Write') return { kind: 'write', text: clip(inp.content, 600) };
+  const eds = tool === 'MultiEdit' ? (inp.edits || []) : [inp];
+  return { kind: 'edit', edits: eds.slice(0, 4).map(e => ({ old: clip(e.old_string, 300), neu: clip(e.new_string, 300) })), more: Math.max(0, eds.length - 4) };
+}
+function applyDenied(d) {
+  const f = path.resolve(String(d.input.file_path)), exists = fs.existsSync(f);
+  if (d.tool === 'Write') {
+    if (exists) fs.copyFileSync(f, f + '.island-backup-' + Date.now()); else fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, String(d.input.content ?? '')); return f;
+  }
+  if (!exists) throw new Error('filen finns inte');
+  let txt = fs.readFileSync(f, 'utf8');
+  for (const e of (d.tool === 'MultiEdit' ? d.input.edits || [] : [d.input])) {
+    const o = String(e.old_string ?? ''), n = String(e.new_string ?? '');
+    if (!o) throw new Error('tom ändring');
+    const cnt = txt.split(o).length - 1;
+    if (!cnt) throw new Error('texten som skulle ändras finns inte längre i filen');
+    if (cnt > 1 && !e.replace_all) throw new Error('texten finns på flera ställen, så det är oklart vilket som menas');
+    txt = e.replace_all ? txt.split(o).join(n) : txt.replace(o, () => n);
+  }
+  if (/\.json$/i.test(f)) { try { JSON.parse(txt); } catch { throw new Error('filen skulle bli trasig JSON, så ändringen gjordes inte'); } }
+  fs.copyFileSync(f, f + '.island-backup-' + Date.now()); fs.writeFileSync(f, txt); return f;
+}
+ipcMain.handle('chat:approve', (_e, id, yes) => {
+  const list = denied.get(+id); if (!list) return { ok: false, error: 'Hittar inte ändringen längre (starta om chatten och be igen).' };
+  denied.delete(+id);
+  const msg = chat.msgs.find(m => m.denied?.id === +id), res = [];
+  list.forEach((d, i) => {
+    let st; if (!yes) st = 'nej'; else { try { applyDenied(d); st = 'ok'; } catch (e) { st = 'fel: ' + e.message; } }
+    if (msg) msg.denied.items[i].st = st; res.push({ file: d.input.file_path, st });
+  });
+  logw('chat', 'godkännande ' + JSON.stringify(res.map(r => [path.basename(String(r.file)), r.st])));
+  chatSend({ type: 'done', msgs: chat.msgs }); return { ok: true, res };
+});
 let chat = { msgs: [], session: null, busy: false }, chatProc = null, claudeBin = null;
 function findClaude() {
   return new Promise(res => {
@@ -1013,7 +1051,11 @@ ipcMain.handle('chat:send', async (_e, text) => {
       }
       sawDelta = false;
     }
-    else if (j.type === 'result') { if (j.is_error && j.result) { if (cur.text.trim() === String(j.result).trim()) cur.text = ''; cur.text += (cur.text ? '\n\n' : '') + '⚠ ' + j.result + (/login|logged in|api key|auth/i.test(j.result) ? '\n\nKlicka Logga in nedan (öppnar Claude Code i PowerShell) och följ inloggningen en gång.' : ''); if (/login|logged in|api key|auth/i.test(j.result)) cur.needLogin = true; } cur.cost = j.total_cost_usd; }
+    else if (j.type === 'result') { if (j.is_error && j.result) { if (cur.text.trim() === String(j.result).trim()) cur.text = ''; cur.text += (cur.text ? '\n\n' : '') + '⚠ ' + j.result + (/login|logged in|api key|auth/i.test(j.result) ? '\n\nKlicka Logga in nedan (öppnar Claude Code i PowerShell) och följ inloggningen en gång.' : ''); if (/login|logged in|api key|auth/i.test(j.result)) cur.needLogin = true; } cur.cost = j.total_cost_usd;
+      // ändringar Claude Code inte fick göra (i -p-läget kan den inte fråga dig): spara dem så att du kan godkänna i ön
+      const den = (Array.isArray(j.permission_denials) ? j.permission_denials : []).filter(d => FILE_TOOLS.has(d.tool_name) && d.tool_input?.file_path).slice(0, 6);
+      if (den.length) { const id = ++denySeq; denied.set(id, den.map(d => ({ tool: d.tool_name, input: d.tool_input }))); cur.denied = { id, items: den.map(d => ({ tool: d.tool_name, file: String(d.tool_input.file_path), preview: denyPreview(d.tool_name, d.tool_input), st: '' })) }; }
+    }
   } });
   chatProc.stderr.on('data', d => { err += d; if (err.length > 4000) err = err.slice(-4000); });
   chatProc.on('error', e => { cur.text += `⚠ Kunde inte starta Claude Code: ${e.message}`; });

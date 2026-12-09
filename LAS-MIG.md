@@ -166,3 +166,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Fokus har nu en knapp **⏰ Larm**. Där ställer du egna larm på ett klockslag, t.ex. för medicin. Inga färdiga larm finns.
 - Välj dagar (eller inga = en gång). Larmet plingar tills du trycker Klar, eller +5 min för snooze.
 - Ringer även i Stör ej. Är datorn i vila när larmet skulle gå, ringer det när den vaknar (upp till 10 min sent). Ön måste vara igång.
+
+## v61 – Godkänn ändringar i chatten
+- När Claude i ön vill ändra en fil men inte får (t.ex. utanför mappen eller i .claude-inställningar) visas ett kort med exakt vad som ändras.
+- Tryck **Tillåt ändringen** så gör ön ändringen (med säkerhetskopia bredvid filen) och Claude fortsätter. **Neka** gör ingenting.
+- JSON-filer kontrolleras: blir filen trasig görs ingen ändring.
