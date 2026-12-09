@@ -31,20 +31,20 @@ jobs:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE }}
           KS_PASS_SECRET: ${{ secrets.ANDROID_KS_PASS }}
         run: |
-          exec > >(tee -a "$RUNNER_TEMP/build.log") 2>&1
           F="$RUNNER_TEMP/release.p12"
           if [ -n "$KS_B64" ] && [ -n "$KS_PASS_SECRET" ]; then
             echo "Använder den fasta nyckeln från hemligheterna"
-            echo "$KS_B64" | tr -d ' \r\n' | base64 -d > "$F" || echo "base64 gick inte att avkoda"
+            echo "$KS_B64" | tr -d ' \r\n' | base64 -d > "$F" 2>/dev/null || echo "ANDROID_KEYSTORE är inte en giltig nyckel (fel text inklistrad?)" | tee -a "$RUNNER_TEMP/build.log"
             P=$(printf '%s' "$KS_PASS_SECRET" | tr -d ' \r\n')
-            echo "nyckelfil: $(stat -c %s "$F") byte, lösenord: ${#P} tecken"
+            echo "::add-mask::$P"
+            echo "nyckelfil: $(stat -c %s "$F") byte" | tee -a "$RUNNER_TEMP/build.log"
           else
             echo "::warning::Ingen fast nyckel (ANDROID_KEYSTORE/ANDROID_KS_PASS). En ny skapas, så appen måste avinstalleras före uppdatering."
             P=$(openssl rand -hex 16)
             keytool -genkeypair -keystore "$F" -storetype pkcs12 -storepass "$P" -keypass "$P" -alias island -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Claude Island Telefon"
           fi
           echo "::add-mask::$P"
-          keytool -list -keystore "$F" -storetype pkcs12 -storepass "$P" > "$RUNNER_TEMP/kl.txt" 2>&1 || { echo "keytool kunde inte läsa nyckeln:"; grep -v -i "certificate fingerprint" "$RUNNER_TEMP/kl.txt"; exit 1; }
+          keytool -list -keystore "$F" -storetype pkcs12 -storepass "$P" > "$RUNNER_TEMP/kl.txt" 2>&1 || { echo "Nyckeln gick inte att öppna: fel lösenord (ANDROID_KS_PASS) eller fel nyckel (ANDROID_KEYSTORE). Kör Skapa-telefonnyckel igen." | tee -a "$RUNNER_TEMP/build.log"; exit 1; }
           A=$(grep -i PrivateKeyEntry "$RUNNER_TEMP/kl.txt" | head -1 | cut -d, -f1)
           echo "Nyckelns namn: $A"
           { echo "KS_FILE=$F"; echo "KS_PASS=$P"; echo "KS_ALIAS=$A"; } >> "$GITHUB_ENV"
