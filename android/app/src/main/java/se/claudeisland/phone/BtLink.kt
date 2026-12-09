@@ -34,10 +34,10 @@ object BtLink {
     fun allowed(c: Context) = Build.VERSION.SDK_INT < 31 || c.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission")
-    private fun connect(c: Context): Boolean {
+    private fun connect(c: Context, force: Boolean = false): Boolean {
         if (sock?.isConnected == true) return true
         if (!allowed(c)) return false
-        if (System.currentTimeMillis() - lastTry < 15000) return false // försök inte hela tiden om datorn inte finns i närheten
+        if (!force && System.currentTimeMillis() - lastTry < 15000) return false // försök inte hela tiden om datorn inte finns i närheten
         lastTry = System.currentTimeMillis()
         val ad = (c.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter ?: return false
         if (!ad.isEnabled) return false
@@ -80,9 +80,9 @@ object BtLink {
     }
 
     /** null = Bluetooth gick inte (ingen dator i närheten, avstängt eller ingen behörighet). */
-    fun request(c: Context, path: String, body: ByteArray, timeoutMs: Long): Pair<Int, ByteArray>? {
+    fun request(c: Context, path: String, body: ByteArray, timeoutMs: Long, force: Boolean = false): Pair<Int, ByteArray>? {
         val s: BluetoothSocket; val o: DataOutputStream
-        synchronized(lock) { if (!connect(c)) return null; s = sock ?: return null; o = out ?: return null }
+        synchronized(lock) { if (!connect(c, force)) return null; s = sock ?: return null; o = out ?: return null }
         val rid = ids.getAndIncrement(); val slot = Slot(); pending[rid] = slot
         val pb = path.toByteArray()
         try {
@@ -92,5 +92,27 @@ object BtLink {
         } catch (e: Exception) { pending.remove(rid); close(s); return null }
         if (!slot.done.await(timeoutMs, TimeUnit.MILLISECONDS) || slot.code == 0) { pending.remove(rid); return null }
         return slot.code to slot.body
+    }
+
+    /** För knappen "Testa Bluetooth": säger exakt vad som saknas. */
+    @SuppressLint("MissingPermission")
+    fun diagnose(c: Context): String {
+        if (!allowed(c)) return "Appen har inte lov att använda Bluetooth. Inställningar → Appar → Claude Island Telefon → Behörigheter → Enheter i närheten → Tillåt."
+        val ad = (c.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter ?: return "Telefonen har ingen Bluetooth."
+        if (!ad.isEnabled) return "Bluetooth är avstängt på telefonen."
+        val all = ad.bondedDevices.orEmpty()
+        val pcs = all.filter { it.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER }
+        if (pcs.isEmpty()) return "Ingen dator är ihopparad med telefonen. Ihopparade enheter: " + all.joinToString { it.name ?: it.address }.ifEmpty { "inga" } + ".\nPara ihop datorn i telefonens Bluetooth-inställningar."
+        val sb = StringBuilder()
+        synchronized(lock) { sock?.let { try { it.close() } catch (e: Exception) { } }; sock = null; out = null }
+        try { ad.cancelDiscovery() } catch (e: Exception) { }
+        for (d in pcs) {
+            try {
+                val s = d.createInsecureRfcommSocketToServiceRecord(SERVICE); s.connect(); s.close()
+                c.getSharedPreferences("link", Context.MODE_PRIVATE).edit().putString("btmac", d.address).apply()
+                return "✓ Bluetooth fungerar med ${d.name}."
+            } catch (e: Exception) { sb.append("${d.name}: ${e.message}\n") }
+        }
+        return "Hittade datorn men kunde inte ansluta:\n" + sb + "Kolla att ön är igång och att det står \"Bluetooth är redo\" under Inställningar → Telefon."
     }
 }

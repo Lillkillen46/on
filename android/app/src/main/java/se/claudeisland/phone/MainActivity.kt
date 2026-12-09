@@ -31,6 +31,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var unpair: Button
     private lateinit var textSw: SwitchCompat
     private lateinit var toPc: LinearLayout
+    private lateinit var btTest: Button
     private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) { Toast.makeText(this, "Skickar till datorn…", Toast.LENGTH_SHORT).show(); Sender.send(applicationContext, null, uris) }
     }
@@ -94,8 +95,12 @@ class MainActivity : AppCompatActivity() {
         })
         toPc.addView(btn("Välj filer att skicka…", false) { pickFiles.launch(arrayOf("*/*")) })
         toPc.addView(label("Tips: i andra appar kan du trycka Dela → Datorn (Claude Island). Filer hamnar i Hämtade filer\\Claude Island på datorn.", 12f, "#6E6E7A"))
+        btTest = btn("Testa Bluetooth", false) {
+            Toast.makeText(this, "Testar Bluetooth…", Toast.LENGTH_SHORT).show()
+            bg.execute { val r = BtLink.diagnose(this); runOnUiThread { android.app.AlertDialog.Builder(this).setTitle("Bluetooth").setMessage(r).setPositiveButton("OK", null).show() } }
+        }
         unpair = btn("Koppla bort från datorn", false) { Link.forget(this); refresh() }
-        listOf(access, scan, toPc, test, textSw, unpair).forEach { col.addView(it) }
+        listOf(access, scan, toPc, test, btTest, textSw, unpair).forEach { col.addView(it) }
         col.addView(label("Bara notiser skickas, till den dator du har kopplat. Pågående notiser (musik, nedladdningar) hoppas över.", 12f, "#6E6E7A"))
         setContentView(ScrollView(this).apply { addView(col) })
     }

@@ -121,6 +121,20 @@ object Link {
                 last = why.ifEmpty { "Datorn sa nej (kod $code). Visa en ny QR-kod och försök igen." }
             } catch (e: Exception) { /* prova nästa adress */ }
         }
+        // inget wifi: försök via Bluetooth (datorn måste vara ihopparad med telefonen)
+        try {
+            val r = BtLink.request(c, "/pair", body.toByteArray(), 10000, force = true)
+            if (r != null) {
+                if (r.first == 200) {
+                    val j2 = JSONObject(String(r.second)); val ok = open(key, id, j2.getString("n"), j2.getString("c"))
+                    prefs(c).edit().putString("key", b64(key)).putString("id", id).putString("hosts", hosts.joinToString(","))
+                        .putInt("port", port).putString("fp", j.getString("f")).putString("pc", ok.optString("name")).putLong("seq", seq).putString("err", "").commit()
+                    return ok.optString("name")
+                }
+                val w = try { JSONObject(String(r.second)).optString("error") } catch (e: Exception) { "" }
+                last = w.ifEmpty { "Datorn sa nej (kod ${r.first})" }
+            } else last = "Hittade inte datorn, varken via wifi eller Bluetooth. Samma wifi, eller para ihop datorn med telefonen i Bluetooth-inställningarna."
+        } catch (e: Exception) { }
         throw Exception(last)
     }
 
