@@ -1,0 +1,3 @@
+ANDROID_KEYSTORE är inte en giltig nyckel (fel text inklistrad?)
+nyckelfil: 0 byte
+Nyckeln gick inte att öppna: fel lösenord (ANDROID_KS_PASS) eller fel nyckel (ANDROID_KEYSTORE). Kör Skapa-telefonnyckel igen.
