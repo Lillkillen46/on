@@ -231,3 +231,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v73 – Hitta telefonen och Glimt-vänner
 - **📳 Hitta** i Telefon-fliken: telefonen ringer högt i 30 sekunder och vibrerar, även på ljudlöst. Stoppa i notisen, öppna appen eller tryck Sluta ringa i ön. Kräver nya telefonappen.
 - **Glimt-vänner** (Inställningar → Glimt, av som standard): byt vänkoder med polare. I Glimt-fliken → 👥 Vänner: topplista efter XP, 👋 vinka och 🍪 skicka godis (max 3/dag). Vännens Glimt hälsar på i din ö en stund. Krypterat via ntfy.sh, bara husdjurets uppgifter och smeknamn skickas.
+
+## v74 – Lås datorn
+- ⋯-menyn i ön: **Lås datorn** (samma som Windows+L).
+- Telefonappen: knappen **🔒 Lås datorn** låser datorn på distans (wifi, Bluetooth eller internet).

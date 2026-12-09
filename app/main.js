@@ -817,7 +817,7 @@ setInterval(pollIcs, 15 * 60000); app.whenReady().then(() => setTimeout(pollIcs,
 let phoneMod = null;
 app.whenReady().then(() => {
   phoneMod = require('./phone.cjs').create({ dir: app.getPath('userData'), safeStorage, log: logw,
-    onNotify: n => send('phone:n', n), onEvent: e => { if (e.type === 'text') { try { clipboard.writeText(e.text); } catch {} } send('phone:ev', e); }, saveDir: () => path.join(app.getPath('downloads'), 'Claude Island'), onChange: () => send('phone', phoneMod.state()) });
+    onNotify: n => send('phone:n', n), onEvent: e => { if (e.type === 'lock') { logw('telefon', 'låser datorn på begäran från ' + e.phone); return lockPc(); } if (e.type === 'text') { try { clipboard.writeText(e.text); } catch {} } send('phone:ev', e); }, saveDir: () => path.join(app.getPath('downloads'), 'Claude Island'), onChange: () => send('phone', phoneMod.state()) });
   if (getPrefs().phone) { phoneMod.setEnabled(true); if (getPrefs().phoneRelay) phoneMod.setRelay(true); }
 });
 // Bluetooth: en liten brygga (bt.ps1.txt) tar emot telefonens krypterade meddelanden via Bluetooth och lämnar dem till samma lokala server
@@ -850,6 +850,9 @@ ipcMain.handle('friends:rename', (_e, id, nick) => friendsMod.rename(String(id),
 ipcMain.handle('friends:send', (_e, id, kind) => friendsMod.send(String(id), String(kind)));
 ipcMain.handle('friends:refresh', () => friendsMod.refresh());
 ipcMain.on('friends:mine', (_e, pet) => friendsMod?.setMine(pet));
+// lås datorn (samma som Windows+L)
+function lockPc() { if (process.platform === 'win32') require('node:child_process').execFile('rundll32.exe', ['user32.dll,LockWorkStation'], { windowsHide: true }, () => {}); }
+ipcMain.on('pc:lock', () => lockPc());
 ipcMain.handle('phone:state', () => phoneMod?.state() || null);
 ipcMain.handle('phone:pair', () => phoneMod.pair(require('./vendor/qrcode.js')));
 ipcMain.handle('phone:cancel', () => phoneMod.cancelPair());

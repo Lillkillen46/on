@@ -192,6 +192,8 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
       const size = Number(msg.size) || 0, uid = String(msg.uid || '');
       if (!/^[a-f0-9]{8,32}$/.test(uid) || size <= 0 || size > MAX_UP) return [413, { error: 'filen är för stor (max 100 MB)' }];
       ups.set(p.id + '|' + uid, { name: String(msg.name || 'fil'), size, until: Date.now() + 10 * 60000 });
+    } else if (msg.t === 'lock') {
+      onEvent({ type: 'lock', phone: p.name });
     } else if (msg.t === 'ack') {
       onEvent({ type: 'ack', phone: p.name, what: String(msg.what || ''), ok: Boolean(msg.ok), error: String(msg.error || '').slice(0, 200) });
     }
