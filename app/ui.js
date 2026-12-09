@@ -207,10 +207,10 @@ function drawExtra() {
     let g = ['M', 'T', 'O', 'T', 'F', 'L', 'S'].map(x => `<span class="wd">${x}</span>`).join('');
     for (let i = 0; i < first; i++) g += '<span class="o">·</span>';
     for (let d = 1; d <= days; d++) g += `<span class="${d === now.getDate() ? 'td' : ''} ${evDays.has(d) ? 'ev' : ''}">${d}</span>`;
-    const up = ALL.filter(e => e.at > Date.now() - 3600e3).slice(0, 6);
+    const up = ALL.filter(e => e.at > Date.now() - 3600e3).slice(0, P.calBig !== false ? 30 : 6);
     if (document.activeElement?.closest?.('#t-cal')) return;
     $('t-cal').innerHTML = `<div class="month"><div class="mh"><span>${now.toLocaleDateString('sv-SE', { month: 'long' }).toUpperCase()}</span><span>${y}</span></div><div class="grid">${g}</div></div>
-    <div class="evs"><div style="flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px">${up.length ? up.map(e => `<div class="item" style="cursor:default"><span class="tag" style="width:74px">${new Date(e.at).toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric' }).toUpperCase()}</span><div class="nm ell"><b>${esc(e.title)}</b> <span class="muted mono" style="font-size:11px">${e.allDay ? 'heldag' : fmtClock(new Date(e.at))}</span></div>${e.ext ? (e.src === 'google' ? '<span class="tag" style="width:auto;color:#4c8bf5">GOOGLE</span>' : '<span class="tag" style="width:auto;color:#7a5cff">PROTON</span>') : `<span class="x" data-edel="${e.id}">✕</span>`}</div>`).join('') : '<div class="muted" style="padding:6px 2px">Inga kommande händelser.</div>'}</div>
+    <div class="evs"><div style="flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px">${up.length ? up.map(e => { const dd = new Date(e.at), tdy = new Date(), tmw = new Date(Date.now() + 86400e3), same = (a, b) => a.toDateString() === b.toDateString(); return `<div class="item cev" style="cursor:default"><span class="tag" style="width:74px">${same(dd, tdy) ? 'IDAG' : same(dd, tmw) ? 'IMORGON' : dd.toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '').toUpperCase()}</span><span class="ctime mono">${e.allDay ? 'heldag' : fmtClock(dd)}</span><div class="nm ell" title="${esc(e.title)}"><b>${esc(e.title)}</b></div>${e.ext ? (e.src === 'google' ? '<span class="tag" style="width:auto;color:#4c8bf5">GOOGLE</span>' : '<span class="tag" style="width:auto;color:#7a5cff">PROTON</span>') : `<span class="x" data-edel="${e.id}">✕</span>`}</div>`; }).join('') : '<div class="muted" style="padding:6px 2px">Inga kommande händelser.</div>'}</div>
     <div class="add"><input type="text" id="et" placeholder="Ny händelse" maxlength="120"><input type="datetime-local" id="ed"><button class="btn sm" data-eadd>Lägg till</button></div></div>`;
     const d0 = new Date(Date.now() + 3600e3); d0.setMinutes(0, 0, 0); $('ed').value = new Date(d0 - d0.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
   }
@@ -659,6 +659,8 @@ function updateTall() {
   let v = null;
   if (!small && tab === 'claude' && (cview === 'chat' || cview === 'tid') && P.chatTall) v = { w: P.chatTallW || 0, h: P.chatTallH || 520 };
   if (!small && tab === 'games' && P.gameBig !== false) v = { w: P.gameW || 760, h: P.gameH || 440 };
+  if (!small && tab === 'cal' && P.calBig !== false) v = { w: 760, h: 430 };
+  document.body.classList.toggle('calbig', Boolean(v && tab === 'cal'));
   if (JSON.stringify(v) !== JSON.stringify(TALL)) { TALL = v; applyLook(); island.chat.tall(v || false); if (tab === 'games' && ISLAND_GAMES.playing()) setTimeout(() => window.dispatchEvent(new Event('resize')), 450); }
 }
 // snedstreckskommandon

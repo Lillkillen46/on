@@ -266,6 +266,7 @@ function draw0() {
   }
   if (page === 'cal') {
     $('p-cal').innerHTML = grp('PROTON KALENDER', [
+      row('Större kalender', 'Ön växer när du öppnar kalendern, med större text och fler händelser.', sw(P.calBig !== false, 'data-tg="calBig"')),
       row('Proton Kalender', 'Proton Kalender → Inställningar → Kalendrar → Dela → <i>Dela med länk</i> → kopiera länken.', `<div class="sws"><input type="text" id="ics" value="${esc(P.ics)}" placeholder="https://calendar.proton.me/…" style="width:280px"><button class="btn" data-act="ics">Spara</button></div>`),
       row('Google Kalender', 'calendar.google.com på datorn → kugghjulet → Inställningar → klicka på kalendern till vänster → <i>Integrera kalender</i> → kopiera <b>Hemlig adress i iCal-format</b>. Dela inte den länken med någon.', `<div class="sws"><input type="password" id="icsG" value="${esc(P.icsG)}" placeholder="https://calendar.google.com/calendar/ical/…" style="width:280px"><button class="btn" data-act="icsG">Spara</button></div>`),
       row('Status', (P.ics || P.icsG) ? `${(ICSI.events || []).length} kommande händelser${Object.entries(ICSI.errors || {}).map(([k, v]) => `<br><span style="color:#ff8a8a">${k === 'google' ? 'Google' : 'Proton'}: kunde inte hämta (${esc(v)})</span>`).join('')}` : 'Ingen kalender kopplad', (P.ics || P.icsG) ? '<button class="btn g" data-act="icsr">Hämta nu</button>' : ''),

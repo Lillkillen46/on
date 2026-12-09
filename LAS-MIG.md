@@ -180,3 +180,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Inställningar → Kalender: klistra in Googles **Hemliga adress i iCal-format**. Händelserna visas i kalenderfliken med en blå GOOGLE-etikett (bara läsning).
 - Proton och Google kan vara kopplade samtidigt.
 - Återkommande händelser (varje vecka, födelsedagar m.m.) visas nu rätt, även för Proton. Inställda och flyttade tillfällen räknas med.
+
+## v64 – Större kalender
+- Ön växer när du öppnar kalendern: större månad, större text och upp till 30 kommande händelser.
+- Händelser visar IDAG / IMORGON / datum och tiden i en egen kolumn. Håll musen över en lång titel för att se hela.
+- Går att stänga av under Inställningar → Kalender → Större kalender.
