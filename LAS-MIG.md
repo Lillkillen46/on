@@ -171,3 +171,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - När Claude i ön vill ändra en fil men inte får (t.ex. utanför mappen eller i .claude-inställningar) visas ett kort med exakt vad som ändras.
 - Tryck **Tillåt ändringen** så gör ön ändringen (med säkerhetskopia bredvid filen) och Claude fortsätter. **Neka** gör ingenting.
 - JSON-filer kontrolleras: blir filen trasig görs ingen ändring.
+
+## v62 – Claude kan ta bort filer (med ditt ja)
+- I läget Ändra filer kan Claude be om att ta bort filer/mappar. Ett kort visar vad (storlek / antal saker) och du trycker **Flytta till papperskorgen**.
+- Allt hamnar i papperskorgen, så det går att ångra. Hemmappen, Skrivbord, Dokument, Hämtade filer, .claude, systemmappar och öns egna filer tas aldrig bort.

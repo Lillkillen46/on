@@ -964,13 +964,34 @@ const CHAT_TOOLS = { chat: '', read: 'Read,Glob,Grep', edit: 'Read,Glob,Grep,Edi
 // ---- godkänna filändringar som Claude Code nekades (den kan inte visa sin fråga när den körs från ön) ----
 const FILE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit']), denied = new Map(); let denySeq = 0;
 const clip = (t, n) => { t = String(t ?? ''); return t.length > n ? t.slice(0, n) + '…' : t; };
+// Claude Code i ön har ingen Bash, så den kan inte radera. Den ber i stället om det med en markering i svaret,
+// och ön visar ett kort där du godkänner. Det som tas bort hamnar i papperskorgen (går att ångra).
+const DEL_PROMPT = 'Du körs inifrån Claude Island och kan inte radera filer själv. Om användaren vill att filer eller mappar tas bort: skriv en rad per sak, exakt så här: [[TA-BORT: fullständig sökväg]] . Ön visar då en knapp där användaren godkänner, och det flyttas till papperskorgen. Använd fullständiga sökvägar. Säg inte att något är borttaget förrän användaren har bekräftat.';
+const DEL_RE = /\[\[TA-BORT:\s*([^\]\r\n]{1,400})\]\]/g;
+function delInfo(p) {
+  try { const st = fs.statSync(p); if (!st.isDirectory()) return (st.size < 1024 ? st.size + ' B' : st.size < 1048576 ? (st.size / 1024).toFixed(1) + ' kB' : (st.size / 1048576).toFixed(1) + ' MB');
+    let n = 0; const walk = (d, depth) => { if (n > 5000 || depth > 8) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { n++; if (e.isDirectory()) walk(path.join(d, e.name), depth + 1); } }; walk(p, 0);
+    return 'mapp, ' + (n > 5000 ? 'över 5000' : n) + ' saker'; } catch { return 'finns inte'; }
+}
+function delBlocked(f) {
+  if (!path.isAbsolute(f)) return 'sökvägen är inte fullständig';
+  const n = path.resolve(f).replace(/[\\/]+$/, '').toLowerCase(), h = os.homedir().toLowerCase();
+  const no = [path.parse(n).root.replace(/[\\/]+$/, '').toLowerCase(), h, path.join(h, 'desktop'), path.join(h, 'documents'), path.join(h, 'downloads'), path.join(h, 'appdata'), path.join(h, '.claude'), process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.ProgramData].filter(Boolean).map(x => x.toLowerCase());
+  if (no.includes(n)) return 'den här mappen raderar ön aldrig';
+  const app_ = path.dirname(process.execPath).toLowerCase(), ud = app.getPath('userData').toLowerCase();
+  if (n === app_ || n.startsWith(app_ + path.sep) || n === ud || n.startsWith(ud + path.sep)) return 'det är Claude Islands egna filer';
+  if ([process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean).some(x => n.startsWith(x.toLowerCase() + path.sep))) return 'systemmapp';
+  return '';
+}
 function denyPreview(tool, inp) {
+  if (tool === 'Delete') { const f = String(inp.file_path), b = delBlocked(f); return { kind: 'delete', info: b ? '⛔ ' + b : delInfo(f) }; }
   if (tool === 'Write') return { kind: 'write', text: clip(inp.content, 600) };
   const eds = tool === 'MultiEdit' ? (inp.edits || []) : [inp];
   return { kind: 'edit', edits: eds.slice(0, 4).map(e => ({ old: clip(e.old_string, 300), neu: clip(e.new_string, 300) })), more: Math.max(0, eds.length - 4) };
 }
-function applyDenied(d) {
+async function applyDenied(d) {
   const f = path.resolve(String(d.input.file_path)), exists = fs.existsSync(f);
+  if (d.tool === 'Delete') { const b = delBlocked(String(d.input.file_path)); if (b) throw new Error(b); if (!exists) throw new Error('finns inte'); await shell.trashItem(f); return f; }
   if (d.tool === 'Write') {
     if (exists) fs.copyFileSync(f, f + '.island-backup-' + Date.now()); else fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, String(d.input.content ?? '')); return f;
@@ -988,14 +1009,14 @@ function applyDenied(d) {
   if (/\.json$/i.test(f)) { try { JSON.parse(txt); } catch { throw new Error('filen skulle bli trasig JSON, så ändringen gjordes inte'); } }
   fs.copyFileSync(f, f + '.island-backup-' + Date.now()); fs.writeFileSync(f, txt); return f;
 }
-ipcMain.handle('chat:approve', (_e, id, yes) => {
+ipcMain.handle('chat:approve', async (_e, id, yes) => {
   const list = denied.get(+id); if (!list) return { ok: false, error: 'Hittar inte ändringen längre (starta om chatten och be igen).' };
   denied.delete(+id);
   const msg = chat.msgs.find(m => m.denied?.id === +id), res = [];
-  list.forEach((d, i) => {
-    let st; if (!yes) st = 'nej'; else { try { applyDenied(d); st = 'ok'; } catch (e) { st = 'fel: ' + e.message; } }
-    if (msg) msg.denied.items[i].st = st; res.push({ file: d.input.file_path, st });
-  });
+  for (const [i, d] of list.entries()) {
+    let st; if (!yes) st = 'nej'; else { try { await applyDenied(d); st = 'ok'; } catch (e) { st = 'fel: ' + e.message; } }
+    if (msg) msg.denied.items[i].st = st; res.push({ file: d.input.file_path, tool: d.tool, st });
+  }
   logw('chat', 'godkännande ' + JSON.stringify(res.map(r => [path.basename(String(r.file)), r.st])));
   chatSend({ type: 'done', msgs: chat.msgs }); return { ok: true, res };
 });
@@ -1027,6 +1048,7 @@ ipcMain.handle('chat:send', async (_e, text) => {
   const P = getPrefs(), mode = CHAT_TOOLS[P.chatMode] !== undefined ? P.chatMode : 'chat', dir = P.chatDir && fs.existsSync(P.chatDir) ? P.chatDir : os.homedir();
   const img = pendingImage; pendingImage = null; if (img) send('chat', { type: 'attach', data: null });
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...(img ? ['--input-format', 'stream-json'] : []), '--tools', CHAT_TOOLS[mode], '--disallowedTools', 'Bash', '--permission-mode', mode === 'edit' ? 'acceptEdits' : 'default'];
+  if (mode === 'edit') args.push('--append-system-prompt', DEL_PROMPT);
   if (P.chatModel && P.chatModel !== 'default') args.push('--model', P.chatModel);
   if (P.chatEffort && P.chatEffort !== 'auto') args.push('--effort', P.chatEffort);
   if (P.chatThinking !== 'auto') { const f = path.join(app.getPath('userData'), 'chat-settings.json'); fs.writeFileSync(f, JSON.stringify({ alwaysThinkingEnabled: P.chatThinking === 'on' })); args.push('--settings', f); }
@@ -1054,6 +1076,7 @@ ipcMain.handle('chat:send', async (_e, text) => {
     else if (j.type === 'result') { if (j.is_error && j.result) { if (cur.text.trim() === String(j.result).trim()) cur.text = ''; cur.text += (cur.text ? '\n\n' : '') + '⚠ ' + j.result + (/login|logged in|api key|auth/i.test(j.result) ? '\n\nKlicka Logga in nedan (öppnar Claude Code i PowerShell) och följ inloggningen en gång.' : ''); if (/login|logged in|api key|auth/i.test(j.result)) cur.needLogin = true; } cur.cost = j.total_cost_usd;
       // ändringar Claude Code inte fick göra (i -p-läget kan den inte fråga dig): spara dem så att du kan godkänna i ön
       const den = (Array.isArray(j.permission_denials) ? j.permission_denials : []).filter(d => FILE_TOOLS.has(d.tool_name) && d.tool_input?.file_path).slice(0, 6);
+      if (mode === 'edit') { const seen = new Set(); cur.text = cur.text.replace(DEL_RE, (_m, p) => { p = p.trim(); if (!seen.has(p) && seen.size < 10) { seen.add(p); den.push({ tool_name: 'Delete', tool_input: { file_path: p } }); } return ''; }).replace(/\n{3,}/g, '\n\n').trim(); }
       if (den.length) { const id = ++denySeq; denied.set(id, den.map(d => ({ tool: d.tool_name, input: d.tool_input }))); cur.denied = { id, items: den.map(d => ({ tool: d.tool_name, file: String(d.tool_input.file_path), preview: denyPreview(d.tool_name, d.tool_input), st: '' })) }; }
     }
   } });
