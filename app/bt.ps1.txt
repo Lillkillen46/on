@@ -35,7 +35,7 @@ namespace CIBt {
     [DllImport("ws2_32.dll", SetLastError = true)] static extern int WSAGetLastError();
     [DllImport("ws2_32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "WSASetServiceW")] static extern int WSASetService(ref WSAQUERYSET qs, int op, int flags);
 
-    static readonly string[] Paths = { "/n", "/poll", "/fetch" };
+    static readonly string[] Paths = { "/pair", "/n", "/poll", "/fetch" };
     public static readonly Guid Service = new Guid("6b1f3a2e-9c4d-4e21-8f0a-3c1d2e7b5a90");
 
     public static void Run() {

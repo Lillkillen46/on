@@ -214,3 +214,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Bluetooth** (Inställningar → Telefon): para ihop telefonen med datorn i Windows Bluetooth-inställningar en gång. Fungerar inom ca 10 m utan wifi.
 - **Via internet** (av som standard): går krypterat via ntfy.sh när du är borta. Notiser, batteri, svar och kort text. Inga filer. Slå på hemma så att telefonen får veta det.
 - Spelet: de riktiga lärarbilderna finns nu med i den publika versionen (game jam, lärarna har sagt ja).
+
+## v70
+- Telefonen kan nu kopplas via Bluetooth (utan wifi): para ihop datorn och telefonen, visa QR-koden, skanna.
+- Telefonappen har en knapp **Testa Bluetooth** som säger exakt vad som saknas.
