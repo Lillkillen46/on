@@ -235,3 +235,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v74 – Lås datorn
 - ⋯-menyn i ön: **Lås datorn** (samma som Windows+L).
 - Telefonappen: knappen **🔒 Lås datorn** låser datorn på distans (wifi, Bluetooth eller internet).
+
+## v75
+- Telefon → Notiser: **🗑 Rensa alla** (tömmer listan i ön) och **🗑 Rensa även på telefonen** (tar också bort notiserna på telefonen, kräver nya telefonappen).

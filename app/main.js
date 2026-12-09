@@ -859,6 +859,7 @@ ipcMain.handle('phone:cancel', () => phoneMod.cancelPair());
 ipcMain.handle('phone:remove', (_e, id) => phoneMod.remove(String(id)));
 ipcMain.handle('phone:mute', (_e, pkg, on) => phoneMod.mute(String(pkg), Boolean(on)));
 ipcMain.handle('phone:clear', () => phoneMod.clear());
+ipcMain.handle('phone:clearphone', () => phoneMod.clearPhone());
 ipcMain.handle('phone:ring', (_e, stop) => phoneMod.ring(Boolean(stop)));
 ipcMain.handle('phone:rename', (_e, id, name) => phoneMod.rename(String(id), String(name || '')));
 ipcMain.handle('phone:read', (_e, key) => phoneMod.readThread(String(key)));

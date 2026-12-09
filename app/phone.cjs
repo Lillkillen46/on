@@ -280,6 +280,7 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
       const t = (st.threads || []).find(x => x.rk === rk); if (t) { addMsg(p, t.pkg, t.app, t.title, { in: false, text, at: Date.now() }); save(); onChange(); }
       return 1;
     },
+    clearPhone() { for (const p of st.phones) push(p, { t: 'clearall' }); return st.phones.length; },
     ring(stop) { for (const p of st.phones) push(p, { t: stop ? 'ringstop' : 'ring' }); return st.phones.length; },
     rename(id, name) { const p = st.phones.find(x => x.id === id); if (!p) return false; p.name = String(name || '').trim().slice(0, 40) || p.name; save(); onChange(); return true; },
     readThread(key) { const t = (st.threads || []).find(x => x.key === key); if (t && t.unread) { t.unread = 0; save(); onChange(); } },

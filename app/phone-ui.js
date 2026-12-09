@@ -56,7 +56,7 @@
     return `<div class="thwrap">${list}${conv}</div>`;
   }
   function viewAll(hist) {
-    return `<div class="phlist">${hist.length ? hist.map((n, i) => `<div class="phi"><div class="ell"><b>${esc(n.app)}</b>${n.title ? ' · ' + esc(n.title) : ''} <span class="muted mono" style="font-size:10.5px">${agoTxt(n.at)}</span></div>${n.text ? `<div class="muted phtxt">${esc(n.text)}</div>` : ''}${n.rk && n.pid && Date.now() - n.at < 3600e3 ? `<button class="lbtn" data-phrep="${i}">Svara</button>` : ''}</div>`).join('') : '<div class="muted" style="padding:6px 2px">Inga notiser än.</div>'}</div>`;
+    return `${hist.length ? '<div class="phclrbar"><button class="lbtn" data-phclr>🗑 Rensa alla</button><button class="lbtn" data-phclrall title="Tar också bort notiserna på telefonen">🗑 Rensa även på telefonen</button></div>' : ''}<div class="phlist">${hist.length ? hist.map((n, i) => `<div class="phi"><div class="ell"><b>${esc(n.app)}</b>${n.title ? ' · ' + esc(n.title) : ''} <span class="muted mono" style="font-size:10.5px">${agoTxt(n.at)}</span></div>${n.text ? `<div class="muted phtxt">${esc(n.text)}</div>` : ''}${n.rk && n.pid && Date.now() - n.at < 3600e3 ? `<button class="lbtn" data-phrep="${i}">Svara</button>` : ''}</div>`).join('') : '<div class="muted" style="padding:6px 2px">Inga notiser än.</div>'}</div>`;
   }
   function viewSend() {
     return `<div class="phsendv"><div class="phsend"><input id="phtx" maxlength="20000" placeholder="Skicka text till telefonen…"><button class="btn sm" data-phtx title="Hamnar i telefonens urklipp">Skicka</button></div>
@@ -90,6 +90,7 @@
     const dr = t.closest('[data-phdrop]'); if (dr) { PHT = ''; return island.phone.drop(dr.dataset.phdrop); }
     const sd = t.closest('[data-phsend]'); if (sd) { const i = document.getElementById('phrep'), v2 = i?.value.trim(); const tt = (PH.threads || []).find(x => x.key === sd.dataset.phsend); if (!v2 || !tt) return; i.value = ''; i.blur(); await island.phone.reply(tt.pid, tt.rk, v2); return; }
     const r = t.closest('[data-phrep]'); if (r) { const n = (PH.history || [])[+r.dataset.phrep]; if (n) openReply(n); return; }
+    if (t.closest('[data-phclrall]')) { await island.phone.clearPhone(); return island.phone.clear(); }
     if (t.closest('[data-phclr]')) return island.phone.clear();
     if (t.closest('[data-phring]')) { const n = await island.phone.ring(); say(n ? '📳 Telefonen ringer… (svara i appen eller tryck Stoppa i notisen)' : '📱 Ingen telefon kopplad', { id: 'phring', force: true, ms: 6000, buttons: n ? [['Sluta ringa', () => island.phone.ring(true)]] : undefined }); return; }
     if (t.closest('[data-phfile]')) { pinned = 'phone'; const x = await island.phone.file(); if (pinned === 'phone') pinned = ''; if (x?.ok) say(`📱 Skickar ${x.name} till telefonen…`, { id: 'phfs', force: true, ms: 4000 }); else if (x?.error) say('📱 ' + x.error, { id: 'phfs', force: true, ms: 5000 }); return; }
@@ -116,6 +117,7 @@
     if (e.type === 'file') say(`📱 Fil från telefonen: ${e.name}`, { id: 'phfile-' + Date.now(), force: true, ms: 12000, mood: 'happy', buttons: [['Öppna', () => island.phone.open(e.file)], ['Visa i mappen', () => island.phone.open(e.file, true)]] });
     if (e.type === 'ack') {
       if (e.what === 'ring') { if (!e.ok) say('📳 Telefonen kunde inte ringa: ' + (e.error || 'okänt fel'), { id: 'phring', force: true, ms: 6000 }); return; }
+      if (e.what === 'clear') { say(e.ok ? '🗑 Notiserna är borttagna på telefonen ✓' : '🗑 Kunde inte rensa på telefonen: ' + (e.error || ''), { id: 'phclr', force: true, ms: 4000 }); return; }
       const what = { reply: 'Svaret', text: 'Texten', file: 'Filen' }[e.what] || 'Det';
       say(e.ok ? `📱 ${what} kom fram ✓` : `📱 ${what} gick inte fram: ${e.error || 'okänt fel'}`, { id: 'phack-' + Date.now(), force: true, ms: 5000, mood: e.ok ? 'happy' : 'wait' });
     }
