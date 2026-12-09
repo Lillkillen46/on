@@ -75,7 +75,7 @@
     const b = p.bat && Date.now() - p.bat.at < 3 * 3600e3 ? p.bat : null;
     const hist = (PH.history || []).slice(0, 25), threads = PH.threads || [], unread = threads.reduce((a, t) => a + (t.unread || 0), 0);
     el.innerHTML = `<div class="phv2">${mockPhone(p, b, hist, threads)}<div class="phmain">
-      <div class="phtop"><span class="phdot ${p.online ? 'on' : ''}"></span><b class="ell" style="max-width:180px">${esc(p.name)}</b>${b ? `<span class="mono phb">${b.plugged ? '⚡' : ''}${b.level}%</span>` : ''}<span style="flex:1"></span>
+      <div class="phtop"><span class="phdot ${p.online ? 'on' : ''}"></span><b class="ell" style="max-width:180px">${esc(p.name)}</b>${b ? `<span class="mono phb">${b.plugged ? '⚡' : ''}${b.level}%</span>` : ''}<button class="lbtn" data-phring title="Får telefonen att låta högt i 30 sekunder, även på ljudlöst">📳 Hitta</button><span style="flex:1"></span>
         <div class="phtabs">${[['msg', 'Meddelanden' + (unread ? ` <i>${unread}</i>` : '')], ['all', 'Notiser'], ['send', 'Skicka']].map(([k, l]) => `<button class="${PHV === k ? 'on' : ''}" data-phv="${k}">${l}</button>`).join('')}</div></div>
       <div class="phbody">${PHV === 'msg' ? viewMsgs(threads) : PHV === 'all' ? viewAll(hist) : viewSend()}</div></div></div>`;
     const m = el.querySelector('.thm'); if (m && atBottom) { m.scrollTop = m.scrollHeight; requestAnimationFrame(() => { m.scrollTop = m.scrollHeight; }); }
@@ -91,6 +91,7 @@
     const sd = t.closest('[data-phsend]'); if (sd) { const i = document.getElementById('phrep'), v2 = i?.value.trim(); const tt = (PH.threads || []).find(x => x.key === sd.dataset.phsend); if (!v2 || !tt) return; i.value = ''; i.blur(); await island.phone.reply(tt.pid, tt.rk, v2); return; }
     const r = t.closest('[data-phrep]'); if (r) { const n = (PH.history || [])[+r.dataset.phrep]; if (n) openReply(n); return; }
     if (t.closest('[data-phclr]')) return island.phone.clear();
+    if (t.closest('[data-phring]')) { const n = await island.phone.ring(); say(n ? '📳 Telefonen ringer… (svara i appen eller tryck Stoppa i notisen)' : '📱 Ingen telefon kopplad', { id: 'phring', force: true, ms: 6000, buttons: n ? [['Sluta ringa', () => island.phone.ring(true)]] : undefined }); return; }
     if (t.closest('[data-phfile]')) { pinned = 'phone'; const x = await island.phone.file(); if (pinned === 'phone') pinned = ''; if (x?.ok) say(`📱 Skickar ${x.name} till telefonen…`, { id: 'phfs', force: true, ms: 4000 }); else if (x?.error) say('📱 ' + x.error, { id: 'phfs', force: true, ms: 5000 }); return; }
     if (t.closest('[data-phtx]')) { const i = document.getElementById('phtx'), v3 = i.value.trim(); if (!v3) return; await island.phone.text(v3); i.value = ''; i.blur(); say('📱 Texten skickas till telefonen…', { id: 'phts', force: true, ms: 3000 }); drawPhone(); }
   });
@@ -114,6 +115,7 @@
     if (e.type === 'text') say(`📱 Text från telefonen, kopierad: ${e.text.length > 120 ? e.text.slice(0, 119) + '…' : e.text}`, { id: 'phtxt-' + Date.now(), force: true, ms: 8000, mood: 'happy' });
     if (e.type === 'file') say(`📱 Fil från telefonen: ${e.name}`, { id: 'phfile-' + Date.now(), force: true, ms: 12000, mood: 'happy', buttons: [['Öppna', () => island.phone.open(e.file)], ['Visa i mappen', () => island.phone.open(e.file, true)]] });
     if (e.type === 'ack') {
+      if (e.what === 'ring') { if (!e.ok) say('📳 Telefonen kunde inte ringa: ' + (e.error || 'okänt fel'), { id: 'phring', force: true, ms: 6000 }); return; }
       const what = { reply: 'Svaret', text: 'Texten', file: 'Filen' }[e.what] || 'Det';
       say(e.ok ? `📱 ${what} kom fram ✓` : `📱 ${what} gick inte fram: ${e.error || 'okänt fel'}`, { id: 'phack-' + Date.now(), force: true, ms: 5000, mood: e.ok ? 'happy' : 'wait' });
     }

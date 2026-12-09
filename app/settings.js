@@ -370,6 +370,10 @@ function draw0() {
       row('Födelsedag', 'Husdjuret firar varje år (och varje månad), med konfetti, partyhatt och tårta.', `<input type="date" id="bday" value="${esc(P.petBirthday || (() => { try { return JSON.parse(localStorage.getItem('pet-born') || '""'); } catch { return ''; } })())}" style="color-scheme:dark">`),
       row('Fira saker', 'Konfetti vid 10, 100, 1000 jobb med Claude, fokus-timmar, ny nivå, fredagsmys och nyår.', sw(P.celebrate, 'data-tg="celebrate"')),
     ]));
+    $('p-glimt').insertAdjacentHTML('beforeend', grp('GLIMT-VÄNNER', [
+      row('Glimt-vänner', 'Se polarnas Glimt i Glimt-fliken (👥 Vänner), tävla om XP, vinka och skicka godis. Bara husdjurets namn, färg, kläder, nivå och XP plus ditt smeknamn skickas, krypterat via ntfy.sh.', sw(P.friendsOn, 'data-tg="friendsOn"')),
+      row('Ditt smeknamn', 'Det dina vänner ser bredvid din Glimt.', `<div class="sws"><input type="text" id="nick" value="${esc(P.nick || '')}" maxlength="24" placeholder="${esc(P.name || 'Ditt namn')}" style="width:180px"><button class="btn" data-act="nick">Spara</button></div>`),
+    ]));
   }
   if (page === 'phone') {
     const S = PHS || {}, ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'nyss' : m < 60 ? m + ' min sedan' : m < 1440 ? Math.round(m / 60) + ' h sedan' : Math.round(m / 1440) + ' d sedan'; };
@@ -552,6 +556,7 @@ document.addEventListener('click', async e => {
     if (a === 'phpair') { PHQ = await island.phone.pair(); clearTimeout(PHT); PHT = setTimeout(() => { PHQ = null; if (page === 'phone') draw(); }, PHQ.until - Date.now()); return draw(); }
     if (a === 'phcancel') { PHQ = null; await island.phone.cancel(); return draw(); }
     if (a === 'phclear') { await island.phone.clear(); return; }
+    if (a === 'nick') return save({ nick: $('nick').value.trim() });
     if (a === 'phtext') { const v = $('phtxt').value.trim(); if (!v) return; await island.phone.text(v); $('phtxt').value = ''; act.textContent = 'Skickad ✓'; setTimeout(() => { act.textContent = 'Skicka'; }, 2000); return; }
     if (a === 'phfile') { const r = await island.phone.file(); if (r?.ok) { act.textContent = 'Skickar ' + r.name + '…'; setTimeout(() => { act.textContent = 'Välj fil…'; }, 3000); } else if (r?.error) { act.textContent = r.error; } return; }
     if (a === 'ics') return save({ ics: $('ics').value.trim() });

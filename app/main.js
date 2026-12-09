@@ -24,7 +24,7 @@ const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'syste
 const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
 const WIDGET_TYPES = ['pet', 'fivem', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
-  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
+  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
   petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, lite: 'auto', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
@@ -106,7 +106,7 @@ function setPrefs(part) {
   prefs.customX = Math.round(+prefs.customX || 0); prefs.customY = Math.max(0, Math.round(+prefs.customY || 0));
   prefs.delay = Math.min(5000, Math.max(200, Number(prefs.delay) || 700));
   if (!/^#[0-9a-f]{6}$/i.test(prefs.accent)) prefs.accent = DEFAULTS.accent;
-  prefs.name = String(prefs.name || '').slice(0, 40);
+  prefs.name = String(prefs.name || '').slice(0, 40); prefs.nick = String(prefs.nick || '').slice(0, 24);
   fs.writeFileSync(prefsFile(), JSON.stringify(prefs, null, 2));
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('prefs', prefs);
   place(lastKind);
@@ -117,6 +117,7 @@ function setPrefs(part) {
   if ('city' in part || 'weatherOn' in part) pollWeather();
   if ('ics' in part || 'icsG' in part) pollIcs();
   if ('phone' in part) phoneMod?.setEnabled(prefs.phone);
+  if ('friendsOn' in part) friendsMod?.setOn(prefs.friendsOn);
   if ('phone' in part || 'phoneBt' in part) { btTries = 0; setTimeout(btBridge, 500); }
   if ('phone' in part || 'phoneRelay' in part) phoneMod?.setRelay(prefs.phone && prefs.phoneRelay);
   return prefs;
@@ -836,12 +837,26 @@ function btBridge() {
 }
 app.whenReady().then(() => setTimeout(btBridge, 3000));
 app.on('before-quit', () => { try { btp?.kill(); } catch {} });
+// ---- Glimt-vänner (friends.cjs) ----
+let friendsMod = null;
+app.whenReady().then(() => {
+  friendsMod = require('./friends.cjs').create({ dir: app.getPath('userData'), log: logw, onEvent: e => send('friends:ev', e), onChange: () => send('friends', friendsMod.state()) });
+  if (getPrefs().friendsOn) friendsMod.setOn(true);
+});
+ipcMain.handle('friends:state', () => friendsMod?.state() || null);
+ipcMain.handle('friends:add', (_e, code, nick) => { try { return { ok: friendsMod.add(String(code || ''), String(nick || '')) }; } catch (e) { return { ok: false, error: e.message }; } });
+ipcMain.handle('friends:remove', (_e, id) => friendsMod.remove(String(id)));
+ipcMain.handle('friends:rename', (_e, id, nick) => friendsMod.rename(String(id), String(nick || '')));
+ipcMain.handle('friends:send', (_e, id, kind) => friendsMod.send(String(id), String(kind)));
+ipcMain.handle('friends:refresh', () => friendsMod.refresh());
+ipcMain.on('friends:mine', (_e, pet) => friendsMod?.setMine(pet));
 ipcMain.handle('phone:state', () => phoneMod?.state() || null);
 ipcMain.handle('phone:pair', () => phoneMod.pair(require('./vendor/qrcode.js')));
 ipcMain.handle('phone:cancel', () => phoneMod.cancelPair());
 ipcMain.handle('phone:remove', (_e, id) => phoneMod.remove(String(id)));
 ipcMain.handle('phone:mute', (_e, pkg, on) => phoneMod.mute(String(pkg), Boolean(on)));
 ipcMain.handle('phone:clear', () => phoneMod.clear());
+ipcMain.handle('phone:ring', (_e, stop) => phoneMod.ring(Boolean(stop)));
 ipcMain.handle('phone:rename', (_e, id, name) => phoneMod.rename(String(id), String(name || '')));
 ipcMain.handle('phone:read', (_e, key) => phoneMod.readThread(String(key)));
 ipcMain.handle('phone:drop', (_e, key) => phoneMod.dropThread(String(key)));
