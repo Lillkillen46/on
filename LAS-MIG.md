@@ -203,3 +203,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v67 – Telefon-flik
 - Ny flik **Telefon** i ön (läggs till efter FiveM): telefonens namn och om den är ansluten, batteri med laddning, skicka text och filer, och de senaste notiserna med Svara-knapp.
 - Går att ta bort/flytta under Flikar och ordning.
+
+## v68 – Från telefonen till datorn
+- Text och filer från telefonen: i appen (Skicka till datorn) eller Dela → Datorn (Claude Island) i vilken app som helst.
+- Text hamnar i datorns urklipp. Filer (max 100 MB) sparas i Hämtade filer\\Claude Island, med knappar Öppna / Visa i mappen.
+- Krypterat på samma sätt som allt annat. Kräver den nya telefonappen (installeras ovanpå).

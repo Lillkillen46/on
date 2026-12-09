@@ -814,7 +814,7 @@ setInterval(pollIcs, 15 * 60000); app.whenReady().then(() => setTimeout(pollIcs,
 let phoneMod = null;
 app.whenReady().then(() => {
   phoneMod = require('./phone.cjs').create({ dir: app.getPath('userData'), safeStorage, log: logw,
-    onNotify: n => send('phone:n', n), onEvent: e => send('phone:ev', e), onChange: () => send('phone', phoneMod.state()) });
+    onNotify: n => send('phone:n', n), onEvent: e => { if (e.type === 'text') { try { clipboard.writeText(e.text); } catch {} } send('phone:ev', e); }, saveDir: () => path.join(app.getPath('downloads'), 'Claude Island'), onChange: () => send('phone', phoneMod.state()) });
   if (getPrefs().phone) phoneMod.setEnabled(true);
 });
 ipcMain.handle('phone:state', () => phoneMod?.state() || null);
@@ -824,6 +824,11 @@ ipcMain.handle('phone:remove', (_e, id) => phoneMod.remove(String(id)));
 ipcMain.handle('phone:mute', (_e, pkg, on) => phoneMod.mute(String(pkg), Boolean(on)));
 ipcMain.handle('phone:clear', () => phoneMod.clear());
 ipcMain.handle('phone:reply', (_e, pid, rk, text) => phoneMod.reply(String(pid), String(rk), String(text || '')));
+ipcMain.handle('phone:open', (_e, file, reveal) => { // bara filer som kommit från telefonen
+  const dirP = path.join(app.getPath('downloads'), 'Claude Island'), f = path.resolve(String(file || ''));
+  if (path.dirname(f) !== dirP || !fs.existsSync(f)) return false;
+  if (reveal) shell.showItemInFolder(f); else shell.openPath(f); return true;
+});
 ipcMain.handle('phone:text', (_e, text) => phoneMod.sendText(String(text || '')));
 ipcMain.handle('phone:file', async (_e, file) => {
   let f = typeof file === 'string' && file ? file : null;

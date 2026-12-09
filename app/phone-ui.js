@@ -78,6 +78,8 @@
       if (!e.bat.plugged && e.bat.level <= 15 && !low) { low = true; say(`📱 Telefonen har bara ${e.bat.level}% kvar`, { id: 'phlow', force: true, ms: 9000, mood: 'wait' }); }
       if (e.bat.plugged || e.bat.level > 20) low = false;
     }
+    if (e.type === 'text') say(`📱 Text från telefonen, kopierad: ${e.text.length > 120 ? e.text.slice(0, 119) + '…' : e.text}`, { id: 'phtxt-' + Date.now(), force: true, ms: 8000, mood: 'happy' });
+    if (e.type === 'file') say(`📱 Fil från telefonen: ${e.name}`, { id: 'phfile-' + Date.now(), force: true, ms: 12000, mood: 'happy', buttons: [['Öppna', () => island.phone.open(e.file)], ['Visa i mappen', () => island.phone.open(e.file, true)]] });
     if (e.type === 'ack') {
       const what = { reply: 'Svaret', text: 'Texten', file: 'Filen' }[e.what] || 'Det';
       say(e.ok ? `📱 ${what} kom fram ✓` : `📱 ${what} gick inte fram: ${e.error || 'okänt fel'}`, { id: 'phack-' + Date.now(), force: true, ms: 5000, mood: e.ok ? 'happy' : 'wait' });

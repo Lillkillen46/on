@@ -9,10 +9,10 @@
 'use strict';
 const crypto = require('node:crypto'), http = require('node:http'), dgram = require('node:dgram'), os = require('node:os'), fs = require('node:fs'), path = require('node:path');
 
-const PORT = 47830, DISC_PORT = 47831, SALT = Buffer.from('claude-island-phone-v1'), MAX_BODY = 64 * 1024;
+const PORT = 47830, DISC_PORT = 47831, SALT = Buffer.from('claude-island-phone-v1'), MAX_BODY = 64 * 1024, MAX_UP = 100 * 1024 * 1024;
 const SPKI_X25519 = Buffer.from('302a300506032b656e032100', 'hex');
 
-function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {} }) {
+function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {}, saveDir = () => dir }) {
   const file = path.join(dir, 'phone.json');
   let st = { phones: [], muted: [], history: [] }, me = null, server = null, udp = null, pairing = null, enabled = false;
   const fails = new Map(); // ip -> [antal, tid] för att stoppa gissningar
@@ -86,9 +86,36 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {} 
     if (seq > p.seq) p.seq = seq; return true;
   }
 
+  // ---- filer från telefonen: först "upstart" (krypterat namn och storlek), sedan själva filen krypterad i en egen förfrågan ----
+  const ups = new Map();
+  const safeName = n => String(n).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/^\.+/, '').slice(0, 120) || 'fil';
+  function upload(req, res, ip, done) {
+    const m = /^\/up\/([a-f0-9]{16})\/([a-f0-9]{8,32})$/.exec(req.url);
+    const p = m && st.phones.find(x => x.id === m[1]), u = m && ups.get(m[1] + '|' + m[2]);
+    if (!p || !u || Date.now() > u.until) { fail(ip); req.resume(); return done(403); }
+    ups.delete(m[1] + '|' + m[2]);
+    const parts = []; let size = 0;
+    req.on('data', c => { size += c.length; if (size > u.size + 64) { req.destroy(); return; } parts.push(c); });
+    req.on('end', () => {
+      try {
+        const raw = Buffer.concat(parts); if (raw.length < 29) throw new Error('för kort');
+        const d = crypto.createDecipheriv('aes-256-gcm', keyFor(p.pub), raw.subarray(0, 12)); d.setAAD(Buffer.from(p.id + '|up|' + m[2])); d.setAuthTag(raw.subarray(-16));
+        const data = Buffer.concat([d.update(raw.subarray(12, -16)), d.final()]);
+        const folder = saveDir(); fs.mkdirSync(folder, { recursive: true });
+        let name = safeName(u.name), file = path.join(folder, name), i = 1;
+        while (fs.existsSync(file)) { const ext = path.extname(name); file = path.join(folder, `${path.basename(name, ext)} (${i++})${ext}`); }
+        fs.writeFileSync(file, data);
+        st.history.unshift({ app: 'Från telefonen', pkg: '', title: 'Fil', text: path.basename(file), at: Date.now(), phone: p.name }); st.history = st.history.slice(0, 40); save();
+        onEvent({ type: 'file', phone: p.name, file, name: path.basename(file), size: data.length }); onChange();
+        done(200);
+      } catch (e) { fail(ip); log('telefon', 'uppladdning nekad: ' + e.message); done(403); }
+    });
+  }
+
   function handle(req, res) {
     const ip = req.socket.remoteAddress || '';
     const done = (code, obj) => { if (res.headersSent || res.destroyed) return; res.writeHead(code, { 'content-type': 'application/json' }); res.end(obj ? JSON.stringify(obj) : ''); };
+    if (req.method === 'POST' && req.url.startsWith('/up/')) return upload(req, res, ip, done);
     if (req.method !== 'POST' || !['/pair', '/n', '/poll', '/fetch'].includes(req.url)) return done(404);
     if (blocked(ip)) return done(429);
     const parts = []; let size = 0;
@@ -139,6 +166,13 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {} 
         } else if (msg.t === 'bat') {
           const prev = p.bat; p.bat = { level: Math.max(0, Math.min(100, Number(msg.level) || 0)), plugged: Boolean(msg.plugged), at: Date.now() };
           onEvent({ type: 'bat', phone: p.name, bat: p.bat, prev }); saveSoon();
+        } else if (msg.t === 'text') {
+          const text = String(msg.text || '').slice(0, 20000);
+          if (text) { st.history.unshift({ app: 'Från telefonen', pkg: '', title: 'Text', text: text.slice(0, 400), at: Date.now(), phone: p.name }); st.history = st.history.slice(0, 40); save(); onEvent({ type: 'text', phone: p.name, text }); }
+        } else if (msg.t === 'upstart') {
+          const size = Number(msg.size) || 0, uid = String(msg.uid || '');
+          if (!/^[a-f0-9]{8,32}$/.test(uid) || size <= 0 || size > MAX_UP) return done(413, { error: 'filen är för stor (max 100 MB)' });
+          ups.set(p.id + '|' + uid, { name: String(msg.name || 'fil'), size, until: Date.now() + 10 * 60000 });
         } else if (msg.t === 'ack') {
           onEvent({ type: 'ack', phone: p.name, what: String(msg.what || ''), ok: Boolean(msg.ok), error: String(msg.error || '').slice(0, 200) });
         }
@@ -150,7 +184,7 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {} 
   function start() {
     if (server) return;
     load();
-    server = http.createServer(handle); server.headersTimeout = 5000; server.requestTimeout = 8000;
+    server = http.createServer(handle); server.headersTimeout = 5000; server.requestTimeout = 10 * 60000; // stora filer från telefonen får ta tid
     server.on('error', e => { log('telefon', 'server: ' + e.message); server = null; onChange(); });
     server.listen(PORT, '0.0.0.0');
     // telefonen ropar "var är du?" på nätverket om datorns adress har ändrats; vi svarar med vårt fingeravtryck
