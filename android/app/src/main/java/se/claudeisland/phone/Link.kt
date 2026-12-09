@@ -157,6 +157,33 @@ object Link {
     fun battery(c: Context, level: Int, plugged: Boolean) = request(c, "/n", JSONObject().put("t", "bat").put("level", level).put("plugged", plugged))?.first == 200
     fun ack(c: Context, what: String, ok: Boolean, error: String = "") = request(c, "/n", JSONObject().put("t", "ack").put("what", what).put("ok", ok).put("error", error))
 
+    /** Text till datorn (hamnar i datorns urklipp). */
+    fun sendTextToPc(c: Context, text: String) = request(c, "/n", JSONObject().put("t", "text").put("text", text.take(20000)))?.first == 200
+
+    /** Fil till datorn (sparas i Hämtade filer\Claude Island). Max 100 MB. Returnerar null om det gick bra, annars ett fel. */
+    fun sendFileToPc(c: Context, name: String, data: ByteArray): String? {
+        if (data.size > 100 * 1024 * 1024) return "Filen är större än 100 MB"
+        val uid = ByteArray(8).also { rnd.nextBytes(it) }.joinToString("") { "%02x".format(it) }
+        val r = request(c, "/n", JSONObject().put("t", "upstart").put("uid", uid).put("name", name).put("size", data.size)) ?: return lastError(c).ifEmpty { "Nådde inte datorn" }
+        if (r.first != 200) return "Datorn sa nej (kod ${r.first})"
+        val p = prefs(c)
+        val key = unb64(p.getString("key", null) ?: return "Inte kopplad")
+        val id = p.getString("id", "")!!
+        val nonce = ByteArray(12).also { rnd.nextBytes(it) }
+        val ci = Cipher.getInstance("AES/GCM/NoPadding")
+        ci.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
+        ci.updateAAD("$id|up|$uid".toByteArray())
+        val body = nonce + ci.doFinal(data)
+        val host = (p.getString("hosts", "") ?: "").split(",").firstOrNull { it.isNotBlank() } ?: return "Ingen adress"
+        val con = URL("http://$host:${p.getInt("port", 47830)}/up/$id/$uid").openConnection() as HttpURLConnection
+        return try {
+            con.connectTimeout = 3000; con.readTimeout = 120000; con.requestMethod = "POST"; con.doOutput = true
+            con.setFixedLengthStreamingMode(body.size); con.setRequestProperty("content-type", "application/octet-stream")
+            con.outputStream.use { it.write(body) }
+            if (con.responseCode == 200) null else "Datorn sa nej (kod ${con.responseCode})"
+        } catch (e: Exception) { "Nådde inte datorn: ${e.message}" } finally { con.disconnect() }
+    }
+
     /** Väntar (upp till ~25 s) på saker från datorn: svar, text, filer. null = kunde inte nå datorn. */
     fun poll(c: Context): List<JSONObject>? {
         val r = request(c, "/poll", JSONObject().put("t", "poll"), 35000) ?: return null

@@ -9,6 +9,8 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
+import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -28,6 +30,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var test: Button
     private lateinit var unpair: Button
     private lateinit var textSw: SwitchCompat
+    private lateinit var toPc: LinearLayout
+    private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) { Toast.makeText(this, "Skickar till datorn…", Toast.LENGTH_SHORT).show(); Sender.send(applicationContext, null, uris) }
+    }
 
     private val scanner = registerForActivityResult(ScanContract()) { r ->
         val qr = r.contents ?: return@registerForActivityResult
@@ -73,8 +79,23 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) }
             setOnCheckedChangeListener { _, on -> Link.setSendText(this@MainActivity, on) }
         }
+        // skicka till datorn
+        toPc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) } }
+        toPc.addView(label("Skicka till datorn", 16f, "#FFFFFF", true))
+        val input = EditText(this).apply {
+            hint = "Text eller länk…"; setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#6E6E7A")); textSize = 15f
+            background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(Color.parseColor("#15151D")) }
+            setPadding(dp(14), dp(12), dp(14), dp(12)); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+        }
+        toPc.addView(input)
+        toPc.addView(btn("Skicka texten (hamnar i datorns urklipp)", true) {
+            val t = input.text.toString(); if (t.isBlank()) return@btn
+            input.setText(""); Sender.send(applicationContext, t, emptyList())
+        })
+        toPc.addView(btn("Välj filer att skicka…", false) { pickFiles.launch(arrayOf("*/*")) })
+        toPc.addView(label("Tips: i andra appar kan du trycka Dela → Datorn (Claude Island). Filer hamnar i Hämtade filer\\Claude Island på datorn.", 12f, "#6E6E7A"))
         unpair = btn("Koppla bort från datorn", false) { Link.forget(this); refresh() }
-        listOf(access, scan, test, textSw, unpair).forEach { col.addView(it) }
+        listOf(access, scan, toPc, test, textSw, unpair).forEach { col.addView(it) }
         col.addView(label("Bara notiser skickas, till den dator du har kopplat. Pågående notiser (musik, nedladdningar) hoppas över.", 12f, "#6E6E7A"))
         setContentView(ScrollView(this).apply { addView(col) })
     }
@@ -102,6 +123,7 @@ class MainActivity : AppCompatActivity() {
         scan.text = if (paired) "Koppla till en annan dator" else "2. Skanna QR-kod från datorn"
         test.visibility = if (paired) View.VISIBLE else View.GONE
         unpair.visibility = if (paired) View.VISIBLE else View.GONE
+        toPc.visibility = if (paired) View.VISIBLE else View.GONE
         textSw.visibility = if (paired) View.VISIBLE else View.GONE
         textSw.isChecked = Link.sendText(this)
         status.gravity = Gravity.START
