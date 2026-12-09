@@ -208,3 +208,9 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Text och filer från telefonen: i appen (Skicka till datorn) eller Dela → Datorn (Claude Island) i vilken app som helst.
 - Text hamnar i datorns urklipp. Filer (max 100 MB) sparas i Hämtade filer\\Claude Island, med knappar Öppna / Visa i mappen.
 - Krypterat på samma sätt som allt annat. Kräver den nya telefonappen (installeras ovanpå).
+
+## v69 – Telefon via Bluetooth och internet
+- Telefonen provar nu: wifi → Bluetooth → internet.
+- **Bluetooth** (Inställningar → Telefon): para ihop telefonen med datorn i Windows Bluetooth-inställningar en gång. Fungerar inom ca 10 m utan wifi.
+- **Via internet** (av som standard): går krypterat via ntfy.sh när du är borta. Notiser, batteri, svar och kort text. Inga filer. Slå på hemma så att telefonen får veta det.
+- Spelet: de riktiga lärarbilderna finns nu med i den publika versionen (game jam, lärarna har sagt ja).

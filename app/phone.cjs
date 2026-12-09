@@ -7,14 +7,14 @@
 //  * Varje meddelande har ett löpnummer, så gamla meddelanden kan inte spelas upp igen.
 //  * Ingen server: telefonen pratar direkt med datorn på ditt eget nätverk.
 'use strict';
-const crypto = require('node:crypto'), http = require('node:http'), dgram = require('node:dgram'), os = require('node:os'), fs = require('node:fs'), path = require('node:path');
+const crypto = require('node:crypto'), http = require('node:http'), https = require('node:https'), dgram = require('node:dgram'), os = require('node:os'), fs = require('node:fs'), path = require('node:path');
 
 const PORT = 47830, DISC_PORT = 47831, SALT = Buffer.from('claude-island-phone-v1'), MAX_BODY = 64 * 1024, MAX_UP = 100 * 1024 * 1024;
 const SPKI_X25519 = Buffer.from('302a300506032b656e032100', 'hex');
 
-function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {}, saveDir = () => dir }) {
+function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {}, saveDir = () => dir, ntfy = null }) {
   const file = path.join(dir, 'phone.json');
-  let st = { phones: [], muted: [], history: [] }, me = null, server = null, udp = null, pairing = null, enabled = false;
+  let st = { phones: [], muted: [], history: [] }, me = null, server = null, udp = null, pairing = null, enabled = false, bt = { on: false, ok: false, error: '' };
   const fails = new Map(); // ip -> [antal, tid] för att stoppa gissningar
 
   // ---- lagring (privata nyckeln skyddas med Windows egen kryptering när den finns) ----
@@ -73,8 +73,57 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
   const L = id => { if (!live.has(id)) live.set(id, { q: [], wait: null, pseq: Date.now(), files: new Map() }); return live.get(id); };
   const online = p => Date.now() - (p.lastPoll || 0) < 45000;
   function push(p, item) {
-    const l = L(p.id); l.q.push(item); if (l.q.length > 50) l.q.shift();
+    const l = L(p.id); item = { ...item, pseq: ++l.pseq }; l.q.push(item); if (l.q.length > 50) l.q.shift();
     if (l.wait) { const w = l.wait; l.wait = null; w(); }
+    // via internet också när det är påslaget (telefonen kan ha lämnat hemmet utan att ön märkt det). Telefonen hoppar över dubletter.
+    if (relay.on) relayPush(p, item);
+  }
+
+  // ---- internet: krypterade meddelanden via ntfy.sh. ntfy ser bara obegripliga data och ett hemligt ämnesnamn som bara ön och telefonen kan räkna fram ----
+  const NTFY = ntfy?.host || 'ntfy.sh', NET = ntfy?.http ? http : https, NPORT = ntfy?.port; // ntfy-värden går att byta i tester
+  let relay = { on: false, ok: false, error: '' }; const subs = new Map();
+  const relayState = () => relay;
+  const topics = p => { const h = crypto.createHash('sha256').update(keyFor(p.pub)).update('ntfy-topic').digest('hex').slice(0, 28); return { up: 'ciu' + h, down: 'cid' + h }; };
+  function relayPush(p, item) {
+    const body = JSON.stringify(seal(keyFor(p.pub), p.id + '|pc', item));
+    if (body.length > 3800) return; // för stort för ntfy (t.ex. lång text): bara via wifi/Bluetooth
+    const r = NET.request({ host: NTFY, port: NPORT, path: '/' + topics(p).down, method: 'POST', timeout: 15000, headers: { 'content-type': 'text/plain', 'X-Cache': 'yes' } }, res => { res.resume(); });
+    r.on('error', e => log('telefon', 'ntfy skicka: ' + e.message)); r.on('timeout', () => r.destroy()); r.end(body);
+  }
+  function relaySub(p) {
+    if (subs.has(p.id)) return;
+    const st0 = { req: null, wait: 2000, alive: true }; subs.set(p.id, st0);
+    const go = () => {
+      if (!st0.alive || !relay.on) return;
+      const since = p.ntfyLast || '10m';
+      const req = NET.get({ host: NTFY, port: NPORT, path: `/${topics(p).up}/json?since=${encodeURIComponent(since)}`, headers: { 'user-agent': 'ClaudeIsland' } }, res => {
+        if (res.statusCode !== 200) { relay = { ...relay, ok: false, error: 'ntfy svarade ' + res.statusCode }; onChange(); res.resume(); return; }
+        relay = { ...relay, ok: true, error: '' }; onChange(); st0.wait = 2000;
+        let buf = '';
+        res.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); try { onRelay(p, JSON.parse(line)); } catch {} } });
+      });
+      req.on('error', e => { relay = { ...relay, ok: false, error: e.message }; onChange(); });
+      req.on('close', () => { if (st0.alive && relay.on) { setTimeout(go, st0.wait); st0.wait = Math.min(st0.wait * 2, 60000); } });
+      st0.req = req;
+    };
+    go();
+  }
+  function onRelay(p, ev) {
+    if (ev.event !== 'message' || !ev.message) return;
+    if (ev.id) { p.ntfyLast = ev.id; saveSoon(); }
+    try {
+      const j = JSON.parse(ev.message); if (j.id !== p.id) return;
+      const msg = open(keyFor(p.pub), p.id, j.n, j.c);
+      if (!seqOk(p, msg.seq) || msg.t === 'upstart') return; // filer går bara via wifi/Bluetooth
+      p.last = Date.now(); onMsg(p, msg); onChange();
+    } catch (e) { log('telefon', 'ntfy: nekat meddelande (' + e.message + ')'); }
+  }
+  function setRelay(on) {
+    relay = { on: Boolean(on), ok: false, error: '' };
+    for (const [, x] of subs) { x.alive = false; try { x.req?.destroy(); } catch {} } subs.clear();
+    if (relay.on && enabled) for (const p of st.phones) relaySub(p);
+    for (const p of st.phones) { const l = L(p.id); l.q.push({ t: 'cfg', relay: relay.on, pseq: ++l.pseq }); if (l.wait) { const w = l.wait; l.wait = null; w(); } }
+    onChange();
   }
   let saveT = 0; const saveSoon = () => { if (Date.now() - saveT > 60000) { saveT = Date.now(); save(); } };
   // löpnummer: tiden i ms från telefonen. Tillåt att två trådar på telefonen kommer i fel ordning, men aldrig samma nummer två gånger
@@ -112,6 +161,29 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
     });
   }
 
+  // ett meddelande från telefonen (samma oavsett om det kom via wifi, Bluetooth eller internet). Returnerar [kod, svar] vid fel.
+  function onMsg(p, msg) {
+    if (msg.t === 'n') {
+      const n = { app: String(msg.app || '').slice(0, 40), pkg: String(msg.pkg || '').slice(0, 120), title: String(msg.title || '').slice(0, 120), text: String(msg.text || '').slice(0, 400), at: Date.now(), phone: p.name, pid: p.id, rk: msg.rk ? String(msg.rk).slice(0, 64) : '' };
+      if (n.pkg && !st.muted.includes(n.pkg)) { st.history.unshift(n); st.history = st.history.slice(0, 40); onNotify(n); }
+      (st.apps = st.apps || {})[n.pkg] = n.app; // kom ihåg appnamn för att kunna tysta dem
+      save();
+    } else if (msg.t === 'bat') {
+      const prev = p.bat; p.bat = { level: Math.max(0, Math.min(100, Number(msg.level) || 0)), plugged: Boolean(msg.plugged), at: Date.now() };
+      onEvent({ type: 'bat', phone: p.name, bat: p.bat, prev }); saveSoon();
+    } else if (msg.t === 'text') {
+      const text = String(msg.text || '').slice(0, 20000);
+      if (text) { st.history.unshift({ app: 'Från telefonen', pkg: '', title: 'Text', text: text.slice(0, 400), at: Date.now(), phone: p.name }); st.history = st.history.slice(0, 40); save(); onEvent({ type: 'text', phone: p.name, text }); }
+    } else if (msg.t === 'upstart') {
+      const size = Number(msg.size) || 0, uid = String(msg.uid || '');
+      if (!/^[a-f0-9]{8,32}$/.test(uid) || size <= 0 || size > MAX_UP) return [413, { error: 'filen är för stor (max 100 MB)' }];
+      ups.set(p.id + '|' + uid, { name: String(msg.name || 'fil'), size, until: Date.now() + 10 * 60000 });
+    } else if (msg.t === 'ack') {
+      onEvent({ type: 'ack', phone: p.name, what: String(msg.what || ''), ok: Boolean(msg.ok), error: String(msg.error || '').slice(0, 200) });
+    }
+    return null;
+  }
+
   function handle(req, res) {
     const ip = req.socket.remoteAddress || '';
     const done = (code, obj) => { if (res.headersSent || res.destroyed) return; res.writeHead(code, { 'content-type': 'application/json' }); res.end(obj ? JSON.stringify(obj) : ''); };
@@ -132,6 +204,7 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
           st.phones.push({ id, pub: j.pub, name: String(msg.name || 'Telefon').slice(0, 40), seq: Number(msg.seq) || 0, added: Date.now(), last: Date.now() });
           pairing = null; save(); onChange();
           log('telefon', 'kopplad: ' + id);
+          if (relay.on) { const np = st.phones.find(x => x.id === id); relaySub(np); setTimeout(() => push(np, { t: 'cfg', relay: true }), 1000); }
           return done(200, { id, ...seal(key, id, { t: 'ok', name: os.hostname().slice(0, 40) }) });
         }
         const p = st.phones.find(x => x.id === j.id); if (!p) return done(401, { error: 'okänd telefon, koppla igen' });
@@ -141,7 +214,7 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
         if (req.url === '/poll') {
           p.lastPoll = Date.now(); saveSoon();
           const l = L(p.id), wasOff = !p.wasOnline; p.wasOnline = true; if (wasOff) onChange();
-          const flush = () => { const items = l.q.splice(0, 10).map(it => seal(key, p.id + '|pc', { ...it, pseq: ++l.pseq })); done(200, { items }); };
+          const flush = () => { const items = l.q.splice(0, 10).map(it => seal(key, p.id + '|pc', it)); done(200, { items }); };
           if (l.q.length) return flush();
           const t = setTimeout(() => { if (l.wait === w) l.wait = null; flush(); }, 25000);
           const w = () => { clearTimeout(t); flush(); };
@@ -158,24 +231,7 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
           res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': body.length }); res.end(body);
           L(p.id).files.delete(String(msg.fid)); return;
         }
-        if (msg.t === 'n') {
-          const n = { app: String(msg.app || '').slice(0, 40), pkg: String(msg.pkg || '').slice(0, 120), title: String(msg.title || '').slice(0, 120), text: String(msg.text || '').slice(0, 400), at: Date.now(), phone: p.name, pid: p.id, rk: msg.rk ? String(msg.rk).slice(0, 64) : '' };
-          if (n.pkg && !st.muted.includes(n.pkg)) { st.history.unshift(n); st.history = st.history.slice(0, 40); onNotify(n); }
-          (st.apps = st.apps || {})[n.pkg] = n.app; // kom ihåg appnamn för att kunna tysta dem
-          save();
-        } else if (msg.t === 'bat') {
-          const prev = p.bat; p.bat = { level: Math.max(0, Math.min(100, Number(msg.level) || 0)), plugged: Boolean(msg.plugged), at: Date.now() };
-          onEvent({ type: 'bat', phone: p.name, bat: p.bat, prev }); saveSoon();
-        } else if (msg.t === 'text') {
-          const text = String(msg.text || '').slice(0, 20000);
-          if (text) { st.history.unshift({ app: 'Från telefonen', pkg: '', title: 'Text', text: text.slice(0, 400), at: Date.now(), phone: p.name }); st.history = st.history.slice(0, 40); save(); onEvent({ type: 'text', phone: p.name, text }); }
-        } else if (msg.t === 'upstart') {
-          const size = Number(msg.size) || 0, uid = String(msg.uid || '');
-          if (!/^[a-f0-9]{8,32}$/.test(uid) || size <= 0 || size > MAX_UP) return done(413, { error: 'filen är för stor (max 100 MB)' });
-          ups.set(p.id + '|' + uid, { name: String(msg.name || 'fil'), size, until: Date.now() + 10 * 60000 });
-        } else if (msg.t === 'ack') {
-          onEvent({ type: 'ack', phone: p.name, what: String(msg.what || ''), ok: Boolean(msg.ok), error: String(msg.error || '').slice(0, 200) });
-        }
+        const r = onMsg(p, msg); if (r) return done(r[0], r[1]);
         onChange(); return done(200);
       } catch (e) { fail(ip); log('telefon', `nekad från ${ip}: ${e.message}`); return done(403); }
     });
@@ -199,7 +255,7 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
     setEnabled(on) { enabled = Boolean(on); if (enabled) start(); else stop(); onChange(); },
     state() {
       if (!me) load();
-      return { on: enabled, running: Boolean(server), ips: lanIps(), port: PORT, phones: st.phones.map(p => ({ id: p.id, name: p.name, last: p.last, added: p.added, bat: p.bat || null, online: online(p) })), muted: st.muted, apps: st.apps || {}, history: st.history.slice(0, 30), pairing: pairing ? { until: pairing.until } : null, fp: fp(myPub()) };
+      return { on: enabled, running: Boolean(server), bt, relay: relayState(), ips: lanIps(), port: PORT, phones: st.phones.map(p => ({ id: p.id, name: p.name, last: p.last, added: p.added, bat: p.bat || null, online: online(p) })), muted: st.muted, apps: st.apps || {}, history: st.history.slice(0, 30), pairing: pairing ? { until: pairing.until } : null, fp: fp(myPub()) };
     },
     // till telefonen. Returnerar antal telefoner det skickades till (de hämtar det själva inom några sekunder)
     reply(pid, rk, text) { const p = st.phones.find(x => x.id === pid); if (!p || !rk) return 0; push(p, { t: 'reply', rk: String(rk), text: String(text).slice(0, 2000) }); return 1; },
@@ -217,7 +273,9 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
       onChange(); return { svg: q.createSvgTag({ cellSize: 5, margin: 3, scalable: true }), payload, until: pairing.until, ips: lanIps() };
     },
     cancelPair() { pairing = null; onChange(); },
-    remove(id) { st.phones = st.phones.filter(p => p.id !== id); save(); onChange(); },
+    setBt(x) { bt = { ...bt, ...x }; onChange(); },
+    setRelay,
+    remove(id) { const x = subs.get(id); if (x) { x.alive = false; try { x.req?.destroy(); } catch {} subs.delete(id); } st.phones = st.phones.filter(p => p.id !== id); save(); onChange(); },
     mute(pkg, on) { st.muted = on ? [...new Set([...st.muted, pkg])] : st.muted.filter(x => x !== pkg); save(); onChange(); },
     clear() { st.history = []; save(); onChange(); },
     // bara för test

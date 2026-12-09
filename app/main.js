@@ -24,7 +24,7 @@ const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'syste
 const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
 const WIDGET_TYPES = ['pet', 'fivem', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
-  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phone: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
+  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
   petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, lite: 'auto', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
@@ -117,6 +117,8 @@ function setPrefs(part) {
   if ('city' in part || 'weatherOn' in part) pollWeather();
   if ('ics' in part || 'icsG' in part) pollIcs();
   if ('phone' in part) phoneMod?.setEnabled(prefs.phone);
+  if ('phone' in part || 'phoneBt' in part) { btTries = 0; setTimeout(btBridge, 500); }
+  if ('phone' in part || 'phoneRelay' in part) phoneMod?.setRelay(prefs.phone && prefs.phoneRelay);
   return prefs;
 }
 const smallWidth = () => { const p = getPrefs().pill; return 60 + (p.status ? 120 : 10) + ['clock', 'jobs', 'cpu', 'ram'].filter(k => p[k]).length * 74; };
@@ -815,8 +817,25 @@ let phoneMod = null;
 app.whenReady().then(() => {
   phoneMod = require('./phone.cjs').create({ dir: app.getPath('userData'), safeStorage, log: logw,
     onNotify: n => send('phone:n', n), onEvent: e => { if (e.type === 'text') { try { clipboard.writeText(e.text); } catch {} } send('phone:ev', e); }, saveDir: () => path.join(app.getPath('downloads'), 'Claude Island'), onChange: () => send('phone', phoneMod.state()) });
-  if (getPrefs().phone) phoneMod.setEnabled(true);
+  if (getPrefs().phone) { phoneMod.setEnabled(true); if (getPrefs().phoneRelay) phoneMod.setRelay(true); }
 });
+// Bluetooth: en liten brygga (bt.ps1.txt) tar emot telefonens krypterade meddelanden via Bluetooth och lämnar dem till samma lokala server
+let btp = null, btTries = 0;
+function btBridge() {
+  const P = getPrefs(), want = process.platform === 'win32' && P.phone && P.phoneBt !== false;
+  if (!want) { if (btp) { try { btp.kill(); } catch {} btp = null; } phoneMod?.setBt({ on: false, ok: false }); return; }
+  if (btp || btTries > 5) return;
+  btTries++; phoneMod?.setBt({ on: true, ok: false, error: '' });
+  const script = fs.readFileSync(path.join(__dirname, 'bt.ps1.txt'), 'utf8');
+  btp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  let err = '';
+  btp.stdout.on('data', d => { if (/READY/.test(String(d))) { btTries = 0; phoneMod?.setBt({ ok: true, error: '' }); logw('bluetooth', 'igång'); } });
+  btp.stderr.on('data', d => { if (err.length < 2000) err += d; });
+  btp.on('exit', code => { const e = (err.match(/FEL: (.*)/) || [])[1] || (code ? 'avslutades (' + code + ')' : ''); logw('bluetooth', 'stoppad: ' + e); btp = null; phoneMod?.setBt({ ok: false, error: e.trim().slice(0, 200) });
+    if (code !== 2 && getPrefs().phone && getPrefs().phoneBt !== false) setTimeout(btBridge, 15000); });
+}
+app.whenReady().then(() => setTimeout(btBridge, 3000));
+app.on('before-quit', () => { try { btp?.kill(); } catch {} });
 ipcMain.handle('phone:state', () => phoneMod?.state() || null);
 ipcMain.handle('phone:pair', () => phoneMod.pair(require('./vendor/qrcode.js')));
 ipcMain.handle('phone:cancel', () => phoneMod.cancelPair());

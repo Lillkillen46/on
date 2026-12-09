@@ -378,6 +378,8 @@ function draw0() {
       row('Ta emot notiser', 'Notiser från din Android-telefon visas som en pratbubbla i ön. Allt skickas krypterat direkt över ditt eget wifi, ingen server. Första gången frågar Windows brandvägg: välj <b>Privata nätverk</b>.', sw(P.phone, 'data-tg="phone"')),
       ...(P.phone ? [
         row('Status', S.running ? `Lyssnar på ${esc((S.ips || []).join(', ') || 'inget nätverk hittat')} · port ${S.port}` : '<span style="color:#ff8a8a">Startar inte (porten upptagen?)</span>', ''),
+        row('Bluetooth', 'När telefonen inte når datorn via wifi men är nära (ca 10 m). Para först ihop telefonen med datorn i Windows Bluetooth-inställningar. Kräver Bluetooth på datorn.' + (P.phoneBt !== false ? `<br>${S.bt?.ok ? '<span style="color:#5ee08a">● Bluetooth är redo</span>' : S.bt?.error ? `<span style="color:#ff8a8a">Fungerar inte: ${esc(S.bt.error)}</span>` : '<span class="d">Startar…</span>'}` : ''), sw(P.phoneBt !== false, 'data-tg2="phoneBt"')),
+        row('Via internet', 'När du är borta (mobildata, annat wifi). Går krypterat via den gratis tjänsten ntfy.sh, som bara ser obegripliga data. Text upp till ca 3 000 tecken, inga filer. Slå på hemma så att telefonen får veta det.' + (P.phoneRelay ? `<br>${S.relay?.ok ? '<span style="color:#5ee08a">● Ansluten till ntfy.sh</span>' : S.relay?.error ? `<span style="color:#ff8a8a">${esc(S.relay.error)}</span>` : '<span class="d">Ansluter…</span>'}` : ''), sw(Boolean(P.phoneRelay), 'data-tg="phoneRelay"')),
         row('Koppla en telefon', '1. Installera appen <b>Claude Island Telefon</b> på telefonen (länk i README på GitHub). 2. Ge den åtkomst till notiser. 3. Tryck <i>Skanna QR</i> i appen.', PHQ ? '<button class="btn g" data-act="phcancel">Avbryt</button>' : '<button class="btn" data-act="phpair">Visa QR-kod</button>'),
       ] : []),
     ]) + (P.phone && PHQ ? `<div class="box" style="margin-bottom:18px"><div class="phqr"><img alt="QR-kod" src="data:image/svg+xml;base64,${btoa(PHQ.svg)}"><div><b style="font-size:15px">Skanna med appen</b><div class="d" style="margin-top:4px">Koden gäller i 5 minuter och bara en gång. Telefonen måste vara på samma wifi som datorn.</div><div class="d mono" style="margin-top:6px">Datorns kod: ${esc(S.fp || '')}</div></div></div></div>` : '')
@@ -557,6 +559,7 @@ document.addEventListener('click', async e => {
     if (a === 'city') return save({ city: $('city').value.trim(), weatherOn: true }); }
   const prm = t.closest('[data-phrm]'); if (prm) { await island.phone.remove(prm.dataset.phrm); return; }
   const pmu = t.closest('[data-phmute]'); if (pmu) { await island.phone.mute(pmu.dataset.phmute, !(PHS?.muted || []).includes(pmu.dataset.phmute)); return; }
+  const tg2 = t.closest('[data-tg2]'); if (tg2) return save({ [tg2.dataset.tg2]: P[tg2.dataset.tg2] === false });
   const tg = t.closest('[data-tg]'); if (tg) return save({ [tg.dataset.tg]: !P[tg.dataset.tg] });
   if (t.closest('[data-hk]')) { hooks.installed ? await island.remove() : await island.install(); return refresh(); }
   const pp = t.closest('[data-pp]'); if (pp) { const k = pp.dataset.pp; prot[k]?.chosen ? await island.proton.clear(k) : await island.proton.pick(k); return refresh(); }
