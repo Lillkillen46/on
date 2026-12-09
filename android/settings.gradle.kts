@@ -1,4 +1,4 @@
-// Telefonappen till Claude Island (byggs av GitHub Actions)
+// Telefonappen till Claude Island (byggs av GitHub Actions, signeras med den fasta nyckeln)
 pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }
