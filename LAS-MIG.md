@@ -175,3 +175,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v62 – Claude kan ta bort filer (med ditt ja)
 - I läget Ändra filer kan Claude be om att ta bort filer/mappar. Ett kort visar vad (storlek / antal saker) och du trycker **Flytta till papperskorgen**.
 - Allt hamnar i papperskorgen, så det går att ångra. Hemmappen, Skrivbord, Dokument, Hämtade filer, .claude, systemmappar och öns egna filer tas aldrig bort.
+
+## v63 – Google Kalender
+- Inställningar → Kalender: klistra in Googles **Hemliga adress i iCal-format**. Händelserna visas i kalenderfliken med en blå GOOGLE-etikett (bara läsning).
+- Proton och Google kan vara kopplade samtidigt.
+- Återkommande händelser (varje vecka, födelsedagar m.m.) visas nu rätt, även för Proton. Inställda och flyttade tillfällen räknas med.

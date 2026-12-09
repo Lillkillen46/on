@@ -24,7 +24,7 @@ const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'syste
 const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
 const WIDGET_TYPES = ['pet', 'fivem', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
-  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
+  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
   petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, lite: 'auto', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
@@ -42,7 +42,7 @@ function setPrefs(part) {
   const pick = (k, list) => { if (!list.includes(prefs[k])) prefs[k] = DEFAULTS[k]; };
   pick('size', ['compact', 'normal', 'large', 'custom']); pick('style', ['attached', 'floating']); pick('open', ['hover', 'click']); pick('clock', ['auto', '12', '24']); pick('speed', ['fast', 'normal']); pick('pack', ['classic', '8bit', 'soft', 'bells']);
   prefs.glass = Math.min(80, Math.max(0, Math.round(+prefs.glass || 0))); prefs.volume = Math.min(100, Math.max(0, Math.round(+prefs.volume || 0)));
-  prefs.city = String(prefs.city || '').slice(0, 80); prefs.ics = /^https:\/\//.test(String(prefs.ics || '')) ? String(prefs.ics).slice(0, 1000) : '';
+  prefs.city = String(prefs.city || '').slice(0, 80); prefs.ics = /^https:\/\//.test(String(prefs.ics || '')) ? String(prefs.ics).slice(0, 1000) : ''; prefs.icsG = /^https:\/\//.test(String(prefs.icsG || '').replace(/^webcal:/, 'https:')) ? String(prefs.icsG).replace(/^webcal:/, 'https:').slice(0, 1000) : '';
   const listOf = (v, all, min = 0) => { const a = Array.isArray(v) ? [...new Set(v.map(String).filter(x => all.includes(x)))] : []; return a.length >= min ? a : null; };
   prefs.tabs = listOf(prefs.tabs, ALL_TABS, 1) || ALL_TABS.filter(t => t !== 'set');
   if (!prefs.navV2) { prefs.tabs = prefs.tabs.filter(t => t !== 'set'); prefs.navV2 = true; } // inställningar finns under ⋯ i stället
@@ -115,7 +115,7 @@ function setPrefs(part) {
   try { tray?.setContextMenu(trayMenu()); } catch {}
   if ('autostart' in part) applyAutostart(Boolean(prefs.autostart));
   if ('city' in part || 'weatherOn' in part) pollWeather();
-  if ('ics' in part) pollIcs();
+  if ('ics' in part || 'icsG' in part) pollIcs();
   return prefs;
 }
 const smallWidth = () => { const p = getPrefs().pill; return 60 + (p.status ? 120 : 10) + ['clock', 'jobs', 'cpu', 'ram'].filter(k => p[k]).length * 74; };
@@ -752,30 +752,65 @@ async function pollWeather() {
 setInterval(pollWeather, 30 * 60000); app.whenReady().then(() => setTimeout(pollWeather, 2000));
 ipcMain.handle('weather:get', () => weather);
 
-// ---- Proton Kalender via delningslänk (.ics), bara läsning ----
-let icsEvents = [];
+// ---- Kalendrar via delningslänk (.ics), bara läsning: Proton och/eller Google ----
+let icsEvents = [], icsErr = {};
 const icsDate = v => { const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/.exec(v || ''); if (!m) return 0; const a = [+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)]; return m[7] ? Date.UTC(...a) : new Date(...a).getTime(); };
 function parseIcs(text) {
   const lines = String(text).replace(/\r?\n[ \t]/g, '').split(/\r?\n/), out = []; let ev = null;
   for (const l of lines) {
-    if (l === 'BEGIN:VEVENT') ev = {}; else if (l === 'END:VEVENT') { if (ev?.at) out.push(ev); ev = null; }
+    if (l === 'BEGIN:VEVENT') ev = { ex: [] }; else if (l === 'END:VEVENT') { if (ev?.at) out.push(ev); ev = null; }
     else if (ev) { const i = l.indexOf(':'); if (i < 0) continue; const key = l.slice(0, i).split(';')[0], val = l.slice(i + 1);
       if (key === 'SUMMARY') ev.title = val.replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' ').slice(0, 120);
       if (key === 'DTSTART') { ev.at = icsDate(val); ev.allDay = !val.includes('T'); }
-      if (key === 'UID') ev.id = 'ics-' + val.slice(0, 80); }
+      if (key === 'UID') ev.uid = val.slice(0, 120);
+      if (key === 'RRULE') ev.rrule = val;
+      if (key === 'EXDATE') for (const v of val.split(',')) ev.ex.push(icsDate(v));
+      if (key === 'RECURRENCE-ID') ev.rid = icsDate(val);
+      if (key === 'STATUS' && val === 'CANCELLED') ev.cancel = true; }
   }
   return out;
 }
+// återkommande händelser (Google använder det mycket): veckovis möten, födelsedagar osv.
+const WD = { MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6, SU: 0 };
+function expand(ev, from, to) {
+  if (!ev.rrule) return [ev.at];
+  const r = Object.fromEntries(ev.rrule.split(';').map(p => p.split('='))), freq = r.FREQ, iv = Math.max(1, +r.INTERVAL || 1);
+  const until = r.UNTIL ? icsDate(r.UNTIL) : Infinity, count = +r.COUNT || Infinity, days = r.BYDAY ? r.BYDAY.split(',').map(d => WD[d.slice(-2)]).filter(d => d != null) : null;
+  const start = new Date(ev.at), out = []; let n = 0;
+  for (let k = 0; k < 3000; k++) {
+    const base = new Date(start);
+    if (freq === 'DAILY') base.setDate(start.getDate() + k * iv);
+    else if (freq === 'WEEKLY') base.setDate(start.getDate() + k * 7 * iv);
+    else if (freq === 'MONTHLY') { base.setDate(1); base.setMonth(start.getMonth() + k * iv); if (new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate() < start.getDate()) continue; base.setDate(start.getDate()); }
+    else if (freq === 'YEARLY') { base.setFullYear(start.getFullYear() + k * iv); if (base.getMonth() !== start.getMonth()) continue; }
+    else return [ev.at];
+    let cands = [base];
+    if (freq === 'WEEKLY' && days?.length) { const mon = new Date(base); mon.setDate(base.getDate() - ((base.getDay() + 6) % 7)); cands = days.map(d => { const x = new Date(mon); x.setDate(mon.getDate() + ((d + 6) % 7)); return x; }).sort((a, b) => a - b).filter(x => x >= start); }
+    for (const c of cands) { const t = c.getTime(); if (t > until || n >= count) return out; n++; if (t >= from && t <= to) out.push(t); }
+    if (base.getTime() > to) break;
+  }
+  return out;
+}
+const CALS = () => { const P = getPrefs(); return [['proton', P.ics], ['google', P.icsG]].filter(([, u]) => u); };
 async function pollIcs() {
-  const url = getPrefs().ics; if (!url) { icsEvents = []; return send('ics', { events: icsEvents }); }
-  try { const r = await net.fetch(url); if (!r.ok) throw new Error(r.status); const txt = await r.text();
-    const now = Date.now(); icsEvents = parseIcs(txt.slice(0, 5e6)).filter(e => e.at > now - 86400e3 && e.at < now + 60 * 86400e3).sort((a, b) => a.at - b.at).slice(0, 200).map(e => ({ ...e, ext: true }));
-    send('ics', { events: icsEvents, at: Date.now() });
-  } catch (e) { send('ics', { events: icsEvents, error: String(e.message || e) }); }
+  const now = Date.now(), from = now - 86400e3, to = now + 60 * 86400e3, all = []; icsErr = {};
+  for (const [src, url] of CALS()) {
+    try { const r = await net.fetch(url); if (!r.ok) throw new Error(r.status === 404 ? 'länken finns inte (404)' : r.status); const txt = await r.text();
+      const evs = parseIcs(txt.slice(0, 8e6)), moved = new Map();
+      for (const e of evs) if (e.rid && e.uid) moved.set(e.uid + '|' + e.rid, e);
+      for (const e of evs) {
+        if (e.rid) { if (!e.cancel && e.at >= from && e.at <= to) all.push({ id: 'ics-' + src + '-' + e.uid + '-' + e.at, title: e.title, at: e.at, allDay: e.allDay, ext: true, src }); continue; }
+        if (e.cancel) continue;
+        for (const t of expand(e, from, to)) { if (e.ex.includes(t) || moved.has(e.uid + '|' + t)) continue; all.push({ id: 'ics-' + src + '-' + (e.uid || e.title) + '-' + t, title: e.title, at: t, allDay: e.allDay, ext: true, src }); }
+      }
+    } catch (e) { icsErr[src] = String(e.message || e); }
+  }
+  icsEvents = all.sort((a, b) => a.at - b.at).slice(0, 300);
+  send('ics', { events: icsEvents, errors: icsErr, error: Object.values(icsErr).join(' · '), at: Date.now() });
 }
 setInterval(pollIcs, 15 * 60000); app.whenReady().then(() => setTimeout(pollIcs, 2500));
-ipcMain.handle('ics:get', () => ({ events: icsEvents }));
-ipcMain.handle('ics:refresh', () => pollIcs().then(() => ({ events: icsEvents })));
+ipcMain.handle('ics:get', () => ({ events: icsEvents, errors: icsErr }));
+ipcMain.handle('ics:refresh', () => pollIcs().then(() => ({ events: icsEvents, errors: icsErr })));
 
 // ---- låttext (av som standard; bara låtnamn, artist och längd skickas till lrclib.net) ----
 const lyricCache = new Map();
