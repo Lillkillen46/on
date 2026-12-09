@@ -42,6 +42,7 @@ class NotifService : NotificationListenerService() {
     private var poller: Thread? = null
     private var batRx: BroadcastReceiver? = null
     private var lastBat = -1; private var lastPlug: Boolean? = null; private var lastBatAt = 0L
+    @Volatile private var batSent = false
 
     // ---------- notiser till datorn ----------
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -91,6 +92,10 @@ class NotifService : NotificationListenerService() {
     }
 
     // ---------- batteri ----------
+    private fun sendBatteryNow() {
+        val i = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return
+        lastPlug = null; lastBatAt = 0; onBattery(i)
+    }
     private fun onBattery(i: Intent) {
         if (!Link.paired(this)) return
         val lvl = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1); val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
@@ -112,6 +117,7 @@ class NotifService : NotificationListenerService() {
             val items = try { Link.poll(this) } catch (e: Exception) { null }
             if (items == null) { sleep(wait); wait = minOf(wait * 2, 60000); continue }
             wait = 3000L
+            if (!batSent) { batSent = true; sendBatteryNow() } // direkt efter koppling (eller omstart): skicka batteriet utan att vänta på en ändring
             if (lastBat >= 0 && System.currentTimeMillis() - lastBatAt > 15 * 60000) { lastBatAt = System.currentTimeMillis(); worker.execute { try { Link.battery(this, lastBat, lastPlug == true) } catch (e: Exception) { } } }
             for (m in items) try { handle(m) } catch (e: Exception) { }
         }
