@@ -662,6 +662,8 @@ function updateTall() {
   if (!small && tab === 'claude' && (cview === 'chat' || cview === 'tid') && P.chatTall) v = { w: P.chatTallW || 0, h: P.chatTallH || 520 };
   if (!small && tab === 'games' && P.gameBig !== false) v = { w: P.gameW || 760, h: P.gameH || 440 };
   if (!small && tab === 'cal' && P.calBig !== false) v = { w: 760, h: 430 };
+  if (!small && tab === 'phone' && P.phoneBig !== false) v = { w: 820, h: 470 };
+  document.body.classList.toggle('phbig', Boolean(v && tab === 'phone'));
   document.body.classList.toggle('calbig', Boolean(v && tab === 'cal'));
   if (JSON.stringify(v) !== JSON.stringify(TALL)) { TALL = v; applyLook(); island.chat.tall(v || false); if (tab === 'games' && ISLAND_GAMES.playing()) setTimeout(() => window.dispatchEvent(new Event('resize')), 450); }
 }

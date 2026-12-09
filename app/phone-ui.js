@@ -32,6 +32,37 @@
   island.phone.state().then(s => { PH = s; if (tab === 'phone') drawPhone(); });
   island.phone.on(s => { PH = s; if (tab === 'phone') drawPhone(); });
   const agoTxt = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'nyss' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' d'; };
+  let PHV = 'msg', PHT = '';
+  const DAYS = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag'];
+  const hm = t => new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+  const letter = a => esc((a || '?').trim()[0]?.toUpperCase() || '?');
+  const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  function mockPhone(p, b, hist, threads) {
+    const now = new Date();
+    return `<div class="phmock"><div class="pmscreen">
+      <div class="pmstat"><span>${hm(now)}</span><i class="pmcam"></i><span>${b ? (b.plugged ? '⚡' : '') + b.level + '%' : ''}</span></div>
+      <div class="pmclock">${hm(now)}</div><div class="pmdate">${DAYS[now.getDay()]} ${now.getDate()} ${now.toLocaleDateString('sv-SE', { month: 'long' })}</div>
+      <div class="pmnotes">${hist.slice(0, 6).map(n => { const t = threads.find(x => x.pkg === n.pkg && x.title === n.title); return `<div class="pmn" ${t ? `data-phth="${esc(t.key)}"` : ''}><div class="pmh"><span class="pmi" style="background:hsl(${hue(n.app)} 55% 45%)">${letter(n.app)}</span><span class="ell">${esc(n.app)}</span><span class="pmago">${agoTxt(n.at)}</span></div>${n.title ? `<b class="ell">${esc(n.title)}</b>` : ''}<div class="pmt">${esc(n.text)}</div></div>`; }).join('') || '<div class="pmempty">Inga notiser</div>'}</div>
+      <div class="pmbar"></div></div></div>`;
+  }
+  function viewMsgs(threads) {
+    if (!threads.length) return '<div class="muted" style="padding:10px">Inga meddelanden än. Meddelanden från appar som går att svara på (SMS, Messenger, WhatsApp m.fl.) samlas här.</div>';
+    const t = threads.find(x => x.key === PHT) || null;
+    const list = `<div class="thl">${threads.map(x => `<div class="thi ${x.key === PHT ? 'on' : ''}" data-phth="${esc(x.key)}"><span class="pmi" style="background:hsl(${hue(x.title)} 50% 42%)">${letter(x.title)}</span><div style="min-width:0;flex:1"><div class="ell"><b>${esc(x.title || x.app)}</b></div><div class="ell muted" style="font-size:11px">${x.msgs.length ? (x.msgs[x.msgs.length - 1].in ? '' : 'Du: ') + esc(x.msgs[x.msgs.length - 1].text) : ''}</div></div>${x.unread ? `<span class="thu">${x.unread}</span>` : `<span class="muted" style="font-size:10px">${agoTxt(x.last)}</span>`}</div>`).join('')}</div>`;
+    const conv = t ? `<div class="thv"><div class="thh"><b class="ell">${esc(t.title)}</b><span class="muted" style="font-size:11px">${esc(t.app)}</span><span style="flex:1"></span><span class="x" data-phdrop="${esc(t.key)}" title="Ta bort tråden">✕</span></div>
+      <div class="thm">${t.msgs.map(m => `<div class="bub ${m.in ? 'in' : 'out'}"><div>${esc(m.text)}</div><span>${hm(m.at)}</span></div>`).join('')}</div>
+      ${t.canReply ? `<div class="thr"><input id="phrep" maxlength="2000" placeholder="Svara ${esc(t.title)}…"><button class="btn sm" data-phsend="${esc(t.key)}">Skicka</button></div>` : '<div class="muted" style="font-size:11px;padding:6px 2px">Går inte att svara: notisen finns inte kvar på telefonen.</div>'}</div>`
+      : '<div class="thv thempty muted">Välj en konversation</div>';
+    return `<div class="thwrap">${list}${conv}</div>`;
+  }
+  function viewAll(hist) {
+    return `<div class="phlist">${hist.length ? hist.map((n, i) => `<div class="phi"><div class="ell"><b>${esc(n.app)}</b>${n.title ? ' · ' + esc(n.title) : ''} <span class="muted mono" style="font-size:10.5px">${agoTxt(n.at)}</span></div>${n.text ? `<div class="muted phtxt">${esc(n.text)}</div>` : ''}${n.rk && n.pid && Date.now() - n.at < 3600e3 ? `<button class="lbtn" data-phrep="${i}">Svara</button>` : ''}</div>`).join('') : '<div class="muted" style="padding:6px 2px">Inga notiser än.</div>'}</div>`;
+  }
+  function viewSend() {
+    return `<div class="phsendv"><div class="phsend"><input id="phtx" maxlength="20000" placeholder="Skicka text till telefonen…"><button class="btn sm" data-phtx title="Hamnar i telefonens urklipp">Skicka</button></div>
+      <button class="btn ghost sm" data-phfile style="margin-top:8px;width:100%">📎 Skicka fil till telefonen…</button>
+      <div class="muted" style="font-size:11.5px;margin-top:10px">Från telefonen: Dela → <b>Datorn (Claude Island)</b>. Text hamnar i urklipp, filer i Hämtade filer\Claude Island.</div></div>`;
+  }
   function drawPhone() {
     const el = document.getElementById('t-phone'); if (!el) return;
     if (document.activeElement?.closest?.('#t-phone input')) return; // skriver du något ritas inget om
@@ -40,31 +71,33 @@
       el.innerHTML = `<div class="phempty"><div style="font-size:30px">📱</div><b>${PH?.on ? 'Ingen telefon kopplad än' : 'Telefonen är inte påslagen'}</b><div class="muted">Få telefonens notiser här, svara på meddelanden, se batteriet och skicka text och filer till telefonen. Bara Android.</div><button class="btn sm" data-phset>Koppla telefon</button></div>`;
       return;
     }
-    const keep = el.querySelector('.phlist')?.scrollTop || 0;
+    const keepM = el.querySelector('.thm'), atBottom = keepM ? keepM.scrollHeight - keepM.scrollTop - keepM.clientHeight < 30 : true, keepL = el.querySelector('.phlist, .thl')?.scrollTop || 0;
     const b = p.bat && Date.now() - p.bat.at < 3 * 3600e3 ? p.bat : null;
-    const hist = (PH.history || []).slice(0, 25);
-    el.innerHTML = `<div class="phv">
-      <div class="phl">
-        <div class="phn"><span class="phdot ${p.online ? 'on' : ''}"></span><b class="ell">${esc(p.name)}</b><span class="muted" style="font-size:11px">${p.online ? 'ansluten' : 'senast ' + agoTxt(p.last)}</span></div>
-        ${b ? `<div class="phbat"><span class="mono">${b.level}%</span>${b.plugged ? '<span class="phchg">⚡ laddar</span>' : ''}</div><div class="phbar"><i style="width:${b.level}%;background:${b.level <= 15 && !b.plugged ? '#ff5a5a' : b.plugged ? '#5ee08a' : 'var(--accent,#d4733a)'}"></i></div>` : '<div class="muted" style="font-size:12px;margin:6px 0 10px">Inget batteri än</div>'}
-        <div class="phsend"><input id="phtx" maxlength="20000" placeholder="Skicka text till telefonen…"><button class="btn sm" data-phtx title="Hamnar i telefonens urklipp">Skicka</button></div>
-        <button class="btn ghost sm" data-phfile style="margin-top:6px;width:100%">📎 Skicka fil…</button>
-      </div>
-      <div class="phr"><div class="phh"><span>NOTISER · ${hist.length}</span>${hist.length ? '<span class="x" data-phclr title="Rensa">Rensa</span>' : ''}</div>
-        <div class="phlist">${hist.length ? hist.map((n, i) => `<div class="phi"><div class="ell"><b>${esc(n.app)}</b>${n.title ? ' · ' + esc(n.title) : ''} <span class="muted mono" style="font-size:10.5px">${agoTxt(n.at)}</span></div>${n.text ? `<div class="muted phtxt">${esc(n.text)}</div>` : ''}${n.rk && n.pid && Date.now() - n.at < 3600e3 ? `<button class="lbtn" data-phrep="${i}">Svara</button>` : ''}</div>`).join('') : '<div class="muted" style="padding:6px 2px">Inga notiser än.</div>'}</div></div>
-    </div>`;
-    const l = el.querySelector('.phlist'); if (l) { l.scrollTop = keep; requestAnimationFrame(() => { l.scrollTop = keep; }); }
+    const hist = (PH.history || []).slice(0, 25), threads = PH.threads || [], unread = threads.reduce((a, t) => a + (t.unread || 0), 0);
+    el.innerHTML = `<div class="phv2">${mockPhone(p, b, hist, threads)}<div class="phmain">
+      <div class="phtop"><span class="phdot ${p.online ? 'on' : ''}"></span><b class="ell" style="max-width:180px">${esc(p.name)}</b>${b ? `<span class="mono phb">${b.plugged ? '⚡' : ''}${b.level}%</span>` : ''}<span style="flex:1"></span>
+        <div class="phtabs">${[['msg', 'Meddelanden' + (unread ? ` <i>${unread}</i>` : '')], ['all', 'Notiser'], ['send', 'Skicka']].map(([k, l]) => `<button class="${PHV === k ? 'on' : ''}" data-phv="${k}">${l}</button>`).join('')}</div></div>
+      <div class="phbody">${PHV === 'msg' ? viewMsgs(threads) : PHV === 'all' ? viewAll(hist) : viewSend()}</div></div></div>`;
+    const m = el.querySelector('.thm'); if (m && atBottom) { m.scrollTop = m.scrollHeight; requestAnimationFrame(() => { m.scrollTop = m.scrollHeight; }); }
+    const l = el.querySelector('.phlist, .thl'); if (l) { l.scrollTop = keepL; requestAnimationFrame(() => { l.scrollTop = keepL; }); }
   }
   const _drawPh = draw; draw = function () { _drawPh.apply(this, arguments); if (tab === 'phone') drawPhone(); };
   document.addEventListener('click', async e => {
     const t = e.target;
     if (t.closest('[data-phset]')) return island.openSettings?.('phone');
+    const v = t.closest('[data-phv]'); if (v) { PHV = v.dataset.phv; return drawPhone(); }
+    const th = t.closest('[data-phth]'); if (th) { PHV = 'msg'; PHT = th.dataset.phth; island.phone.read(PHT); drawPhone(); setTimeout(() => document.getElementById('phrep')?.focus(), 50); return; }
+    const dr = t.closest('[data-phdrop]'); if (dr) { PHT = ''; return island.phone.drop(dr.dataset.phdrop); }
+    const sd = t.closest('[data-phsend]'); if (sd) { const i = document.getElementById('phrep'), v2 = i?.value.trim(); const tt = (PH.threads || []).find(x => x.key === sd.dataset.phsend); if (!v2 || !tt) return; i.value = ''; i.blur(); await island.phone.reply(tt.pid, tt.rk, v2); return; }
     const r = t.closest('[data-phrep]'); if (r) { const n = (PH.history || [])[+r.dataset.phrep]; if (n) openReply(n); return; }
     if (t.closest('[data-phclr]')) return island.phone.clear();
     if (t.closest('[data-phfile]')) { pinned = 'phone'; const x = await island.phone.file(); if (pinned === 'phone') pinned = ''; if (x?.ok) say(`📱 Skickar ${x.name} till telefonen…`, { id: 'phfs', force: true, ms: 4000 }); else if (x?.error) say('📱 ' + x.error, { id: 'phfs', force: true, ms: 5000 }); return; }
-    if (t.closest('[data-phtx]')) { const i = document.getElementById('phtx'), v = i.value.trim(); if (!v) return; await island.phone.text(v); i.value = ''; i.blur(); say('📱 Texten skickas till telefonen…', { id: 'phts', force: true, ms: 3000 }); drawPhone(); }
+    if (t.closest('[data-phtx]')) { const i = document.getElementById('phtx'), v3 = i.value.trim(); if (!v3) return; await island.phone.text(v3); i.value = ''; i.blur(); say('📱 Texten skickas till telefonen…', { id: 'phts', force: true, ms: 3000 }); drawPhone(); }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'phtx') document.querySelector('[data-phtx]')?.click(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.id === 'phtx') document.querySelector('[data-phtx]')?.click();
+    if (e.key === 'Enter' && e.target.id === 'phrep') document.querySelector('[data-phsend]')?.click();
+  });
 
   // ---- batteri och kvitton ----
   let full = false, low = false;

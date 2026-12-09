@@ -162,10 +162,24 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
   }
 
   // ett meddelande från telefonen (samma oavsett om det kom via wifi, Bluetooth eller internet). Returnerar [kod, svar] vid fel.
+  // ---- meddelanden: notiser som går att svara på samlas i trådar per app + avsändare ----
+  function addMsg(p, pkg, app, title, m, rk) {
+    st.threads = Array.isArray(st.threads) ? st.threads : [];
+    const key = pkg + '|' + title;
+    let t = st.threads.find(x => x.key === key);
+    if (!t) { t = { key, pkg, app, title, pid: p.id, msgs: [] }; st.threads.unshift(t); }
+    if (m.in && t.msgs.length && t.msgs[t.msgs.length - 1].in && t.msgs[t.msgs.length - 1].text === m.text) { t.last = m.at; if (rk) { t.rk = rk; t.rkAt = m.at; } return; } // samma notis uppdaterad
+    t.msgs.push({ in: Boolean(m.in), text: String(m.text || '').slice(0, 400), at: m.at || Date.now() }); t.msgs = t.msgs.slice(-25);
+    t.last = m.at || Date.now(); t.app = app || t.app; t.pid = p.id; if (rk) { t.rk = rk; t.rkAt = t.last; }
+    if (m.in) t.unread = (t.unread || 0) + 1;
+    st.threads.sort((a, b) => b.last - a.last); st.threads = st.threads.slice(0, 40);
+  }
+
   function onMsg(p, msg) {
     if (msg.t === 'n') {
       const n = { app: String(msg.app || '').slice(0, 40), pkg: String(msg.pkg || '').slice(0, 120), title: String(msg.title || '').slice(0, 120), text: String(msg.text || '').slice(0, 400), at: Date.now(), phone: p.name, pid: p.id, rk: msg.rk ? String(msg.rk).slice(0, 64) : '' };
       if (n.pkg && !st.muted.includes(n.pkg)) { st.history.unshift(n); st.history = st.history.slice(0, 40); onNotify(n); }
+      if (n.rk && n.pkg && !st.muted.includes(n.pkg)) addMsg(p, n.pkg, n.app, n.title, { in: true, text: n.text, at: n.at }, n.rk);
       (st.apps = st.apps || {})[n.pkg] = n.app; // kom ihåg appnamn för att kunna tysta dem
       save();
     } else if (msg.t === 'bat') {
@@ -255,10 +269,18 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
     setEnabled(on) { enabled = Boolean(on); if (enabled) start(); else stop(); onChange(); },
     state() {
       if (!me) load();
-      return { on: enabled, running: Boolean(server), bt, relay: relayState(), ips: lanIps(), port: PORT, phones: st.phones.map(p => ({ id: p.id, name: p.name, last: p.last, added: p.added, bat: p.bat || null, online: online(p) })), muted: st.muted, apps: st.apps || {}, history: st.history.slice(0, 30), pairing: pairing ? { until: pairing.until } : null, fp: fp(myPub()) };
+      return { on: enabled, running: Boolean(server), bt, relay: relayState(), ips: lanIps(), port: PORT, phones: st.phones.map(p => ({ id: p.id, name: p.name, last: p.last, added: p.added, bat: p.bat || null, online: online(p) })), muted: st.muted, apps: st.apps || {}, history: st.history.slice(0, 30), threads: (st.threads || []).map(t => ({ ...t, canReply: Boolean(t.rk && Date.now() - (t.rkAt || 0) < 24 * 3600e3) })), pairing: pairing ? { until: pairing.until } : null, fp: fp(myPub()) };
     },
     // till telefonen. Returnerar antal telefoner det skickades till (de hämtar det själva inom några sekunder)
-    reply(pid, rk, text) { const p = st.phones.find(x => x.id === pid); if (!p || !rk) return 0; push(p, { t: 'reply', rk: String(rk), text: String(text).slice(0, 2000) }); return 1; },
+    reply(pid, rk, text) {
+      const p = st.phones.find(x => x.id === pid); if (!p || !rk) return 0;
+      push(p, { t: 'reply', rk: String(rk), text: String(text).slice(0, 2000) });
+      const t = (st.threads || []).find(x => x.rk === rk); if (t) { addMsg(p, t.pkg, t.app, t.title, { in: false, text, at: Date.now() }); save(); onChange(); }
+      return 1;
+    },
+    rename(id, name) { const p = st.phones.find(x => x.id === id); if (!p) return false; p.name = String(name || '').trim().slice(0, 40) || p.name; save(); onChange(); return true; },
+    readThread(key) { const t = (st.threads || []).find(x => x.key === key); if (t && t.unread) { t.unread = 0; save(); onChange(); } },
+    dropThread(key) { st.threads = (st.threads || []).filter(x => x.key !== key); save(); onChange(); },
     sendText(text) { text = String(text || '').slice(0, 20000); if (!text) return 0; for (const p of st.phones) push(p, { t: 'text', text }); return st.phones.length; },
     sendFile(file) {
       const stt = fs.statSync(file); if (!stt.isFile()) throw new Error('inte en fil'); if (stt.size > 50 * 1024 * 1024) throw new Error('filen är större än 50 MB');
@@ -278,6 +300,7 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
     remove(id) { const x = subs.get(id); if (x) { x.alive = false; try { x.req?.destroy(); } catch {} subs.delete(id); } st.phones = st.phones.filter(p => p.id !== id); save(); onChange(); },
     mute(pkg, on) { st.muted = on ? [...new Set([...st.muted, pkg])] : st.muted.filter(x => x !== pkg); save(); onChange(); },
     clear() { st.history = []; save(); onChange(); },
+    clearAll() { st.history = []; st.threads = []; save(); onChange(); },
     // bara för test
     _internals: () => ({ keyFor, seal, open, fp, myPub }),
   };

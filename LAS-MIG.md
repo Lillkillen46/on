@@ -218,3 +218,9 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v70
 - Telefonen kan nu kopplas via Bluetooth (utan wifi): para ihop datorn och telefonen, visa QR-koden, skanna.
 - Telefonappen har en knapp **Testa Bluetooth** som säger exakt vad som saknas.
+
+## v71 – Ny Telefon-flik
+- Större flik med en telefon där notiserna syns som på låsskärmen (klicka på ett meddelande för att öppna det).
+- **Meddelanden**: konversationer per avsändare (SMS, Messenger, WhatsApp m.fl.), med pratbubblor och svarsruta. Olästa räknas.
+- Flikarna Meddelanden / Notiser / Skicka.
+- Byt namn på telefonen under Inställningar → Telefon. "Större telefonflik" går att stänga av.
