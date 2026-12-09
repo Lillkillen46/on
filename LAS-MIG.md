@@ -224,3 +224,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Meddelanden**: konversationer per avsändare (SMS, Messenger, WhatsApp m.fl.), med pratbubblor och svarsruta. Olästa räknas.
 - Flikarna Meddelanden / Notiser / Skicka.
 - Byt namn på telefonen under Inställningar → Telefon. "Större telefonflik" går att stänga av.
+
+## v72
+- Flikraden längst ner: alla ikoner får plats igen (även Telefon). Den krymper i fler steg och räknas om när fönstret ändrar storlek.

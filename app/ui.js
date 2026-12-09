@@ -50,8 +50,7 @@ function nav() {
   const allProton = Object.values(P.slotApps || {}).every(v => v === 'proton') && (P.vpnApp || 'proton') === 'proton';
   $('nav').innerHTML = vis.map(([k, l]) => (l = k === 'proton' && !allProton ? 'Appar' : l, `<button data-t="${k}" class="${k === tab ? 'on' : ''}" title="${l}">${ic(k)}<span>${l.toUpperCase()}</span></button>`)).join('');
   // får inte alla flikar plats: först utan text på den valda, sedan tätare, sist går raden att scrolla
-  const nv = $('nav'); nv.classList.remove('fit1', 'fit2'); if (nv.scrollWidth > nv.clientWidth + 1) { nv.classList.add('fit1'); if (nv.scrollWidth > nv.clientWidth + 1) nv.classList.add('fit2'); }
-  nv.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  navFit();
 }
 $('nav').onclick = e => { const b = e.target.closest('[data-t]'); if (b) show(b.dataset.t); };
 // högerklick på en flik: göm den eller öppna flikinställningarna
@@ -827,3 +826,12 @@ $('nav').addEventListener('wheel', e => { const n = $('nav'); if (n.scrollWidth 
 document.addEventListener('click', async e => { const el = e.target.closest('[data-copysong]'); if (!el || !music) return;
   const t = [music.artist, music.title].filter(Boolean).join(' – '); if (!t || !(await island.copyText(t))) return;
   const old = el.textContent; el.textContent = '✓ Kopierat'; el.classList.add('copied'); setTimeout(() => { el.textContent = old; el.classList.remove('copied'); }, 1200); });
+
+// flikraden: gör knapparna smalare steg för steg tills alla får plats (körs också när fönstret ändrar storlek)
+function navFit() {
+  const nv = $('nav'); if (!nv || !nv.clientWidth) return;
+  nv.classList.remove('fit1', 'fit2', 'fit3');
+  for (const c of ['fit1', 'fit2', 'fit3']) { if (nv.scrollWidth <= nv.clientWidth + 1) break; nv.classList.add(c); }
+  nv.querySelector('button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+try { new ResizeObserver(() => navFit()).observe($('nav')); } catch {}
