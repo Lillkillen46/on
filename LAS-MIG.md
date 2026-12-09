@@ -192,3 +192,10 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Krypterat hela vägen (X25519 + AES-256-GCM), direkt över ditt wifi, ingen server. Engångskod i QR-koden som gäller 5 min, skydd mot omspelning.
 - Tysta enskilda appar, se de senaste notiserna, ta bort kopplade telefoner. Följer Stör ej.
 - Windows brandvägg frågar första gången: välj Privata nätverk.
+
+## v66 – Telefonen kan mer
+- **Svara** direkt i ön på meddelanden (Messenger, SMS, WhatsApp m.fl. som har ett svarsfält). Svaret skickas via telefonen.
+- **Telefonens batteri** i ön: välj "Telefonens batteri" bland pillerna. Bubbla när den är fulladdad eller under 15 %.
+- **Skicka till telefonen** (Inställningar → Telefon): text hamnar i telefonens urklipp, filer (max 50 MB) i Hämtade filer.
+- **Fast nyckel för appen:** kör verktyg\Skapa-telefonnyckel.ps1 en gång, så kan telefonappen uppdateras utan att avinstallera.
+- Kräver den nya telefonappen (samma länk som förut).

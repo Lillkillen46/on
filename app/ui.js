@@ -103,6 +103,7 @@ function draw() {
     gpu: () => P.pill.gpu && SYS.gpu != null && `<span class="${SYS.gpu >= 85 ? 'hot' : ''}">GPU ${SYS.gpu}%</span>`,
     fivem: () => P.pill.fivem && window.FX?.set && `<span class="${FX.online ? '' : 'hot'}">${FX.online ? '🎮 ' + FX.clients + '/' + (FX.max || '?') : '🎮 nere'}</span>`,
     vpn: () => P.pill.vpn && window.VPNS && `<span class="${VPNS.on ? 'vpnon' : 'hot'}">${VPNS.on ? '🛡 VPN' : '⚠ Ingen VPN'}</span>`,
+    phonebat: () => P.pill.phonebat && window.PHONEBAT && `<span class="${PHONEBAT.level <= 15 && !PHONEBAT.plugged ? 'hot' : ''}">📱 ${PHONEBAT.level}%${PHONEBAT.plugged ? '⚡' : ''}</span>`,
     ping: () => P.pill.ping && P.netPing && window.PINGV !== undefined && (PINGV == null ? '<span class="hot">Ping –</span>' : `<span class="${PINGV > 120 ? 'hot' : ''}">${Math.round(PINGV)} ms</span>`),
     battery: () => P.pill.battery && BAT && `${BAT.charging ? '⚡' : ''}${Math.round(BAT.level * 100)}%` };
   const po = P.pillOrder || []; for (const k of [...po, ...Object.keys(pi).filter(k => !po.includes(k))]) { const v = pi[k]?.(); if (v) items.push(v); }

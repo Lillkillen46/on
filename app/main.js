@@ -19,12 +19,12 @@ const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsPat
 let win, setWin;
 const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F' };
 const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
-const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping'];
+const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping', 'phonebat'];
 const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'system', 'proton'];
 const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
 const WIDGET_TYPES = ['pet', 'fivem', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
-  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phone: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
+  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phone: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
   petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, lite: 'auto', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
@@ -814,7 +814,7 @@ setInterval(pollIcs, 15 * 60000); app.whenReady().then(() => setTimeout(pollIcs,
 let phoneMod = null;
 app.whenReady().then(() => {
   phoneMod = require('./phone.cjs').create({ dir: app.getPath('userData'), safeStorage, log: logw,
-    onNotify: n => send('phone:n', n), onChange: () => send('phone', phoneMod.state()) });
+    onNotify: n => send('phone:n', n), onEvent: e => send('phone:ev', e), onChange: () => send('phone', phoneMod.state()) });
   if (getPrefs().phone) phoneMod.setEnabled(true);
 });
 ipcMain.handle('phone:state', () => phoneMod?.state() || null);
@@ -823,6 +823,13 @@ ipcMain.handle('phone:cancel', () => phoneMod.cancelPair());
 ipcMain.handle('phone:remove', (_e, id) => phoneMod.remove(String(id)));
 ipcMain.handle('phone:mute', (_e, pkg, on) => phoneMod.mute(String(pkg), Boolean(on)));
 ipcMain.handle('phone:clear', () => phoneMod.clear());
+ipcMain.handle('phone:reply', (_e, pid, rk, text) => phoneMod.reply(String(pid), String(rk), String(text || '')));
+ipcMain.handle('phone:text', (_e, text) => phoneMod.sendText(String(text || '')));
+ipcMain.handle('phone:file', async (_e, file) => {
+  let f = typeof file === 'string' && file ? file : null;
+  if (!f) { const r = await dialog.showOpenDialog(setWin && !setWin.isDestroyed() ? setWin : win, { title: 'Välj fil att skicka till telefonen', properties: ['openFile'] }); if (r.canceled || !r.filePaths[0]) return { ok: false }; f = r.filePaths[0]; }
+  try { return { ok: true, n: phoneMod.sendFile(f), name: path.basename(f) }; } catch (e) { return { ok: false, error: e.message }; }
+});
 ipcMain.handle('ics:get', () => ({ events: icsEvents, errors: icsErr }));
 ipcMain.handle('ics:refresh', () => pollIcs().then(() => ({ events: icsEvents, errors: icsErr })));
 

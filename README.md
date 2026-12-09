@@ -24,4 +24,8 @@ Få telefonens notiser i ön, krypterat direkt över ditt wifi (ingen server).
 2. Öppna appen → **Ge åtkomst till notiser**.
 3. I ön: ⋯ → Inställningar → **Telefon** → slå på → **Visa QR-kod**. Skanna med appen.
 
+Med appen kan du också svara på meddelanden från ön, se telefonens batteri och skicka text/filer till telefonen.
+
+**Fast nyckel (en gång):** kör `verktyg\Skapa-telefonnyckel.ps1` på datorn. Den skapar en signeringsnyckel och hjälper dig lägga in den som hemlighet i GitHub. Sedan kan appen uppdateras utan att avinstallera.
+
 Appen byggs från mappen `android/` av GitHub Actions. Bara Android: iPhone låter inte appar läsa andra appars notiser.

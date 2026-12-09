@@ -86,7 +86,7 @@ function draw0() {
     $('p-island').innerHTML = `<p class="sub">Bestäm själv vad den visar och hur den beter sig. Ändringar syns direkt.</p>
     <div class="box" style="margin-bottom:16px"><div class="prev"><div class="pill"><div class="l"><i class="ring ${s?.status || ''}"></i>${pl.status ? (s ? LBL[s.status] : 'Redo') : ''}</div><div class="r">${items.join('<i>·</i>')}</div></div></div>
       <div class="set"><div><b>Visa när den är ihopfälld</b><div class="d">Välj det du vill se utan att öppna ön.</div></div>
-        <div class="chk">${[['status', 'Claude-status'], ['fivem', 'FiveM-spelare'], ['music', 'Låt som spelas'], ['lyrics', 'Låttext'], ['mail', 'Olästa mail'], ['clock', 'Klocka'], ['battery', 'Batteri'], ['jobs', 'Jobb idag'], ['cpu', 'CPU'], ['ram', 'RAM'], ['gpu', 'GPU'], ['vpn', 'VPN-status'], ['ping', 'Ping']].map(([k, l]) => `<label><input type="checkbox" data-pill="${k}" ${pl[k] ? 'checked' : ''}>${l}</label>`).join('')}</div></div></div>
+        <div class="chk">${[['status', 'Claude-status'], ['fivem', 'FiveM-spelare'], ['music', 'Låt som spelas'], ['lyrics', 'Låttext'], ['mail', 'Olästa mail'], ['clock', 'Klocka'], ['battery', 'Batteri'], ['jobs', 'Jobb idag'], ['cpu', 'CPU'], ['ram', 'RAM'], ['gpu', 'GPU'], ['vpn', 'VPN-status'], ['ping', 'Ping'], ['phonebat', 'Telefonens batteri']].map(([k, l]) => `<label><input type="checkbox" data-pill="${k}" ${pl[k] ? 'checked' : ''}>${l}</label>`).join('')}</div></div></div>
     ${grp('UTSEENDE', [
       row('Storlek', 'Hur stor ön är när den är utfälld.', seg('size', [['compact', 'Kompakt'], ['normal', 'Normal'], ['large', 'Stor']])),
       row('Stil', 'Fäst mot skärmens överkant, eller svävande en bit ner.', seg('style', [['attached', 'Fäst'], ['floating', 'Svävande']])),
@@ -225,7 +225,7 @@ function draw0() {
   }
   if (page === 'tabs') {
     const TN = { home: 'Hem', claude: 'Claude', music: 'Musik', pet: 'Husdjur', jul: 'Julkalender', net: 'Nät', fivem: 'FiveM', games: 'Spel', focus: 'Fokus', tray: 'Fack', clips: 'Urklipp', notes: 'Anteckningar', cal: 'Kalender', proton: 'Proton', set: 'Inställningar' };
-    const PN = { fivem: 'FiveM-spelare', status: 'Claude-status', music: 'Låt som spelas', lyrics: 'Låttext', mail: 'Olästa mail', clock: 'Klocka', jobs: 'Jobb idag', cpu: 'CPU', ram: 'RAM', gpu: 'GPU', battery: 'Batteri', vpn: 'VPN-status', ping: 'Ping' };
+    const PN = { fivem: 'FiveM-spelare', status: 'Claude-status', music: 'Låt som spelas', lyrics: 'Låttext', mail: 'Olästa mail', clock: 'Klocka', jobs: 'Jobb idag', cpu: 'CPU', ram: 'RAM', gpu: 'GPU', battery: 'Batteri', vpn: 'VPN-status', ping: 'Ping', phonebat: 'Telefonens batteri' };
     const DEF = { fivem: '#f08c00', net: '#2fb380', jul: '#c92a2a', pet: '#7a5cff', games: '#7a5cff', apps: '#19b37a', home: P.accent, claude: P.accent, music: '#e0457b', focus: '#5b3fd6', tray: '#8a8a96', clips: '#3a3a48', notes: '#c9a227', cal: '#2f8cff', proton: '#6d4aff', set: '#3a3a48' };
     const order = [...P.tabs, ...Object.keys(TN).filter(k => !P.tabs.includes(k))];
     const TD = { home: ['🏠', 'Klocka och widgets'], claude: ['✳', 'Status, chatt och tidslinje för Claude Code'], music: ['🎵', 'Det som spelas, med omslag och låttext'], pet: ['🐾', 'Husdjuret Glimt'], jul: ['🎄', 'Julkalender i december'],
@@ -381,7 +381,11 @@ function draw0() {
         row('Koppla en telefon', '1. Installera appen <b>Claude Island Telefon</b> på telefonen (länk i README på GitHub). 2. Ge den åtkomst till notiser. 3. Tryck <i>Skanna QR</i> i appen.', PHQ ? '<button class="btn g" data-act="phcancel">Avbryt</button>' : '<button class="btn" data-act="phpair">Visa QR-kod</button>'),
       ] : []),
     ]) + (P.phone && PHQ ? `<div class="box" style="margin-bottom:18px"><div class="phqr"><img alt="QR-kod" src="data:image/svg+xml;base64,${btoa(PHQ.svg)}"><div><b style="font-size:15px">Skanna med appen</b><div class="d" style="margin-top:4px">Koden gäller i 5 minuter och bara en gång. Telefonen måste vara på samma wifi som datorn.</div><div class="d mono" style="margin-top:6px">Datorns kod: ${esc(S.fp || '')}</div></div></div></div>` : '')
-    + (P.phone && (S.phones || []).length ? grp('KOPPLADE TELEFONER', S.phones.map(p => row(esc(p.name), 'Senast hörd: ' + ago(p.last), `<button class="btn g" data-phrm="${esc(p.id)}">Ta bort</button>`))) : '')
+    + (P.phone && (S.phones || []).length ? grp('SKICKA TILL TELEFONEN', [
+        row('Text', 'Hamnar i telefonens urklipp och som en notis.', `<div class="sws"><input type="text" id="phtxt" placeholder="Länk, adress, kod…" style="width:240px"><button class="btn" data-act="phtext">Skicka</button></div>`),
+        row('Fil', 'Högst 50 MB. Sparas i Hämtade filer på telefonen. Telefonen hämtar den inom några sekunder.', '<button class="btn" data-act="phfile">Välj fil…</button>'),
+      ]) : '')
+    + (P.phone && (S.phones || []).length ? grp('KOPPLADE TELEFONER', S.phones.map(p => row(esc(p.name) + (p.online ? ' <span style="color:#5ee08a;font-size:11px">● ansluten</span>' : ' <span class="d" style="font-size:11px">● inte ansluten</span>'), 'Senast hörd: ' + ago(p.last) + (p.bat ? ` · batteri ${p.bat.level}%${p.bat.plugged ? ' (laddar)' : ''}` : ''), `<button class="btn g" data-phrm="${esc(p.id)}">Ta bort</button>`))) : '')
     + (P.phone && apps.length ? grp('APPAR', apps.map(([pkg, name]) => row(esc(name || pkg), `<span class="mono">${esc(pkg)}</span>`, sw(!(S.muted || []).includes(pkg), `data-phmute="${esc(pkg)}"`)))) : '')
     + (P.phone && (S.history || []).length ? grp('SENASTE NOTISER', [row('Rensa', 'Notiserna sparas bara på den här datorn.', '<button class="btn g" data-act="phclear">Rensa</button>'), ...S.history.slice(0, 15).map(n => row(`${esc(n.app)}${n.title ? ' · ' + esc(n.title) : ''}`, esc(n.text), `<span class="d">${ago(n.at)}</span>`))]) : '');
   }
@@ -545,6 +549,8 @@ document.addEventListener('click', async e => {
     if (a === 'phpair') { PHQ = await island.phone.pair(); clearTimeout(PHT); PHT = setTimeout(() => { PHQ = null; if (page === 'phone') draw(); }, PHQ.until - Date.now()); return draw(); }
     if (a === 'phcancel') { PHQ = null; await island.phone.cancel(); return draw(); }
     if (a === 'phclear') { await island.phone.clear(); return; }
+    if (a === 'phtext') { const v = $('phtxt').value.trim(); if (!v) return; await island.phone.text(v); $('phtxt').value = ''; act.textContent = 'Skickad ✓'; setTimeout(() => { act.textContent = 'Skicka'; }, 2000); return; }
+    if (a === 'phfile') { const r = await island.phone.file(); if (r?.ok) { act.textContent = 'Skickar ' + r.name + '…'; setTimeout(() => { act.textContent = 'Välj fil…'; }, 3000); } else if (r?.error) { act.textContent = r.error; } return; }
     if (a === 'ics') return save({ ics: $('ics').value.trim() });
     if (a === 'icsG') return save({ icsG: $('icsG').value.trim() });
     if (a === 'icsr') { ICSI = await island.ics.refresh(); return draw(); }
@@ -647,7 +653,7 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey && e.key.toLowerCase(
   EDITPOS = await island.editPosState(); island.onEditPos(v => { EDITPOS = v; if (page === 'island') draw(); });
   MUS = await island.music.get(); island.music.on(m => { const ch = (m?.title || '') !== (MUS?.title || ''); MUS = m; if (ch && page === 'island') draw(); });
   DISP = await island.displays(); KS = await island.keys.status(); island.keys.on(s => { KS = s; if (page === 'keys') draw(); });
-  PHS = await island.phone.state(); island.phone.on(x => { const wasPair = PHS?.pairing; PHS = x; if (wasPair && !x.pairing) PHQ = null; if (page === 'phone') draw(); });
+  PHS = await island.phone.state(); island.phone.on(x => { const wasPair = PHS?.pairing; PHS = x; if (wasPair && !x.pairing) PHQ = null; if (page === 'phone' && !document.activeElement?.closest?.('#p-phone input')) draw(); });
   ICSI = await island.ics.get(); island.ics.on(x => { ICSI = x; if (page === 'cal') draw(); });
   WXI = await island.weather.get(); island.weather.on(w => { WXI = w; if (page === 'cal') draw(); });
   draw();
