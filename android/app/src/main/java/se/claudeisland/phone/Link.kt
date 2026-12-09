@@ -225,6 +225,9 @@ object Link {
     fun battery(c: Context, level: Int, plugged: Boolean) = request(c, "/n", JSONObject().put("t", "bat").put("level", level).put("plugged", plugged))?.first == 200
     fun ack(c: Context, what: String, ok: Boolean, error: String = "") = request(c, "/n", JSONObject().put("t", "ack").put("what", what).put("ok", ok).put("error", error))
 
+    /** Låser datorn (som Windows+L). */
+    fun lockPc(c: Context) = request(c, "/n", JSONObject().put("t", "lock"))?.first == 200
+
     /** Text till datorn (hamnar i datorns urklipp). */
     fun sendTextToPc(c: Context, text: String) = request(c, "/n", JSONObject().put("t", "text").put("text", text.take(20000)))?.first == 200
 

@@ -94,6 +94,9 @@ class MainActivity : AppCompatActivity() {
             input.setText(""); Sender.send(applicationContext, t, emptyList())
         })
         toPc.addView(btn("Välj filer att skicka…", false) { pickFiles.launch(arrayOf("*/*")) })
+        toPc.addView(btn("🔒 Lås datorn", false) {
+            bg.execute { val ok = Link.lockPc(this); runOnUiThread { Toast.makeText(this, if (ok) "Datorn är låst 🔒" else "Nådde inte datorn: " + Link.lastError(this), Toast.LENGTH_LONG).show() } }
+        })
         toPc.addView(label("Tips: i andra appar kan du trycka Dela → Datorn (Claude Island). Filer hamnar i Hämtade filer\\Claude Island på datorn.", 12f, "#6E6E7A"))
         btTest = btn("Testa Bluetooth", false) {
             Toast.makeText(this, "Testar Bluetooth…", Toast.LENGTH_SHORT).show()
