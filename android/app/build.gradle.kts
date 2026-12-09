@@ -18,9 +18,10 @@ android {
     // Nyckeln skapas av GitHub Actions (se .github/workflows/android.yml)
     signingConfigs {
         create("release") {
-            storeFile = file(System.getenv("KS_FILE") ?: "release.jks")
+            storeFile = file(System.getenv("KS_FILE") ?: "release.p12")
+            storeType = "pkcs12"
             storePassword = System.getenv("KS_PASS") ?: ""
-            keyAlias = "island"
+            keyAlias = System.getenv("KS_ALIAS") ?: "island"
             keyPassword = System.getenv("KS_PASS") ?: ""
         }
     }

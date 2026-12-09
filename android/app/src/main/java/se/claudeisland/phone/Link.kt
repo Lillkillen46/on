@@ -78,17 +78,19 @@ object Link {
         return s
     }
 
-    private fun post(url: String, body: String): Pair<Int, String> {
+    private fun postRaw(url: String, body: String, readMs: Int = 4000): Pair<Int, ByteArray> {
         val con = URL(url).openConnection() as HttpURLConnection
-        con.connectTimeout = 2500; con.readTimeout = 4000
+        con.connectTimeout = 2500; con.readTimeout = readMs
         con.requestMethod = "POST"; con.doOutput = true
         con.setRequestProperty("content-type", "application/json")
-        con.outputStream.use { it.write(body.toByteArray()) }
-        val code = con.responseCode
-        val text = (if (code < 400) con.inputStream else con.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
-        con.disconnect()
-        return code to text
+        try {
+            con.outputStream.use { it.write(body.toByteArray()) }
+            val code = con.responseCode
+            val bytes = (if (code < 400) con.inputStream else con.errorStream)?.use { it.readBytes() } ?: ByteArray(0)
+            return code to bytes
+        } finally { con.disconnect() }
     }
+    private fun post(url: String, body: String): Pair<Int, String> = postRaw(url, body).let { it.first to String(it.second) }
 
     /** Kopplar ihop med datorn från QR-kodens innehåll. Körs i bakgrunden. Returnerar datorns namn. */
     fun pair(c: Context, qr: String): String {
@@ -122,29 +124,71 @@ object Link {
         throw Exception(last)
     }
 
-    /** Skickar en notis till datorn. Körs i bakgrunden. */
-    fun send(c: Context, app: String, pkg: String, title: String, text: String): Boolean {
+    /** Skickar ett krypterat meddelande till ön och provar alla kända adresser (och letar upp datorn om den bytt adress). */
+    private fun request(c: Context, path: String, msg: JSONObject, readMs: Int = 4000): Pair<Int, ByteArray>? {
         val p = prefs(c)
-        val key = unb64(p.getString("key", null) ?: return false)
+        val key = unb64(p.getString("key", null) ?: return null)
         val id = p.getString("id", "")!!
         val port = p.getInt("port", 47830)
-        val msg = JSONObject().put("t", "n").put("seq", nextSeq(c)).put("app", app).put("pkg", pkg).put("title", title).put("text", text)
+        msg.put("seq", nextSeq(c))
         val body = seal(key, id, msg).put("id", id).toString()
         var hosts = (p.getString("hosts", "") ?: "").split(",").filter { it.isNotBlank() }
         for (round in 0..1) {
             for (h in hosts) {
                 try {
-                    val (code, _) = post("http://$h:$port/n", body)
-                    if (code == 200) { p.edit().putString("err", "").putString("hosts", h + "," + hosts.filter { it != h }.joinToString(",")).apply(); return true }
-                    if (code == 401) { p.edit().putString("err", "Datorn känner inte igen telefonen längre. Koppla igen.").apply(); return false }
-                } catch (e: Exception) { /* nästa */ }
+                    val r = postRaw("http://$h:$port$path", body, readMs)
+                    if (r.first == 401) { p.edit().putString("err", "Datorn känner inte igen telefonen längre. Koppla igen.").apply(); return r }
+                    if (r.first < 500) { if (p.getString("err", "")!!.isNotEmpty() || hosts.first() != h) p.edit().putString("err", "").putString("hosts", h + "," + hosts.filter { it != h }.joinToString(",")).apply(); return r }
+                } catch (e: java.net.SocketTimeoutException) { if (readMs > 10000) return null } catch (e: Exception) { /* nästa adress */ }
             }
-            // datorn kan ha fått en ny adress: fråga på nätverket
-            val found = discover(p.getString("fp", "") ?: "") ?: break
+            val found = discover(p.getString("fp", "") ?: "") ?: break // datorn kan ha fått en ny adress: fråga på nätverket
             hosts = listOf(found) + hosts.filter { it != found }
         }
         p.edit().putString("err", "Nådde inte datorn senast (är den på, och är du på samma wifi?)").apply()
-        return false
+        return null
+    }
+
+    /** Skickar en notis till datorn. rk = id för att kunna svara på den. Körs i bakgrunden. */
+    fun send(c: Context, app: String, pkg: String, title: String, text: String, rk: String? = null): Boolean {
+        val m = JSONObject().put("t", "n").put("app", app).put("pkg", pkg).put("title", title).put("text", text)
+        if (rk != null) m.put("rk", rk)
+        return request(c, "/n", m)?.first == 200
+    }
+    fun battery(c: Context, level: Int, plugged: Boolean) = request(c, "/n", JSONObject().put("t", "bat").put("level", level).put("plugged", plugged))?.first == 200
+    fun ack(c: Context, what: String, ok: Boolean, error: String = "") = request(c, "/n", JSONObject().put("t", "ack").put("what", what).put("ok", ok).put("error", error))
+
+    /** Väntar (upp till ~25 s) på saker från datorn: svar, text, filer. null = kunde inte nå datorn. */
+    fun poll(c: Context): List<JSONObject>? {
+        val r = request(c, "/poll", JSONObject().put("t", "poll"), 35000) ?: return null
+        if (r.first != 200) return null
+        val p = prefs(c)
+        val key = unb64(p.getString("key", null) ?: return null)
+        val id = p.getString("id", "")!!
+        val arr = JSONObject(String(r.second)).optJSONArray("items") ?: return emptyList()
+        val out = ArrayList<JSONObject>()
+        var last = p.getLong("pseq", 0)
+        for (i in 0 until arr.length()) {
+            val it = arr.getJSONObject(i)
+            val m = try { open(key, "$id|pc", it.getString("n"), it.getString("c")) } catch (e: Exception) { continue }
+            val ps = m.optLong("pseq")
+            if (ps <= last) continue // redan sett: skickas inte igen
+            last = ps; out.add(m)
+        }
+        p.edit().putLong("pseq", last).apply()
+        return out
+    }
+
+    /** Hämtar en fil som datorn köat. */
+    fun fetch(c: Context, fid: String): ByteArray? {
+        val r = request(c, "/fetch", JSONObject().put("t", "fetch").put("fid", fid), 60000) ?: return null
+        if (r.first != 200 || r.second.size < 28) return null
+        val p = prefs(c)
+        val key = unb64(p.getString("key", null) ?: return null)
+        val id = p.getString("id", "")!!
+        val ci = Cipher.getInstance("AES/GCM/NoPadding")
+        ci.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, r.second.copyOfRange(0, 12)))
+        ci.updateAAD("$id|f|$fid".toByteArray())
+        return ci.doFinal(r.second, 12, r.second.size - 12)
     }
 
     private fun discover(fp: String): String? = try {

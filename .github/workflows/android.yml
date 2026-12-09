@@ -31,16 +31,20 @@ jobs:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE }}
           KS_PASS_SECRET: ${{ secrets.ANDROID_KS_PASS }}
         run: |
-          if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "KS_PASS=$KS_PASS_SECRET" >> "$GITHUB_ENV"
+          F="$RUNNER_TEMP/release.p12"
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS_SECRET" ]; then
+            echo "Använder den fasta nyckeln från hemligheterna"
+            echo "$KS_B64" | tr -d ' \r\n' | base64 -d > "$F"
+            P="$KS_PASS_SECRET"
           else
+            echo "::warning::Ingen fast nyckel (ANDROID_KEYSTORE/ANDROID_KS_PASS). En ny skapas, så appen måste avinstalleras före uppdatering."
             P=$(openssl rand -hex 16)
-            echo "::add-mask::$P"
-            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storepass "$P" -keypass "$P" -alias island -keyalg EC -groupname secp256r1 -validity 10000 -dname "CN=Claude Island Telefon"
-            echo "KS_PASS=$P" >> "$GITHUB_ENV"
+            keytool -genkeypair -keystore "$F" -storetype pkcs12 -storepass "$P" -keypass "$P" -alias island -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Claude Island Telefon"
           fi
-          echo "KS_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "::add-mask::$P"
+          A=$(keytool -list -keystore "$F" -storetype pkcs12 -storepass "$P" | grep -i PrivateKeyEntry | head -1 | cut -d, -f1)
+          echo "Nyckelns namn: $A"
+          { echo "KS_FILE=$F"; echo "KS_PASS=$P"; echo "KS_ALIAS=$A"; } >> "$GITHUB_ENV"
 
       - name: Bygg
         working-directory: android

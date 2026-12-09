@@ -79,7 +79,14 @@ class MainActivity : AppCompatActivity() {
         setContentView(ScrollView(this).apply { addView(col) })
     }
 
-    override fun onResume() { super.onResume(); refresh() }
+    override fun onResume() {
+        super.onResume(); refresh()
+        // Android 13+: fråga om lov att visa notiser (för text och filer från datorn)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && Link.paired(this) && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED && !asked) {
+            asked = true; requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+    }
+    private var asked = false
 
     private fun refresh() {
         val has = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
