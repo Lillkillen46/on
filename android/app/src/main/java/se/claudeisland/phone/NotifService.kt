@@ -130,6 +130,7 @@ class NotifService : NotificationListenerService() {
             "cfg" -> Link.setRelay(this, m.optBoolean("relay"))
             "ring" -> { Ringer.start(applicationContext); Link.ack(this, "ring", true) }
             "ringstop" -> Ringer.stop(applicationContext)
+            "clearall" -> { try { cancelAllNotifications(); Link.ack(this, "clear", true) } catch (e: Exception) { Link.ack(this, "clear", false, e.message ?: "") } }
             "reply" -> {
                 val act = synchronized(replies) { replies[m.optString("rk")] }
                 if (act == null) { Link.ack(this, "reply", false, "notisen finns inte kvar på telefonen"); return }
