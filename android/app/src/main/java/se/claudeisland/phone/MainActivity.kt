@@ -1,0 +1,102 @@
+package se.claudeisland.phone
+
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
+import androidx.core.app.NotificationManagerCompat
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import java.util.concurrent.Executors
+
+class MainActivity : AppCompatActivity() {
+    private val bg = Executors.newSingleThreadExecutor()
+    private lateinit var status: TextView
+    private lateinit var access: Button
+    private lateinit var scan: Button
+    private lateinit var test: Button
+    private lateinit var unpair: Button
+    private lateinit var textSw: SwitchCompat
+
+    private val scanner = registerForActivityResult(ScanContract()) { r ->
+        val qr = r.contents ?: return@registerForActivityResult
+        status.text = "Kopplar…"
+        bg.execute {
+            val msg = try { "Kopplad till " + Link.pair(this, qr).ifEmpty { "datorn" } + " ✓" } catch (e: Exception) { "⚠ " + (e.message ?: "Gick inte") }
+            runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show(); refresh() }
+        }
+    }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun btn(t: String, primary: Boolean, click: () -> Unit) = Button(this).apply {
+        text = t; isAllCaps = false; textSize = 15f
+        setTextColor(if (primary) Color.BLACK else Color.WHITE)
+        background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(if (primary) Color.WHITE else Color.parseColor("#1E1E28")) }
+        layoutParams = LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(10) }
+        setOnClickListener { click() }
+    }
+    private fun label(t: String, size: Float, color: String, bold: Boolean = false) = TextView(this).apply {
+        text = t; textSize = size; setTextColor(Color.parseColor(color)); if (bold) typeface = Typeface.DEFAULT_BOLD
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(22), dp(36), dp(22), dp(28)) }
+        col.addView(label("Claude Island", 26f, "#FFFFFF", true))
+        col.addView(label("Telefonens notiser i ön på datorn. Krypterat hela vägen, direkt över ditt wifi. Ingen server, inget konto.", 14f, "#9A9AA6"))
+        status = label("", 15f, "#FFFFFF").apply {
+            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(Color.parseColor("#15151D")) }
+            setPadding(dp(16), dp(14), dp(16), dp(14)); (layoutParams as LinearLayout.LayoutParams).topMargin = dp(20)
+        }
+        col.addView(status)
+        access = btn("1. Ge åtkomst till notiser", false) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        scan = btn("2. Skanna QR-kod från datorn", true) {
+            scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Ön → Inställningar → Telefon → Visa QR-kod").setBeepEnabled(false).setOrientationLocked(false))
+        }
+        test = btn("Skicka en testnotis", false) {
+            bg.execute { val ok = Link.send(this, "Claude Island", packageName, "Test", "Hej från telefonen! 👋"); runOnUiThread { Toast.makeText(this, if (ok) "Skickad ✓" else Link.lastError(this), Toast.LENGTH_LONG).show(); refresh() } }
+        }
+        textSw = SwitchCompat(this).apply {
+            text = "Skicka notisens text (av = bara appens namn)"; setTextColor(Color.WHITE); textSize = 14f
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) }
+            setOnCheckedChangeListener { _, on -> Link.setSendText(this@MainActivity, on) }
+        }
+        unpair = btn("Koppla bort från datorn", false) { Link.forget(this); refresh() }
+        listOf(access, scan, test, textSw, unpair).forEach { col.addView(it) }
+        col.addView(label("Bara notiser skickas, till den dator du har kopplat. Pågående notiser (musik, nedladdningar) hoppas över.", 12f, "#6E6E7A"))
+        setContentView(ScrollView(this).apply { addView(col) })
+    }
+
+    override fun onResume() { super.onResume(); refresh() }
+
+    private fun refresh() {
+        val has = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+        val paired = Link.paired(this)
+        val err = Link.lastError(this)
+        status.text = when {
+            !has -> "Steg 1: tryck på knappen nedan och slå på Claude Island Telefon."
+            !paired -> "Steg 2: öppna ön på datorn → Inställningar → Telefon → Visa QR-kod, och skanna den."
+            err.isNotEmpty() -> "⚠ $err"
+            else -> "✓ Kopplad till " + Link.pcName(this).ifEmpty { "datorn" } + ". Notiser skickas till ön."
+        }
+        access.text = if (has) "✓ Åtkomst till notiser är på" else "1. Ge åtkomst till notiser"
+        scan.text = if (paired) "Koppla till en annan dator" else "2. Skanna QR-kod från datorn"
+        test.visibility = if (paired) View.VISIBLE else View.GONE
+        unpair.visibility = if (paired) View.VISIBLE else View.GONE
+        textSw.visibility = if (paired) View.VISIBLE else View.GONE
+        textSw.isChecked = Link.sendText(this)
+        status.gravity = Gravity.START
+    }
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- en "ö": en avlång pill med en orange prick, som ön på datorn -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#000000"
+        android:pathData="M34,44 h40 a10,10 0 0 1 0,20 h-40 a10,10 0 0 1 0,-20 z" />
+    <path android:strokeColor="#3A3A48" android:strokeWidth="1.5"
+        android:pathData="M34,44 h40 a10,10 0 0 1 0,20 h-40 a10,10 0 0 1 0,-20 z" />
+    <path android:fillColor="#D4733A"
+        android:pathData="M40,54 m-4.5,0 a4.5,4.5 0 1 0 9,0 a4.5,4.5 0 1 0 -9,0" />
+    <path android:fillColor="#CFCFD6"
+        android:pathData="M52,52 h18 a2,2 0 0 1 0,4 h-18 a2,2 0 0 1 0,-4 z" />
+</vector>

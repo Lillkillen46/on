@@ -1,0 +1,67 @@
+name: Telefon-app (Android)
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      # Signeringsnyckel. Finns hemligheten ANDROID_KEYSTORE (base64 av en .jks) och ANDROID_KS_PASS används den,
+      # så att uppdateringar kan installeras ovanpå. Annars skapas en ny för varje bygge.
+      - name: Signeringsnyckel
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          KS_PASS_SECRET: ${{ secrets.ANDROID_KS_PASS }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KS_PASS=$KS_PASS_SECRET" >> "$GITHUB_ENV"
+          else
+            P=$(openssl rand -hex 16)
+            echo "::add-mask::$P"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storepass "$P" -keypass "$P" -alias island -keyalg EC -groupname secp256r1 -validity 10000 -dname "CN=Claude Island Telefon"
+            echo "KS_PASS=$P" >> "$GITHUB_ENV"
+          fi
+          echo "KS_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Bygg
+        working-directory: android
+        run: gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"; exit ${PIPESTATUS[0]}
+
+      - name: Publicera APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk ClaudeIsland-Telefon.apk
+          sha256sum ClaudeIsland-Telefon.apk | cut -d' ' -f1 > ClaudeIsland-Telefon.apk.sha256
+          gh release delete telefon --yes --cleanup-tag 2>/dev/null || true
+          gh release create telefon ClaudeIsland-Telefon.apk ClaudeIsland-Telefon.apk.sha256 --title "Claude Island Telefon (Android)" --notes "Telefonappen till Claude Island. Byggd från android/ i det här repot, commit ${GITHUB_SHA::7}."
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # Om bygget misslyckas: lägg loggen i grenen ci-logs så att den går att läsa utan att logga in
+      - name: Spara logg vid fel
+        if: failure()
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          tail -c 60000 "$RUNNER_TEMP/build.log" > /tmp/build.log 2>/dev/null || echo "ingen logg" > /tmp/build.log
+          git fetch origin ci-logs 2>/dev/null && git checkout ci-logs 2>/dev/null || git checkout --orphan ci-logs
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/build.log android-build.log
+          git add android-build.log && git commit -m "bygglogg ${GITHUB_SHA::7}" && git push -f origin ci-logs

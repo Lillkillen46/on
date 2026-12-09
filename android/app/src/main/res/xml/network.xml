@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Appen pratar bara med din dator på det lokala nätverket. Innehållet är redan krypterat (AES-256-GCM),
+     så vanlig http räcker; ingen data lämnar ditt nätverk. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
