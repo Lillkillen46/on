@@ -120,12 +120,14 @@ class NotifService : NotificationListenerService() {
             if (!batSent) { batSent = true; sendBatteryNow() } // direkt efter koppling (eller omstart): skicka batteriet utan att vänta på en ändring
             if (lastBat >= 0 && System.currentTimeMillis() - lastBatAt > 15 * 60000) { lastBatAt = System.currentTimeMillis(); worker.execute { try { Link.battery(this, lastBat, lastPlug == true) } catch (e: Exception) { } } }
             for (m in items) try { handle(m) } catch (e: Exception) { }
+            if (Link.lastVia == "net") sleep(20000) // via internet: fråga var 20:e sekund i stället för att vänta kvar
         }
     }
     private fun sleep(ms: Long) = try { Thread.sleep(ms) } catch (e: InterruptedException) { }
 
     private fun handle(m: JSONObject) {
         when (m.optString("t")) {
+            "cfg" -> Link.setRelay(this, m.optBoolean("relay"))
             "reply" -> {
                 val act = synchronized(replies) { replies[m.optString("rk")] }
                 if (act == null) { Link.ack(this, "reply", false, "notisen finns inte kvar på telefonen"); return }

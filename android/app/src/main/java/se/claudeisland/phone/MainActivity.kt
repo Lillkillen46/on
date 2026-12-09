@@ -103,9 +103,11 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume(); refresh()
         // Android 13+: fråga om lov att visa notiser (för text och filer från datorn)
-        if (android.os.Build.VERSION.SDK_INT >= 33 && Link.paired(this) && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED && !asked) {
-            asked = true; requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
-        }
+        // Android 13+: lov att visa notiser (text och filer från datorn). Android 12+: lov att använda Bluetooth till datorn.
+        val want = ArrayList<String>()
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) want.add(android.Manifest.permission.POST_NOTIFICATIONS)
+        if (android.os.Build.VERSION.SDK_INT >= 31 && checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) want.add(android.Manifest.permission.BLUETOOTH_CONNECT)
+        if (Link.paired(this) && want.isNotEmpty() && !asked) { asked = true; requestPermissions(want.toTypedArray(), 1) }
     }
     private var asked = false
 
@@ -117,7 +119,7 @@ class MainActivity : AppCompatActivity() {
             !has -> "Steg 1: tryck på knappen nedan och slå på Claude Island Telefon."
             !paired -> "Steg 2: öppna ön på datorn → Inställningar → Telefon → Visa QR-kod, och skanna den."
             err.isNotEmpty() -> "⚠ $err"
-            else -> "✓ Kopplad till " + Link.pcName(this).ifEmpty { "datorn" } + ". Notiser skickas till ön."
+            else -> "✓ Kopplad till " + Link.pcName(this).ifEmpty { "datorn" } + ". Notiser skickas till ön." + when (Link.lastVia) { "wifi" -> "\nJust nu via wifi."; "bt" -> "\nJust nu via Bluetooth."; "net" -> "\nJust nu via internet."; else -> "" } + (if (!BtLink.allowed(this)) "\nBluetooth: ge appen lov i Inställningar → Appar." else "")
         }
         access.text = if (has) "✓ Åtkomst till notiser är på" else "1. Ge åtkomst till notiser"
         scan.text = if (paired) "Koppla till en annan dator" else "2. Skanna QR-kod från datorn"
