@@ -128,6 +128,8 @@ class NotifService : NotificationListenerService() {
     private fun handle(m: JSONObject) {
         when (m.optString("t")) {
             "cfg" -> Link.setRelay(this, m.optBoolean("relay"))
+            "ring" -> { Ringer.start(applicationContext); Link.ack(this, "ring", true) }
+            "ringstop" -> Ringer.stop(applicationContext)
             "reply" -> {
                 val act = synchronized(replies) { replies[m.optString("rk")] }
                 if (act == null) { Link.ack(this, "reply", false, "notisen finns inte kvar på telefonen"); return }

@@ -106,7 +106,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onResume() {
-        super.onResume(); refresh()
+        super.onResume(); refresh(); Ringer.stop(applicationContext)
         // Android 13+: fråga om lov att visa notiser (för text och filer från datorn)
         // Android 13+: lov att visa notiser (text och filer från datorn). Android 12+: lov att använda Bluetooth till datorn.
         val want = ArrayList<String>()
