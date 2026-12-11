@@ -26,6 +26,8 @@ Få telefonens notiser i ön, krypterat direkt över ditt wifi (ingen server).
 
 Med appen kan du också svara på meddelanden från ön, se telefonens batteri och skicka text/filer till telefonen.
 
+**Uppdateringar:** från version 1.0.17 säger appen själv till när det finns en ny version (knapp i appen + notis) och installerar med ett tryck.
+
 **Fast nyckel (en gång):** kör `verktyg\Skapa-telefonnyckel.ps1` på datorn. Den skapar en signeringsnyckel och hjälper dig lägga in den som hemlighet i GitHub. Sedan kan appen uppdateras utan att avinstallera.
 
 Appen byggs från mappen `android/` av GitHub Actions. Bara Android: iPhone låter inte appar läsa andra appars notiser.
