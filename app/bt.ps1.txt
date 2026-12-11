@@ -21,6 +21,9 @@ namespace CIBt {
     public int dwSize; public string lpszServiceInstanceName; public IntPtr lpServiceClassId; public IntPtr lpVersion; public string lpszComment;
     public int dwNameSpace; public IntPtr lpNSProviderId; public string lpszContext; public int dwNumberOfProtocols; public IntPtr lpafpProtocols;
     public string lpszQueryString; public int dwNumberOfCsAddrs; public IntPtr lpcsaBuffer; public int dwOutputFlags; public IntPtr lpBlob; }
+  [StructLayout(LayoutKind.Sequential)] public struct BT_SEARCH { public uint dwSize; public int fReturnAuthenticated; public int fReturnRemembered; public int fReturnUnknown; public int fReturnConnected; public int fIssueInquiry; public byte cTimeoutMultiplier; public IntPtr hRadio; }
+  [StructLayout(LayoutKind.Sequential)] public struct SYSTEMTIME { public ushort a, b, c, d, e, f, g, h; }
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct BT_DEVICE { public uint dwSize; public ulong Address; public uint ulClassofDevice; public int fConnected; public int fRemembered; public int fAuthenticated; public SYSTEMTIME stLastSeen; public SYSTEMTIME stLastUsed; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 248)] public string szName; }
   [StructLayout(LayoutKind.Sequential)] public struct WSAData { public short wVersion; public short wHighVersion; [MarshalAs(UnmanagedType.ByValArray, SizeConst = 408)] public byte[] pad; }
 
   public static class Bridge {
@@ -35,6 +38,10 @@ namespace CIBt {
     [DllImport("ws2_32.dll", SetLastError = true)] static extern int send(IntPtr s, byte[] buf, int len, int flags);
     [DllImport("ws2_32.dll", SetLastError = true)] static extern int closesocket(IntPtr s);
     [DllImport("ws2_32.dll", SetLastError = true)] static extern int WSAGetLastError();
+    [DllImport("ws2_32.dll", SetLastError = true)] static extern int connect(IntPtr s, ref SOCKADDR_BTH a, int len);
+    [DllImport("BluetoothApis.dll", SetLastError = true)] static extern IntPtr BluetoothFindFirstDevice(ref BT_SEARCH p, ref BT_DEVICE d);
+    [DllImport("BluetoothApis.dll", SetLastError = true)] static extern bool BluetoothFindNextDevice(IntPtr h, ref BT_DEVICE d);
+    [DllImport("BluetoothApis.dll", SetLastError = true)] static extern bool BluetoothFindDeviceClose(IntPtr h);
     [DllImport("ws2_32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "WSASetServiceW")] static extern int WSASetService(ref WSAQUERYSET qs, int op, int flags);
 
     static readonly string[] Paths = { "/pair", "/n", "/poll", "/fetch" };
@@ -51,11 +58,43 @@ namespace CIBt {
       if (listen(s, 4) != 0) throw new Exception("listen " + WSAGetLastError());
       Register(a);
       Console.Out.WriteLine("READY " + a.port); Console.Out.Flush();
+      var dialer = new Thread(Dial); dialer.IsBackground = true; dialer.Start();
       while (true) {
         IntPtr c = accept(s, IntPtr.Zero, IntPtr.Zero);
         if (c == new IntPtr(-1)) { Log("accept-fel " + WSAGetLastError()); Thread.Sleep(500); continue; }
         Log("telefon ansluten");
         var t = new Thread(() => Serve(c)); t.IsBackground = true; t.Start();
+      }
+    }
+
+    // Andra hållet: datorn ringer upp telefonen (som lyssnar på samma tjänst). Fungerar ofta bättre än tvärtom mellan Android och Windows.
+    static int active = 0;
+    static void Dial() {
+      var tried = new Dictionary<ulong, string>();
+      while (true) {
+        try {
+          if (active == 0) {
+            var sp = new BT_SEARCH { dwSize = (uint)Marshal.SizeOf(typeof(BT_SEARCH)), fReturnAuthenticated = 1, fReturnRemembered = 1, fReturnConnected = 1 };
+            var d = new BT_DEVICE { dwSize = (uint)Marshal.SizeOf(typeof(BT_DEVICE)) };
+            var list = new List<BT_DEVICE>();
+            IntPtr h = BluetoothFindFirstDevice(ref sp, ref d);
+            if (h != IntPtr.Zero) { do { if (((d.ulClassofDevice >> 8) & 0x1F) == 2) list.Add(d); d = new BT_DEVICE { dwSize = (uint)Marshal.SizeOf(typeof(BT_DEVICE)) }; } while (BluetoothFindNextDevice(h, ref d)); BluetoothFindDeviceClose(h); }
+            foreach (var dev in list) {
+              if (active != 0) break;
+              IntPtr c = socket(AF_BTH, SOCK_STREAM, BTHPROTO_RFCOMM);
+              var to = new SOCKADDR_BTH { family = AF_BTH, addr = dev.Address, service = Service, port = 0 };
+              if (connect(c, ref to, Marshal.SizeOf(typeof(SOCKADDR_BTH))) == 0) {
+                Log("ringde upp " + dev.szName);
+                var t = new Thread(() => Serve(c)); t.IsBackground = true; t.Start();
+                Thread.Sleep(1000);
+              } else {
+                int err = WSAGetLastError(); closesocket(c);
+                string key = dev.szName + err; string old; if (!tried.TryGetValue(dev.Address, out old) || old != key) { tried[dev.Address] = key; Log("kunde inte ringa upp " + dev.szName + " (" + err + ")"); }
+              }
+            }
+          }
+        } catch (Exception e) { Log("uppringning: " + e.Message); }
+        Thread.Sleep(active == 0 ? 15000 : 5000);
       }
     }
 
@@ -77,6 +116,7 @@ namespace CIBt {
 
     static void Serve(IntPtr c) {
       object wlock = new object();
+      Interlocked.Increment(ref active);
       try {
         var hdr = new byte[4];
         while (true) {
@@ -102,7 +142,7 @@ namespace CIBt {
           });
         }
       } catch (Exception e) { Log("fel i anslutning: " + e.Message); }
-      closesocket(c); Log("telefon frånkopplad");
+      closesocket(c); Interlocked.Decrement(ref active); Log("telefon frånkopplad");
     }
     static readonly object logLock = new object();
     public static void Log(string m) { lock (logLock) { Console.Out.WriteLine("LOG " + m); Console.Out.Flush(); } }

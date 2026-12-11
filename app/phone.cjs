@@ -300,7 +300,7 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
       onChange(); return { svg: q.createSvgTag({ cellSize: 5, margin: 3, scalable: true }), payload, until: pairing.until, ips: lanIps() };
     },
     cancelPair() { pairing = null; onChange(); },
-    setBt(x) { const ch0 = bt.ch; bt = { ...bt, ...x }; for (const p of st.phones) delete p.wasOnline; if (bt.ok && bt.ch && bt.ch !== ch0) for (const p of st.phones) push(p, { t: 'cfg', btch: bt.ch }); onChange(); }, // telefonen får veta Bluetooth-kanalen (om sökningen efter tjänsten inte fungerar)
+    setBt(x) { const ch0 = bt.ch, ok0 = bt.ok; bt = { ...bt, ...x }; for (const p of st.phones) delete p.wasOnline; if (bt.ok && bt.ch && (bt.ch !== ch0 || !ok0)) for (const p of st.phones) push(p, { t: 'cfg', btch: bt.ch }); onChange(); }, // telefonen får veta Bluetooth-kanalen (om sökningen efter tjänsten inte fungerar)
     setRelay,
     remove(id) { const x = subs.get(id); if (x) { x.alive = false; try { x.req?.destroy(); } catch {} subs.delete(id); } st.phones = st.phones.filter(p => p.id !== id); save(); onChange(); },
     mute(pkg, on) { st.muted = on ? [...new Set([...st.muted, pkg])] : st.muted.filter(x => x !== pkg); save(); onChange(); },

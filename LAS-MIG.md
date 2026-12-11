@@ -250,3 +250,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v79
 - Bluetooth-händelserna visar nu varför en anslutning stängs (felkod), å/ä/ö blir rätt, och omstarter vid uppdatering syns inte som fel.
+
+## v80
+- Bluetooth: datorn försöker nu också ringa upp telefonen (åt andra hållet), vilket brukar fungera bättre mellan Windows och Android. Kräver telefonappen 1.0.22.
+- Telefonen får alltid Bluetooth-kanalen när Bluetooth-tjänsten startar.
