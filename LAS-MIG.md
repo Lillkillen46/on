@@ -269,3 +269,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v84
 - Snabbsök: ön blir högre medan sökrutan är öppen, så hela listan och tipsraden syns.
+
+## v85
+- Larm och fokustimern ringer nu även när ett spel eller helskärm täcker ön: ön visas ovanpå (utan att ta fokus från spelet) och ljudet spelas även om Windows har pausat fönstret.

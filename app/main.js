@@ -1,6 +1,9 @@
 const { app, BrowserWindow, ipcMain, dialog, screen, globalShortcut, shell, clipboard, nativeImage, safeStorage, net, Tray, Menu, desktopCapturer, powerMonitor, Notification, session } = require('electron');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
 const core = require('./core.cjs');
+// ---- larm och timers ska gå även när ett spel/helskärm täcker ön: stäng av Chromiums ström-/gömd-fönster-läge ----
+for (const sw of ['disable-renderer-backgrounding', 'disable-background-timer-throttling', 'disable-backgrounding-occluded-windows']) app.commandLine.appendSwitch(sw);
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 // ---- felsökningslogg (%APPDATA%\claude-island\logg.txt): bara fel och viktiga händelser, inga lösenord ----
 function logw(tag, msg) { try { const f = path.join(app.getPath('userData'), 'logg.txt'); try { if (fs.statSync(f).size > 400000) fs.renameSync(f, f + '.1'); } catch {}
   fs.appendFileSync(f, `${new Date().toISOString()} [${tag}] ${String(msg).replace(/rcon \S+/gi, 'rcon ***').slice(0, 2000)}\n`); } catch {} }
@@ -152,7 +155,7 @@ function activeRect() {
 }
 function createWindow() {
   win = new BrowserWindow({ width: SIZE.small[0], height: SIZE.small[1], frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, resizable: false, movable: false, thickFrame: false, minWidth: 1, minHeight: 1, useContentSize: true, hasShadow: false,
-    backgroundColor: '#00000000', icon: path.join(__dirname, 'icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+    backgroundColor: '#00000000', icon: path.join(__dirname, 'icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false } });
   win.setAlwaysOnTop(true, 'screen-saver');
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', e => e.preventDefault());
@@ -167,6 +170,8 @@ app.whenReady().then(async () => {
   registerKeys();
 });
 ipcMain.on('win:size', (_e, kind) => place(kind));
+// larm/timer ringer: visa ön ovanpå spelet (utan att ta fokus från det)
+ipcMain.on('alert:ring', () => { try { if (!win || win.isDestroyed()) return; if (!win.isVisible()) win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); place(lastKind); } catch (e) { logw('fel', 'alert: ' + e.message); } });
 let pillW = 0;
 ipcMain.on('win:pillWidth', (_e, w) => { pillW = Math.max(100, Math.min(560, Math.round(Number(w) || 0))); updateHit(true); });
 ipcMain.handle('win:startOpen', () => process.env.ISLAND_OPEN || '');

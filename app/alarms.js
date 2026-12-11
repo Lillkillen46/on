@@ -63,7 +63,7 @@
     ringing = a; const end = Date.now() + 10 * 60000;
     const beep = () => { if (Date.now() > end) return done(false); sound('alarm'); };
     beep(); ringT = setInterval(beep, 1600);
-    pinned = 'alarm'; setSmall(false);
+    island.alert(); pinned = 'alarm'; setSmall(false);
     document.getElementById('alring')?.remove();
     const box = document.createElement('div'); box.className = 'pop on'; box.id = 'alring';
     box.style.cssText = 'left:50%;transform:translateX(-50%);top:34px;width:min(440px,92%);padding:10px 12px;z-index:50;display:flex;align-items:center;gap:10px';
