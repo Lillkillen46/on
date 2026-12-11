@@ -238,3 +238,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v75
 - Telefon → Notiser: **🗑 Rensa alla** (tömmer listan i ön) och **🗑 Rensa även på telefonen** (tar också bort notiserna på telefonen, kräver nya telefonappen).
+
+## v76
+- Bluetooth: ön berättar sin Bluetooth-kanal för telefonen, så att den kan ansluta direkt även när Android inte hittar tjänsten.

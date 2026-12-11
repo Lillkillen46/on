@@ -830,7 +830,7 @@ function btBridge() {
   const script = fs.readFileSync(path.join(__dirname, 'bt.ps1.txt'), 'utf8');
   btp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   let err = '';
-  btp.stdout.on('data', d => { if (/READY/.test(String(d))) { btTries = 0; phoneMod?.setBt({ ok: true, error: '' }); logw('bluetooth', 'igång'); } });
+  btp.stdout.on('data', d => { const r = /READY (\d+)/.exec(String(d)); if (r) { btTries = 0; phoneMod?.setBt({ ok: true, error: '', ch: Number(r[1]) }); logw('bluetooth', 'igång, kanal ' + r[1]); } });
   btp.stderr.on('data', d => { if (err.length < 2000) err += d; });
   btp.on('exit', code => { const e = (err.match(/FEL: (.*)/) || [])[1] || (code ? 'avslutades (' + code + ')' : ''); logw('bluetooth', 'stoppad: ' + e); btp = null; phoneMod?.setBt({ ok: false, error: e.trim().slice(0, 200) });
     if (code !== 2 && getPrefs().phone && getPrefs().phoneBt !== false) setTimeout(btBridge, 15000); });

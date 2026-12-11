@@ -229,7 +229,7 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
         p.last = Date.now();
         if (req.url === '/poll') {
           p.lastPoll = Date.now(); saveSoon();
-          const l = L(p.id), wasOff = !p.wasOnline; p.wasOnline = true; if (wasOff) onChange();
+          const l = L(p.id), wasOff = !p.wasOnline; p.wasOnline = true; if (wasOff) { onChange(); if (bt.ok && bt.ch) l.q.push({ t: 'cfg', btch: bt.ch, pseq: ++l.pseq }); }
           const flush = () => { const items = l.q.splice(0, 10).map(it => seal(key, p.id + '|pc', it)); done(200, { items }); };
           if (l.q.length) return flush();
           const t = setTimeout(() => { if (l.wait === w) l.wait = null; flush(); }, 25000);
@@ -299,7 +299,7 @@ function create({ dir, safeStorage, onNotify, onChange, log, onEvent = () => {},
       onChange(); return { svg: q.createSvgTag({ cellSize: 5, margin: 3, scalable: true }), payload, until: pairing.until, ips: lanIps() };
     },
     cancelPair() { pairing = null; onChange(); },
-    setBt(x) { bt = { ...bt, ...x }; onChange(); },
+    setBt(x) { const ch0 = bt.ch; bt = { ...bt, ...x }; if (bt.ok && bt.ch && bt.ch !== ch0) for (const p of st.phones) push(p, { t: 'cfg', btch: bt.ch }); onChange(); }, // telefonen får veta Bluetooth-kanalen (om sökningen efter tjänsten inte fungerar)
     setRelay,
     remove(id) { const x = subs.get(id); if (x) { x.alive = false; try { x.req?.destroy(); } catch {} subs.delete(id); } st.phones = st.phones.filter(p => p.id !== id); save(); onChange(); },
     mute(pkg, on) { st.muted = on ? [...new Set([...st.muted, pkg])] : st.muted.filter(x => x !== pkg); save(); onChange(); },
