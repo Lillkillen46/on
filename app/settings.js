@@ -259,7 +259,7 @@ function draw0() {
     $('vol').onchange = e => save({ volume: +e.target.value });
   }
   if (page === 'keys') {
-    const names = [['open', 'Öppna ön'], ['tuck', 'Göm / visa ön'], ['snap', 'Skärmdump till Claude'], ['home', 'Hem'], ['music', 'Musik'], ['claude', 'Claude'], ['focus', 'Fokus'], ['clips', 'Urklipp'], ['notes', 'Anteckningar'], ['tray', 'Fack'], ['cal', 'Kalender'], ['net', 'Nät'], ['explain', 'Förklara kopierad text']];
+    const names = [['open', 'Öppna ön'], ['tuck', 'Göm / visa ön'], ['snap', 'Skärmdump till Claude'], ['home', 'Hem'], ['music', 'Musik'], ['claude', 'Claude'], ['focus', 'Fokus'], ['clips', 'Urklipp'], ['notes', 'Anteckningar'], ['tray', 'Fack'], ['cal', 'Kalender'], ['net', 'Nät'], ['explain', 'Förklara kopierad text'], ['search', 'Snabbsök']];
     $('p-keys').innerHTML = grp('KORTKOMMANDON', names.map(([k, l]) => row(l, KS[k] === false ? '<span style="color:#ff8a8a">Fungerar inte: en annan app använder tangenterna</span>' : '',
       `<button class="kbd ${REC === k ? 'rec' : ''}" data-key="${k}">${REC === k ? 'Tryck tangenter…' : esc(pretty(P.keys?.[k] || '')) || '–'}</button>`))
       .concat(row('Alla tillbaka', 'Återställ alla kortkommandon.', '<button class="btn g" data-act="keyreset">Återställ</button>')));

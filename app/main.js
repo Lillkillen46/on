@@ -17,7 +17,7 @@ const settingsPath = () => path.join(os.homedir(), '.claude', 'settings.json');
 const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsPath(), 'utf8')); } catch { return {}; } };
 
 let win, setWin;
-const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F' };
+const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F', search: 'Control+Alt+Space' };
 const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'phone', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
 const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping', 'phonebat'];
 const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'system', 'proton'];
@@ -413,6 +413,7 @@ function registerKeys() {
     const fn = name === 'explain' ? () => { if (!win) return; const t = clipboard.readText().trim(); win.show(); win.webContents.send('explain', t.slice(0, 8000)); }
       : name === 'snap' ? () => startSnap() : name === 'open' ? () => { if (!win) return; win.show(); win.webContents.send('goto', 'home'); }
       : name === 'tuck' ? () => { if (!win) return; win.isVisible() ? win.hide() : win.show(); }
+      : name === 'search' ? () => { if (!win) return; win.show(); win.focus(); win.webContents.focus(); win.webContents.send('qs:open'); }
       : () => { if (!win) return; win.show(); win.webContents.send('goto', name); };
     let ok = false; try { ok = globalShortcut.register(acc, fn); } catch {}
     keyStatus[name] = ok;
@@ -856,6 +857,14 @@ ipcMain.on('friends:mine', (_e, pet) => friendsMod?.setMine(pet));
 // lås datorn (samma som Windows+L)
 function lockPc() { if (process.platform === 'win32') require('node:child_process').execFile('rundll32.exe', ['user32.dll,LockWorkStation'], { windowsHide: true }, () => {}); }
 ipcMain.on('pc:lock', () => lockPc());
+// ---- snabbsök (search.cjs) ----
+let searchMod = null;
+app.whenReady().then(() => { searchMod = require('./search.cjs').create({ app, log: logw }); setTimeout(() => searchMod.build(), 20000); });
+ipcMain.handle('qs:query', (_e, q) => searchMod?.query(String(q || '').slice(0, 100)) || []);
+ipcMain.handle('qs:open', (_e, p, reveal) => { p = String(p || ''); if (!searchMod?.allowed(p)) return false; if (reveal) shell.showItemInFolder(p); else shell.openPath(p); return true; });
+ipcMain.handle('qs:web', (_e, q) => shell.openExternal('https://duckduckgo.com/?q=' + encodeURIComponent(String(q || '').slice(0, 300))));
+ipcMain.handle('qs:copy', (_e, t) => clipboard.writeText(String(t || '').slice(0, 1000)));
+ipcMain.on('qs:blur', () => { /* ön hanterar själv när sökrutan stängs */ });
 ipcMain.handle('phone:state', () => phoneMod?.state() || null);
 ipcMain.handle('phone:pair', () => phoneMod.pair(require('./vendor/qrcode.js')));
 ipcMain.handle('phone:cancel', () => phoneMod.cancelPair());
