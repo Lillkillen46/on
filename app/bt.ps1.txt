@@ -3,6 +3,8 @@
 # Allt som kommer in är redan krypterat av telefonen; bryggan skickar det bara vidare till öns egen lokala server
 # (http://127.0.0.1:47830) och tillbaka. Inget annat körs. Skriver "READY" på en rad när tjänsten är igång.
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -69,7 +71,7 @@ namespace CIBt {
 
     static bool ReadFull(IntPtr c, byte[] b, int n) {
       var t = new byte[Math.Min(65536, Math.Max(1, n))]; int o = 0;
-      while (o < n) { int r = recv(c, t, Math.Min(t.Length, n - o), 0); if (r <= 0) return false; Buffer.BlockCopy(t, 0, b, o, r); o += r; }
+      while (o < n) { int r = recv(c, t, Math.Min(t.Length, n - o), 0); if (r <= 0) { Log(r == 0 ? "telefonen stängde anslutningen" : "läsfel " + WSAGetLastError()); return false; } Buffer.BlockCopy(t, 0, b, o, r); o += r; }
       return true;
     }
 
@@ -80,7 +82,7 @@ namespace CIBt {
         while (true) {
           if (!ReadFull(c, hdr, 4)) break;
           int len = (hdr[0] << 24) | (hdr[1] << 16) | (hdr[2] << 8) | hdr[3];
-          if (len <= 0 || len > 40 * 1024 * 1024) break;
+          if (len <= 0 || len > 40 * 1024 * 1024) { Log("konstig längd " + len); break; }
           var body = new byte[len]; if (!ReadFull(c, body, len)) break;
           // ram: rid (4 byte) + väglängd (1 byte) + väg + innehåll
           int rid = (body[0] << 24) | (body[1] << 16) | (body[2] << 8) | body[3];

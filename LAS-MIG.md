@@ -247,3 +247,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v78
 - Bluetooth: ön skickar alltid sin Bluetooth-kanal till telefonen första gången den hör av sig efter start (förut kunde det utebli).
+
+## v79
+- Bluetooth-händelserna visar nu varför en anslutning stängs (felkod), å/ä/ö blir rätt, och omstarter vid uppdatering syns inte som fel.
