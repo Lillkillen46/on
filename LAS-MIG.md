@@ -303,3 +303,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v92 – Airhockey och utvecklarverktyg
 - **Airhockey** i Spel: du mot Glimt (mus eller WASD) eller två spelare vid samma tangentbord (WASD mot pilarna). Först till 7. Glimt blir svårare ju fler matcher du vinner i rad; rekordet är flest vinster i rad. Två nya prestationer.
 - **Utvecklarverktyg i snabbsöket** (skriv `dev` för listan): `json` (formatera, `json min` komprimerar), `b64` / `b64d`, `uuid`, `sha256` / `sha1` / `sha512` / `md5`, `unix` (tid ⇄ datum, eller bara klistra in en tidsstämpel), `url` / `urld`, `jwt` och `färg`. Skriver du inget efter ordet används urklippet. Enter kopierar svaret.
+
+## v93 – Pingis i stället för Airhockey
+- Airhockey är borttaget. I stället finns **Pingis**: klassiskt retrotennis i svartvitt med klossiga siffror och streckad mittlinje. Du mot Glimt (W/S, pilarna eller musen) eller två spelare (W/S mot ↑/↓). Först till 11. Bollen blir snabbare för varje träff, och var på racketen den träffar styr vinkeln. Glimt blir svårare ju fler matcher du vinner i rad.
