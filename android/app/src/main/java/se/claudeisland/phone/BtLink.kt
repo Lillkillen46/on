@@ -30,6 +30,7 @@ object BtLink {
     private val pending = ConcurrentHashMap<Int, Slot>()
     private val ids = AtomicInteger(1)
     private var lastTry = 0L
+    @Volatile private var lastErr: String? = null
 
     fun allowed(c: Context) = Build.VERSION.SDK_INT < 31 || c.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
@@ -39,9 +40,14 @@ object BtLink {
     private fun open(c: Context, d: android.bluetooth.BluetoothDevice): BluetoothSocket {
         val errs = ArrayList<String>()
         val tries = listOf<Pair<String, () -> BluetoothSocket>>(
+            "osäker" to { d.createInsecureRfcommSocketToServiceRecord(SERVICE) },
             "säker" to { d.createRfcommSocketToServiceRecord(SERVICE) },
-            "osäker" to { d.createInsecureRfcommSocketToServiceRecord(SERVICE) })
-        for ((n, mk) in tries) { try { val s = mk(); s.connect(); return s } catch (e: Exception) { errs.add("$n: ${e.message}") } }
+            "osäker igen" to { d.createInsecureRfcommSocketToServiceRecord(SERVICE) })
+        for ((n, mk) in tries) {
+            var s: BluetoothSocket? = null
+            try { s = mk(); s.connect(); return s } catch (e: Exception) { errs.add("$n: ${e.message}"); try { s?.close() } catch (x: Exception) { } }
+            Thread.sleep(600) // Android behöver en stund innan nästa försök, annars misslyckas det direkt
+        }
         val ch = c.getSharedPreferences("link", Context.MODE_PRIVATE).getInt("btch", 0)
         if (ch in 1..30) {
             for (name in listOf("createRfcommSocket", "createInsecureRfcommSocket")) {
@@ -56,7 +62,7 @@ object BtLink {
     private fun connect(c: Context, force: Boolean = false): Boolean {
         if (sock?.isConnected == true) return true
         if (!allowed(c)) return false
-        if (!force && System.currentTimeMillis() - lastTry < 15000) return false // försök inte hela tiden om datorn inte finns i närheten
+        if (!force && System.currentTimeMillis() - lastTry < 4000) return false // försök inte hela tiden om datorn inte finns i närheten
         lastTry = System.currentTimeMillis()
         val ad = (c.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter ?: return false
         if (!ad.isEnabled) return false
@@ -72,7 +78,7 @@ object BtLink {
                 p.edit().putString("btmac", d.address).apply()
                 Thread({ readLoop(s) }, "island-bt").apply { isDaemon = true; start() }
                 return true
-            } catch (e: Exception) { /* nästa enhet */ }
+            } catch (e: Exception) { lastErr = d.name + ": " + e.message }
         }
         return false
     }
@@ -122,15 +128,10 @@ object BtLink {
         val pcs = all.filter { it.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER }
         if (pcs.isEmpty()) return "Ingen dator är ihopparad med telefonen. Ihopparade enheter: " + all.joinToString { it.name ?: it.address }.ifEmpty { "inga" } + ".\nPara ihop datorn i telefonens Bluetooth-inställningar."
         val sb = StringBuilder()
-        synchronized(lock) { sock?.let { try { it.close() } catch (e: Exception) { } }; sock = null; out = null }
-        try { ad.cancelDiscovery() } catch (e: Exception) { }
-        for (d in pcs) {
-            try {
-                val s = open(c, d); s.close()
-                c.getSharedPreferences("link", Context.MODE_PRIVATE).edit().putString("btmac", d.address).apply()
-                return "✓ Bluetooth fungerar med ${d.name}."
-            } catch (e: Exception) { sb.append("${d.name}: ${e.message}\n") }
-        }
+        // samma väg som appen själv använder: en anslutning åt gången, och en liten fråga som datorn svarar på
+        val r = try { request(c, "/ping", ByteArray(0), 8000, force = true) } catch (e: Exception) { sb.append(e.message).append("\n"); null }
+        if (r != null) return "✓ Bluetooth fungerar med " + (pcs.firstOrNull { it.address == c.getSharedPreferences("link", Context.MODE_PRIVATE).getString("btmac", "") }?.name ?: "datorn") + "."
+        lastErr?.let { sb.append(it).append("\n") }
         val ch = c.getSharedPreferences("link", Context.MODE_PRIVATE).getInt("btch", 0)
         return "Hittade datorn men kunde inte ansluta:\n" + sb + (if (ch == 0) "Telefonen vet inte öns Bluetooth-kanal än: öppna appen en gång när telefonen är på samma wifi som datorn, och testa igen.\n" else "Kanal $ch provades också.\n") + "Testa: ta bort datorn i telefonens Bluetooth-lista och para ihop igen."
     }
