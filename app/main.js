@@ -22,12 +22,12 @@ const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsPat
 let win, setWin;
 const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F', search: 'Control+Alt+K' };
 const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'phone', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
-const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping', 'phonebat'];
+const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping', 'phonebat', 'devbat'];
 const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'system', 'proton'];
 const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
 const WIDGET_TYPES = ['pet', 'fivem', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
-  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
+  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, devBat: true, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false, devbat: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
   petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, lite: 'auto', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
@@ -874,6 +874,29 @@ ipcMain.handle('qs:open', (_e, p, reveal) => { p = String(p || ''); if (!searchM
 ipcMain.handle('qs:web', (_e, q) => shell.openExternal('https://duckduckgo.com/?q=' + encodeURIComponent(String(q || '').slice(0, 300))));
 ipcMain.handle('qs:copy', (_e, t) => clipboard.writeText(String(t || '').slice(0, 1000)));
 ipcMain.on('qs:blur', () => { /* ön hanterar själv när sökrutan stängs */ });
+// ---- batteri på Bluetooth-enheter (btbat.ps1.txt), var 5:e minut ----
+let btBat = [];
+function pollBtBat() {
+  if (process.platform !== 'win32' || getPrefs().devBat === false) return;
+  const file = path.join(app.getPath('userData'), 'btbat.ps1');
+  try { fs.writeFileSync(file, '\ufeff' + fs.readFileSync(path.join(__dirname, 'btbat.ps1.txt'), 'utf8')); } catch { return; }
+  require('node:child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', file], { windowsHide: true, timeout: 60000 }, (err, out) => {
+    if (err) return;
+    try {
+      const list = JSON.parse(String(out).trim() || '[]'), byName = new Map();
+      for (const d of (Array.isArray(list) ? list : [list])) { const n = String(d.n || '').replace(/\s*(Hands-Free|Stereo|AG Audio|Avrcp Transport).*$/i, '').trim().slice(0, 40); if (!n) continue; const prev = byName.get(n); if (!prev || d.b > prev.b) byName.set(n, { name: n, level: d.b, cls: String(d.c || '') }); }
+      btBat = [...byName.values()].sort((a, b) => a.level - b.level); send('devbat', btBat);
+    } catch {}
+  });
+}
+app.whenReady().then(() => { setTimeout(pollBtBat, 15000); setInterval(pollBtBat, 5 * 60000); });
+ipcMain.handle('devbat:get', () => btBat);
+// ---- diskstädning (disk.cjs) ----
+let diskMod = null, diskBusy = false;
+app.whenReady().then(() => { diskMod = require('./disk.cjs').create({ app, shell, log: logw }); });
+ipcMain.handle('disk:measure', async () => { if (diskBusy) return null; diskBusy = true; try { return await diskMod.measure(); } finally { diskBusy = false; } });
+ipcMain.handle('disk:last', () => diskMod?.last() || null);
+ipcMain.handle('disk:clean', async (_e, id) => { if (diskBusy) return { error: 'håller redan på' }; diskBusy = true; try { return await diskMod.clean(String(id)); } catch (e) { return { error: e.message }; } finally { diskBusy = false; } });
 ipcMain.handle('phone:state', () => phoneMod?.state() || null);
 ipcMain.handle('phone:pair', () => phoneMod.pair(require('./vendor/qrcode.js')));
 ipcMain.handle('phone:cancel', () => phoneMod.cancelPair());

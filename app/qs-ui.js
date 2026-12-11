@@ -2,7 +2,7 @@
 // Sök bland appar, filer, flikar, inställningar, anteckningar och snabbkommandon. Räknar också ut tal ("12*7+3").
 (function () {
   if (!window.island?.qs) return;
-  const SETTINGS = [['island', 'Ön (storlek och plats)'], ['look', 'Utseende och färger'], ['apps', 'Appar'], ['glimt', 'Glimt och påminnelser'], ['tabs', 'Flikar och ordning'], ['general', 'Allmänt'], ['keys', 'Kortkommandon'], ['claude', 'Claude Code'], ['proton', 'Mail, lösenord och VPN'], ['cal', 'Kalender och väder'], ['phone', 'Telefon'], ['music', 'Musik'], ['net', 'Nätverk och VPN'], ['fivem', 'FiveM-server'], ['about', 'Om appen och uppdateringar']];
+  const SETTINGS = [['island', 'Ön (storlek och plats)'], ['look', 'Utseende och färger'], ['apps', 'Appar'], ['glimt', 'Glimt och påminnelser'], ['tabs', 'Flikar och ordning'], ['general', 'Allmänt'], ['keys', 'Kortkommandon'], ['claude', 'Claude Code'], ['proton', 'Mail, lösenord och VPN'], ['cal', 'Kalender och väder'], ['phone', 'Telefon'], ['disk', 'Diskstädning'], ['music', 'Musik'], ['net', 'Nätverk och VPN'], ['fivem', 'FiveM-server'], ['about', 'Om appen och uppdateringar']];
   const ICON = { app: '🚀', file: '📄', dir: '📁', tab: '🧭', set: '⚙', note: '📝', calc: '🧮', web: '🌐', cmd: '⚡' };
   const CMDS = [
     ['Lås datorn', 'lås windows l', () => island.lockPc()],

@@ -103,6 +103,7 @@ function draw() {
     gpu: () => P.pill.gpu && SYS.gpu != null && `<span class="${SYS.gpu >= 85 ? 'hot' : ''}">GPU ${SYS.gpu}%</span>`,
     fivem: () => P.pill.fivem && window.FX?.set && `<span class="${FX.online ? '' : 'hot'}">${FX.online ? '🎮 ' + FX.clients + '/' + (FX.max || '?') : '🎮 nere'}</span>`,
     vpn: () => P.pill.vpn && window.VPNS && `<span class="${VPNS.on ? 'vpnon' : 'hot'}">${VPNS.on ? '🛡 VPN' : '⚠ Ingen VPN'}</span>`,
+    devbat: () => P.pill.devbat && (window.DEVBAT || [])[0] && `<span class="${DEVBAT[0].level <= 15 ? 'hot' : ''}">${devIcon(DEVBAT[0])} ${DEVBAT[0].level}%</span>`,
     phonebat: () => P.pill.phonebat && window.PHONEBAT && `<span class="${PHONEBAT.level <= 15 && !PHONEBAT.plugged ? 'hot' : ''}">📱 ${PHONEBAT.level}%${PHONEBAT.plugged ? '⚡' : ''}</span>`,
     ping: () => P.pill.ping && P.netPing && window.PINGV !== undefined && (PINGV == null ? '<span class="hot">Ping –</span>' : `<span class="${PINGV > 120 ? 'hot' : ''}">${Math.round(PINGV)} ms</span>`),
     battery: () => P.pill.battery && BAT && `${BAT.charging ? '⚡' : ''}${Math.round(BAT.level * 100)}%` };
@@ -534,7 +535,7 @@ function widgetHtml(w, s, st) {
     case 'next': { const nx = [...(D?.events || []), ...(ICS || [])].filter(e => e.at > Date.now()).sort((a, b) => a.at - b.at)[0];
       return `<div class="${cls}" data-go="cal"><div class="k">NÄSTA</div>${nx ? `<div class="big ell" style="font-size:min(17px,16cqh,9cqw)">${esc(nx.title)}</div><div class="sub">${new Date(nx.at).toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric' })} · ${nx.allDay ? 'heldag' : fmtClock(new Date(nx.at))}</div>` : '<div class="sub">Inget inbokat</div>'}</div>`; }
     case 'system': { const bar = (l, v, c) => `<div class="sysr"><span>${l}</span><div class="mini" style="--c:${v > 85 ? '#ff5d73' : c}"><i style="width:${v}%"></i></div><b>${v}%</b></div>`;
-      return `<div class="${cls}"><div class="k">DATOR</div><div class="sysg">${bar('CPU', SYS.cpu, '#19b37a')}${bar('RAM', SYS.ram, '#2f8cff')}${SYS.gpu != null ? bar('GPU', SYS.gpu, '#e8b22d') : ''}</div></div>`; }
+      return `<div class="${cls}"><div class="k">DATOR</div><div class="sysg">${bar('CPU', SYS.cpu, '#19b37a')}${bar('RAM', SYS.ram, '#2f8cff')}${SYS.gpu != null ? bar('GPU', SYS.gpu, '#e8b22d') : ''}${(window.DEVBAT || []).length ? `<div class="devb">${DEVBAT.slice(0, 3).map(d => `<span class="${d.level <= 15 ? 'hot' : ''}" title="${esc(d.name)}">${devIcon(d)} ${d.level}%</span>`).join('')}</div>` : ''}</div></div>`; }
     case 'note': { const n = (D?.notes || [])[0]; return `<div class="${cls}" data-go="notes"><div class="k">ANTECKNING</div><div class="sub" style="white-space:normal;max-height:70%;overflow:hidden">${n ? esc(n.text.slice(0, 160)) : 'Ingen anteckning än'}</div></div>`; }
     case 'apps': { const list = (P.apps || []).filter(a => a.dock).slice(0, 12); return `<div class="${cls}" style="cursor:default">${list.length ? `<div class="appg">${list.map(a => `<div class="dk" data-app="${esc(a.id)}" title="${esc(a.name)}">${APPICONS?.[a.id] ? `<img src="${APPICONS[a.id]}">` : `<span>${esc((a.name[0] || '?').toUpperCase())}</span>`}</div>`).join('')}</div>` : '<div class="k">APPAR</div><div class="sub">Lägg till i inställningar</div>'}</div>`; }
   }
@@ -837,3 +838,19 @@ function navFit() {
   nv.querySelector('button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 try { new ResizeObserver(() => navFit()).observe($('nav')); } catch {}
+
+// Bluetooth-enheternas batteri (hörlurar, mus …): visas i DATOR-rutan och som piller; säger till under 15 %
+function devIcon(d) { const n = (d.name + ' ' + d.cls).toLowerCase(); return /mus|mouse/.test(n) ? '🖱' : /tangent|keyboard|keys/.test(n) ? '⌨' : /controller|gamepad|xbox|dualsense|dualshock|pad/.test(n) ? '🎮' : /audio|buds|head|hörlur|pods|arctis|wh-|wf-|jbl|sony|bose|sound/.test(n) ? '🎧' : '🔋'; }
+(function () {
+  if (!window.island?.devbat) return;
+  const warned = new Set();
+  const take = list => {
+    window.DEVBAT = list || [];
+    for (const d of window.DEVBAT) {
+      if (d.level <= 15 && !warned.has(d.name)) { warned.add(d.name); say(`${devIcon(d)} ${d.name} har bara ${d.level}% batteri kvar`, { id: 'devbat', force: true, ms: 9000, mood: 'wait' }); }
+      if (d.level >= 30) warned.delete(d.name);
+    }
+    try { if (tab === 'home') draw(); clock(); } catch {}
+  };
+  island.devbat.get().then(take); island.devbat.on(take);
+})();

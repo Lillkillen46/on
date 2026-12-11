@@ -17,7 +17,7 @@ const I = {
   look: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.5 0 1.5-2 .5-3s-.5-3 1.5-3h3a4 4 0 0 0 3.5-4"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/>',
   tabs: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 4v5"/>',
   keys: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/>',
-  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', disk: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   music: '<circle cx="7" cy="18" r="2.6"/><circle cx="18" cy="16" r="2.6"/><path d="M9.6 18V6l11-2.3v12.3"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', day: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   tool: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>', token: '<path d="M4 7h16M4 12h10M4 17h7"/>',
@@ -26,13 +26,13 @@ const I = {
   vpn: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', go: '<path d="M9 6l6 6-6 6"/>',
 };
 const ic = k => `<svg class="i" viewBox="0 0 24 24">${I[k]}</svg>`;
-const PAGES = [['ÖVERSIKT', [['home', 'Översikt'], ['feat', 'Mina funktioner'], ['stats', 'Statistik']]], ['ANPASSA', [['island', 'Ön'], ['look', 'Utseende'], ['apps', 'Appar'], ['glimt', 'Glimt och påminnelser'], ['tabs', 'Flikar och ordning'], ['general', 'Allmänt'], ['keys', 'Kortkommandon']]], ['KOPPLINGAR', [['claude', 'Claude Code'], ['proton', 'Mail, lösenord och VPN'], ['cal', 'Kalender och väder'], ['phone', 'Telefon'], ['music', 'Musik'], ['net', 'Nätverk och VPN'], ['fivem', 'FiveM-server']]], ['ÖVRIGT', [['about', 'Om appen']]]];
-const TITLE = { feat: 'Mina funktioner', setup: 'Välkommen till Claude Island', fivem: 'FiveM-server', net: 'Nätverk och VPN', glimt: 'Glimt och påminnelser', stats: 'Statistik', apps: 'Appar', look: 'Utseende', tabs: 'Flikar och ordning', home: 'Översikt', island: 'Ön', general: 'Allmänt', keys: 'Kortkommandon', claude: 'Claude Code', proton: 'Mail, lösenord och VPN', cal: 'Kalender och väder', phone: 'Telefon', music: 'Musik', about: 'Om appen' };
-const SUB = { feat: 'Bocka i det du vill ha', setup: 'Bocka i det du vill ha. Allt går att ändra sen.', fivem: 'Status, spelare och omstart av resurser', net: 'VPN-vakt, ping och hastighetstest', glimt: 'Husdjuret, pratbubblor, påminnelser och kläder', stats: 'Claude, fokus och spel dag för dag', apps: 'Appar på Hem och appar som startar automatiskt', look: 'Hemvy, klocka, färger och former', tabs: 'Välj vad som syns och i vilken ordning', home: 'Allt Claude Code gör, på ett ställe', island: 'Hur ön ser ut och vad den visar', general: 'Beteende, ljud och själva appen', keys: 'Snabbtangenter som fungerar överallt', claude: 'Kopplingen till Claude Code', proton: 'Välj vilket program varje ruta öppnar', cal: 'Proton- och Google-kalender och vädret', phone: 'Notiser från din Android-telefon, krypterade', music: 'Det som spelas och låttext', about: 'Vad appen gör och inte gör' };
+const PAGES = [['ÖVERSIKT', [['home', 'Översikt'], ['feat', 'Mina funktioner'], ['stats', 'Statistik']]], ['ANPASSA', [['island', 'Ön'], ['look', 'Utseende'], ['apps', 'Appar'], ['glimt', 'Glimt och påminnelser'], ['tabs', 'Flikar och ordning'], ['general', 'Allmänt'], ['keys', 'Kortkommandon']]], ['KOPPLINGAR', [['claude', 'Claude Code'], ['proton', 'Mail, lösenord och VPN'], ['cal', 'Kalender och väder'], ['phone', 'Telefon'], ['disk', 'Diskstädning'], ['music', 'Musik'], ['net', 'Nätverk och VPN'], ['fivem', 'FiveM-server']]], ['ÖVRIGT', [['about', 'Om appen']]]];
+const TITLE = { feat: 'Mina funktioner', setup: 'Välkommen till Claude Island', fivem: 'FiveM-server', net: 'Nätverk och VPN', glimt: 'Glimt och påminnelser', stats: 'Statistik', apps: 'Appar', look: 'Utseende', tabs: 'Flikar och ordning', home: 'Översikt', island: 'Ön', general: 'Allmänt', keys: 'Kortkommandon', claude: 'Claude Code', proton: 'Mail, lösenord och VPN', cal: 'Kalender och väder', phone: 'Telefon', disk: 'Diskstädning', music: 'Musik', about: 'Om appen' };
+const SUB = { feat: 'Bocka i det du vill ha', setup: 'Bocka i det du vill ha. Allt går att ändra sen.', fivem: 'Status, spelare och omstart av resurser', net: 'VPN-vakt, ping och hastighetstest', glimt: 'Husdjuret, pratbubblor, påminnelser och kläder', stats: 'Claude, fokus och spel dag för dag', apps: 'Appar på Hem och appar som startar automatiskt', look: 'Hemvy, klocka, färger och former', tabs: 'Välj vad som syns och i vilken ordning', home: 'Allt Claude Code gör, på ett ställe', island: 'Hur ön ser ut och vad den visar', general: 'Beteende, ljud och själva appen', keys: 'Snabbtangenter som fungerar överallt', claude: 'Kopplingen till Claude Code', proton: 'Välj vilket program varje ruta öppnar', cal: 'Proton- och Google-kalender och vädret', phone: 'Notiser från din Android-telefon, krypterade', disk: 'Se vad som tar plats och töm skräp', music: 'Det som spelas och låttext', about: 'Vad appen gör och inte gör' };
 const LBL = { working: 'Jobbar', waiting: 'Väntar på dig', done: 'Klar', idle: 'Redo', ended: 'Avslutad' };
 const EV = { SessionStart: 'Session start', UserPromptSubmit: 'Din prompt', PreToolUse: 'Verktyg', PostToolUse: 'Verktyg klart', Notification: 'Behöver dig', Stop: 'Jobb klart', SessionEnd: 'Session slut' };
 const ACCENTS = ['#d4733a', '#e0457b', '#7a5cff', '#2f8cff', '#19b37a', '#e8b22d'];
-let ST = {}, AICON = {}, ALIST = null, AQ = '', EDITPOS = false, MUS = null, DISP = [], KS = {}, REC = '', ICSI = {}, PHS = null, PHQ = null, PHT = 0, WXI = null, mail = { set: false }, mailMsg = '', page = 'home', P = {}, snap = { sessions: [], feed: [], jobsToday: 0 }, prot = {}, hooks = {}, q = '', SYS = { cpu: 0, ram: 0 };
+let ST = {}, AICON = {}, ALIST = null, AQ = '', EDITPOS = false, MUS = null, DISP = [], KS = {}, REC = '', ICSI = {}, DISK = null, DISKBUSY = false, DISKMSG = '', PHS = null, PHQ = null, PHT = 0, WXI = null, mail = { set: false }, mailMsg = '', page = 'home', P = {}, snap = { sessions: [], feed: [], jobsToday: 0 }, prot = {}, hooks = {}, q = '', SYS = { cpu: 0, ram: 0 };
 
 function side() {
   $('sidenav').innerHTML = PAGES.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([k, l]) => `<div class="nav ${k === page ? 'on' : ''}" data-p="${k}">${ic(k)}${l}</div>`).join('')).join('');
@@ -86,7 +86,7 @@ function draw0() {
     $('p-island').innerHTML = `<p class="sub">Bestäm själv vad den visar och hur den beter sig. Ändringar syns direkt.</p>
     <div class="box" style="margin-bottom:16px"><div class="prev"><div class="pill"><div class="l"><i class="ring ${s?.status || ''}"></i>${pl.status ? (s ? LBL[s.status] : 'Redo') : ''}</div><div class="r">${items.join('<i>·</i>')}</div></div></div>
       <div class="set"><div><b>Visa när den är ihopfälld</b><div class="d">Välj det du vill se utan att öppna ön.</div></div>
-        <div class="chk">${[['status', 'Claude-status'], ['fivem', 'FiveM-spelare'], ['music', 'Låt som spelas'], ['lyrics', 'Låttext'], ['mail', 'Olästa mail'], ['clock', 'Klocka'], ['battery', 'Batteri'], ['jobs', 'Jobb idag'], ['cpu', 'CPU'], ['ram', 'RAM'], ['gpu', 'GPU'], ['vpn', 'VPN-status'], ['ping', 'Ping'], ['phonebat', 'Telefonens batteri']].map(([k, l]) => `<label><input type="checkbox" data-pill="${k}" ${pl[k] ? 'checked' : ''}>${l}</label>`).join('')}</div></div></div>
+        <div class="chk">${[['status', 'Claude-status'], ['fivem', 'FiveM-spelare'], ['music', 'Låt som spelas'], ['lyrics', 'Låttext'], ['mail', 'Olästa mail'], ['clock', 'Klocka'], ['battery', 'Batteri'], ['jobs', 'Jobb idag'], ['cpu', 'CPU'], ['ram', 'RAM'], ['gpu', 'GPU'], ['vpn', 'VPN-status'], ['ping', 'Ping'], ['phonebat', 'Telefonens batteri'], ['devbat', 'Hörlurar/mus-batteri']].map(([k, l]) => `<label><input type="checkbox" data-pill="${k}" ${pl[k] ? 'checked' : ''}>${l}</label>`).join('')}</div></div></div>
     ${grp('UTSEENDE', [
       row('Storlek', 'Hur stor ön är när den är utfälld.', seg('size', [['compact', 'Kompakt'], ['normal', 'Normal'], ['large', 'Stor']])),
       row('Stil', 'Fäst mot skärmens överkant, eller svävande en bit ner.', seg('style', [['attached', 'Fäst'], ['floating', 'Svävande']])),
@@ -225,7 +225,7 @@ function draw0() {
   }
   if (page === 'tabs') {
     const TN = { home: 'Hem', claude: 'Claude', music: 'Musik', pet: 'Husdjur', jul: 'Julkalender', net: 'Nät', fivem: 'FiveM', phone: 'Telefon', games: 'Spel', focus: 'Fokus', tray: 'Fack', clips: 'Urklipp', notes: 'Anteckningar', cal: 'Kalender', proton: 'Proton', set: 'Inställningar' };
-    const PN = { fivem: 'FiveM-spelare', status: 'Claude-status', music: 'Låt som spelas', lyrics: 'Låttext', mail: 'Olästa mail', clock: 'Klocka', jobs: 'Jobb idag', cpu: 'CPU', ram: 'RAM', gpu: 'GPU', battery: 'Batteri', vpn: 'VPN-status', ping: 'Ping', phonebat: 'Telefonens batteri' };
+    const PN = { fivem: 'FiveM-spelare', status: 'Claude-status', music: 'Låt som spelas', lyrics: 'Låttext', mail: 'Olästa mail', clock: 'Klocka', jobs: 'Jobb idag', cpu: 'CPU', ram: 'RAM', gpu: 'GPU', battery: 'Batteri', vpn: 'VPN-status', ping: 'Ping', phonebat: 'Telefonens batteri', devbat: 'Hörlurar/mus-batteri' };
     const DEF = { fivem: '#f08c00', net: '#2fb380', jul: '#c92a2a', pet: '#7a5cff', games: '#7a5cff', apps: '#19b37a', home: P.accent, claude: P.accent, music: '#e0457b', focus: '#5b3fd6', tray: '#8a8a96', clips: '#3a3a48', notes: '#c9a227', cal: '#2f8cff', proton: '#6d4aff', set: '#3a3a48' };
     const order = [...P.tabs, ...Object.keys(TN).filter(k => !P.tabs.includes(k))];
     const TD = { home: ['🏠', 'Klocka och widgets'], claude: ['✳', 'Status, chatt och tidslinje för Claude Code'], music: ['🎵', 'Det som spelas, med omslag och låttext'], pet: ['🐾', 'Husdjuret Glimt'], jul: ['🎄', 'Julkalender i december'],
@@ -374,6 +374,17 @@ function draw0() {
       row('Glimt-vänner', 'Se polarnas Glimt i Glimt-fliken (👥 Vänner), tävla om XP, vinka och skicka godis. Bara husdjurets namn, färg, kläder, nivå och XP plus ditt smeknamn skickas, krypterat via ntfy.sh.', sw(P.friendsOn, 'data-tg="friendsOn"')),
       row('Ditt smeknamn', 'Det dina vänner ser bredvid din Glimt.', `<div class="sws"><input type="text" id="nick" value="${esc(P.nick || '')}" maxlength="24" placeholder="${esc(P.name || 'Ditt namn')}" style="width:180px"><button class="btn" data-act="nick">Spara</button></div>`),
     ]));
+  }
+  if (page === 'disk') {
+    const D2 = DISK, gb = b => b >= 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.round(b / 1e6) + ' MB';
+    if (!D2) { $('p-disk').innerHTML = grp('DISKSTÄDNING', [row('Mät', 'Räknar hur mycket plats temp, cache och gamla nedladdningar tar. Tar en stund. Inget tas bort förrän du trycker Töm.', `<button class="btn" data-act="dmeasure">${DISKBUSY ? 'Mäter…' : 'Mät nu'}</button>`)]); }
+    else {
+      const total = D2.cats.reduce((a, c) => a + c.size, 0), dr = D2.drive;
+      $('p-disk').innerHTML = (dr ? grp('DISKEN', [row(`${esc(dr.root)} · ${gb(dr.free)} ledigt av ${gb(dr.total)}`, `<div class="dbar"><i style="width:${Math.round((1 - dr.free / dr.total) * 100)}%"></i></div>`, `<button class="btn g" data-act="dmeasure">${DISKBUSY ? 'Mäter…' : 'Mät igen'}</button>`)]) : '')
+        + grp(`GÅR ATT TÖMMA · ${gb(total)}`, D2.cats.filter(c => c.size > 1e6).map(c => row(`${esc(c.name)} · <b>${gb(c.size)}</b>`, esc(c.desc), `<button class="btn" data-dclean="${c.id}" data-dname="${esc(c.name)}" data-dsize="${gb(c.size)}" ${DISKBUSY ? 'disabled' : ''}>Töm</button>`)).concat(D2.cats.every(c => c.size <= 1e6) ? [row('Inget att tömma', 'Allt ser rent ut.', '')] : []))
+        + (D2.big.length ? grp('STÖRSTA MAPPARNA I DIN ANVÄNDARMAPP', D2.big.map(b => row(esc(b.name), '', `<span class="d">${gb(b.size)}</span>`))) : '')
+        + (DISKMSG ? `<div class="box" style="padding:12px 16px">${DISKMSG}</div>` : '');
+    }
   }
   if (page === 'phone') {
     const S = PHS || {}, ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'nyss' : m < 60 ? m + ' min sedan' : m < 1440 ? Math.round(m / 60) + ' h sedan' : Math.round(m / 1440) + ' d sedan'; };
@@ -556,6 +567,7 @@ document.addEventListener('click', async e => {
     if (a === 'tcreset') return save({ tabColors: null });
     if (a === 'phpair') { PHQ = await island.phone.pair(); clearTimeout(PHT); PHT = setTimeout(() => { PHQ = null; if (page === 'phone') draw(); }, PHQ.until - Date.now()); return draw(); }
     if (a === 'phcancel') { PHQ = null; await island.phone.cancel(); return draw(); }
+    if (a === 'dmeasure') { DISKBUSY = true; DISKMSG = ''; draw(); DISK = await island.disk.measure() || DISK; DISKBUSY = false; return draw(); }
     if (a === 'phclear') { await island.phone.clear(); return; }
     if (a === 'nick') return save({ nick: $('nick').value.trim() });
     if (a === 'phtext') { const v = $('phtxt').value.trim(); if (!v) return; await island.phone.text(v); $('phtxt').value = ''; act.textContent = 'Skickad ✓'; setTimeout(() => { act.textContent = 'Skicka'; }, 2000); return; }
@@ -564,6 +576,12 @@ document.addEventListener('click', async e => {
     if (a === 'icsG') return save({ icsG: $('icsG').value.trim() });
     if (a === 'icsr') { ICSI = await island.ics.refresh(); return draw(); }
     if (a === 'city') return save({ city: $('city').value.trim(), weatherOn: true }); }
+  const dc = t.closest('[data-dclean]'); if (dc) {
+    if (!confirm(`Töm ${dc.dataset.dname} (${dc.dataset.dsize})?\n\nCache och temp raderas (de byggs upp igen). Gamla nedladdningar flyttas till papperskorgen. Filer som används just nu hoppas över.`)) return;
+    DISKBUSY = true; draw(); const r = await island.disk.clean(dc.dataset.dclean);
+    DISKMSG = r?.error ? 'Gick inte: ' + esc(r.error) : `✓ Frigjorde ${r.freed >= 1e9 ? (r.freed / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.round(r.freed / 1e6) + ' MB'}${r.skipped ? ` · ${r.skipped} filer används just nu och hoppades över` : ''}.`;
+    DISK = await island.disk.measure() || DISK; DISKBUSY = false; return draw();
+  }
   const prm = t.closest('[data-phrm]'); if (prm) { await island.phone.remove(prm.dataset.phrm); return; }
   const pmu = t.closest('[data-phmute]'); if (pmu) { await island.phone.mute(pmu.dataset.phmute, !(PHS?.muted || []).includes(pmu.dataset.phmute)); return; }
   const tg2 = t.closest('[data-tg2]'); if (tg2) return save({ [tg2.dataset.tg2]: P[tg2.dataset.tg2] === false });
@@ -666,6 +684,7 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey && e.key.toLowerCase(
   PHS = await island.phone.state(); island.phone.on(x => { const wasPair = PHS?.pairing; PHS = x; if (wasPair && !x.pairing) PHQ = null; if (page === 'phone' && !document.activeElement?.closest?.('#p-phone input')) draw(); });
   document.addEventListener('change', async e => { const i = e.target.closest?.('[data-phname]'); if (i && i.value.trim()) { await island.phone.rename(i.dataset.phname, i.value.trim()); i.blur(); } });
   document.addEventListener('keydown', e => { const i = e.target.closest?.('[data-phname]'); if (i && e.key === 'Enter') i.blur(); });
+  DISK = await island.disk.last();
   ICSI = await island.ics.get(); island.ics.on(x => { ICSI = x; if (page === 'cal') draw(); });
   WXI = await island.weather.get(); island.weather.on(w => { WXI = w; if (page === 'cal') draw(); });
   draw();

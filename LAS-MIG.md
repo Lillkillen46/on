@@ -275,3 +275,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v86
 - Telefonnotiser syns nu även när du spelar eller har något i helskärm: ön visas en stund ovanpå (utan att ta fokus från spelet). Stör ej stoppar dem fortfarande. Går att stänga av: Inställningar → Telefon → Notiser i spel och helskärm.
+
+## v87 – Batterivakt och diskstädning
+- **Hörlurar, mus, tangentbord och handkontroll:** batteriet syns i DATOR-rutan på Hem (och som piller om du vill). Ön säger till när något har under 15 %. Fungerar för Bluetooth-enheter som Windows själv visar batteri för.
+- **Diskstädning** (Inställningar → Diskstädning): visar ledigt utrymme, hur mycket temp, webbläsar-/Discord-/FiveM-/Spotify-cache, shader-cache, utvecklarcache, kraschrapporter och gamla nedladdningar tar, och de största mapparna. **Töm** frågar först. Cache raderas, gamla nedladdningar går till papperskorgen. Filer som används hoppas över.

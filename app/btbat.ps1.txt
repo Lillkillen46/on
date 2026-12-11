@@ -1,0 +1,11 @@
+# Batteri på Bluetooth-enheter (hörlurar, mus, tangentbord, handkontroll) som Windows själv känner till.
+# Samma värde som Windows visar under Inställningar → Bluetooth och enheter. Skriver en rad JSON.
+$ErrorActionPreference = 'SilentlyContinue'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$key = '{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2'
+$out = @()
+Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -match '^(BTHENUM|BTHLE|BTHLEDEVICE|BTHHFENUM)' -and $_.Status -eq 'OK' } | ForEach-Object {
+  $b = (Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName $key).Data
+  if ($b -ne $null -and [int]$b -ge 0 -and [int]$b -le 100) { $out += [pscustomobject]@{ n = [string]$_.FriendlyName; b = [int]$b; c = [string]$_.Class } }
+}
+Write-Output (ConvertTo-Json -Compress -InputObject @($out))
