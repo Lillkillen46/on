@@ -55,6 +55,8 @@ contextBridge.exposeInMainWorld('island', {
     on: f => ipcRenderer.on('fivem', (_e, x) => f(x)), onChange: f => ipcRenderer.on('fivem-change', (_e, x) => f(x)) },
   diag: { copy: () => ipcRenderer.invoke('diag:copy'), open: () => ipcRenderer.invoke('diag:open') }, onUpdateFailed: f => ipcRenderer.on('update-failed', (_e, x) => f(x)),
   onExplain: f => ipcRenderer.on('explain', (_e, t) => f(t)),
+  ocr: { on: f => ipcRenderer.on('ocr', (_e, v) => f(v)), start: () => ipcRenderer.send('snap:ocr'), translate: () => ipcRenderer.send('translate:clip') },
+  recog: { arm: () => ipcRenderer.send('recog:arm'), send: b => ipcRenderer.invoke('recog:send', b), open: u => ipcRenderer.invoke('recog:open', u), onStart: f => ipcRenderer.on('recog:start', () => f()) },
   copyText: t => ipcRenderer.invoke('copy:text', t),
   liteInfo: () => ipcRenderer.invoke('lite:info'),
   idle: () => ipcRenderer.invoke('sys:idle'), notify: (t, b) => ipcRenderer.invoke('notify', t, b), bubble: r => ipcRenderer.send('win:bubble', r),

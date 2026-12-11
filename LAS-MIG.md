@@ -283,3 +283,10 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v88 – Fönsterlayouter
 - Inställningar → **Fönsterlayouter**: ställ fönstren som du vill, ge layouten ett namn och spara. **Använd** flyttar tillbaka allt (plats, storlek, maximerat). Kan starta program som inte är igång.
 - Använd en layout via snabbsöket (skriv namnet) eller ett kortkommando (Fönsterlayout 1–4 under Kortkommandon).
+
+## v89 – Text från bild, översätt urklipp, vilken låt
+- **Text från bild** (Ctrl+Alt+T): dra en ruta runt valfri text på skärmen. Windows egen textigenkänning läser den på datorn (inget skickas iväg) och texten hamnar i urklipp. Knappar för att översätta eller fråga Claude om den.
+- **Översätt urklipp** (Ctrl+Alt+Y): kopiera text på ett annat språk, tryck kortkommandot, Claude översätter till svenska (svenska blir engelska).
+- **Vilken låt är det här?** (Ctrl+Alt+J): ön lyssnar på datorns ljud i 8 sekunder, bara när du ber om det, och AudD känner igen låten. Knapp för att öppna den i Spotify. Utan egen nyckel cirka 10 gånger per dag; egen gratisnyckel under Inställningar → Musik.
+- Alla tre finns också i snabbsöket.
+- Fix: kortkommandot "Förklara kopierad text" läste inte urklippet efter Electron-uppdateringen.

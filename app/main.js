@@ -20,14 +20,14 @@ const settingsPath = () => path.join(os.homedir(), '.claude', 'settings.json');
 const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsPath(), 'utf8')); } catch { return {}; } };
 
 let win, setWin;
-const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F', search: 'Control+Alt+K', layout1: '', layout2: '', layout3: '', layout4: '' };
+const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F', search: 'Control+Alt+K', ocr: 'Control+Alt+T', recog: 'Control+Alt+J', translate: 'Control+Alt+Y', layout1: '', layout2: '', layout3: '', layout4: '' };
 const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'phone', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
 const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping', 'phonebat', 'devbat'];
 const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'system', 'proton'];
 const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
 const WIDGET_TYPES = ['pet', 'fivem', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
-  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, devBat: true, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false, devbat: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
+  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, devBat: true, auddToken: '', friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false, devbat: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
   petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, lite: 'auto', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
@@ -110,7 +110,7 @@ function setPrefs(part) {
   prefs.customX = Math.round(+prefs.customX || 0); prefs.customY = Math.max(0, Math.round(+prefs.customY || 0));
   prefs.delay = Math.min(5000, Math.max(200, Number(prefs.delay) || 700));
   if (!/^#[0-9a-f]{6}$/i.test(prefs.accent)) prefs.accent = DEFAULTS.accent;
-  prefs.name = String(prefs.name || '').slice(0, 40); prefs.nick = String(prefs.nick || '').slice(0, 24);
+  prefs.name = String(prefs.name || '').slice(0, 40); prefs.auddToken = /^[A-Za-z0-9]{0,64}$/.test(String(prefs.auddToken || '')) ? String(prefs.auddToken || '') : ''; prefs.nick = String(prefs.nick || '').slice(0, 24);
   fs.writeFileSync(prefsFile(), JSON.stringify(prefs, null, 2));
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('prefs', prefs);
   place(lastKind);
@@ -419,10 +419,13 @@ function registerKeys() {
   const k = getPrefs().keys;
   for (const [name, acc] of Object.entries(k)) {
     if (!acc) continue;
-    const fn = name === 'explain' ? () => { if (!win) return; const t = clipboard.readText().trim(); win.show(); win.webContents.send('explain', t.slice(0, 8000)); }
+    const fn = name === 'explain' ? async () => { if (!win) return; const t = await clipText(); win.show(); win.webContents.send('explain', t.slice(0, 8000)); }
       : name === 'snap' ? () => startSnap() : name === 'open' ? () => { if (!win) return; win.show(); win.webContents.send('goto', 'home'); }
       : name === 'tuck' ? () => { if (!win) return; win.isVisible() ? win.hide() : win.show(); }
       : /^layout[1-4]$/.test(name) ? async () => { const l = layLoad()[Number(name.slice(-1)) - 1]; if (!l) return; const r = await layApply(l.id); send('layout:done', r); }
+      : name === 'ocr' ? () => startSnap('ocr')
+      : name === 'recog' ? () => { if (!win) return; win.showInactive(); win.webContents.send('recog:start'); }
+      : name === 'translate' ? translateClip
       : name === 'search' ? () => { if (!win) return; win.show(); win.focus(); win.webContents.focus(); win.webContents.send('qs:open'); }
       : () => { if (!win) return; win.show(); win.webContents.send('goto', name); };
     let ok = false; try { ok = globalShortcut.register(acc, fn); } catch {}
@@ -512,7 +515,7 @@ setInterval(async () => { const p = getPrefs(); if (p.netPing && p.pill.ping) { 
 // ================= musikpuls: systemljudet analyseras lokalt i ön, inget spelas in eller sparas =================
 app.whenReady().then(() => {
   session.defaultSession.setDisplayMediaRequestHandler(async (req, cb) => {
-    try { if (!win || !req.frame || !/index\.html/.test(req.frame.url) || getPrefs().pulse !== 'beat') return cb({});
+    try { if (!win || !req.frame || !/index\.html/.test(req.frame.url) || (getPrefs().pulse !== 'beat' && Date.now() > recogArmed)) return cb({});
       const s = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } }); cb({ video: s[0], audio: 'loopback' }); } catch { cb({}); }
   });
 });
@@ -898,6 +901,41 @@ app.whenReady().then(() => { diskMod = require('./disk.cjs').create({ app, shell
 ipcMain.handle('disk:measure', async () => { if (diskBusy) return null; diskBusy = true; try { return await diskMod.measure(); } finally { diskBusy = false; } });
 ipcMain.handle('disk:last', () => diskMod?.last() || null);
 ipcMain.handle('disk:clean', async (_e, id) => { if (diskBusy) return { error: 'håller redan på' }; diskBusy = true; try { return await diskMod.clean(String(id)); } catch (e) { return { error: e.message }; } finally { diskBusy = false; } });
+// ---- text från bild (ocr.ps1.txt, Windows egen OCR) ----
+function ocrImage(img) {
+  try { if (win && !win.isDestroyed()) { win.showInactive(); place(lastKind); } } catch {}
+  if (process.platform !== 'win32') return send('ocr', { error: 'bara på Windows' });
+  const s = img.getSize(); if (s.width * 2 <= 2600 && s.height * 2 <= 2600 && s.width < 1000) img = img.resize({ width: s.width * 2, quality: 'best' }); // små utsnitt läses bättre förstorade
+  const png = path.join(app.getPath('temp'), 'ci-ocr.png'), file = path.join(app.getPath('userData'), 'ocr.ps1');
+  try { fs.writeFileSync(png, img.toPNG()); fs.writeFileSync(file, '\ufeff' + fs.readFileSync(path.join(__dirname, 'ocr.ps1.txt'), 'utf8')); } catch (e) { return send('ocr', { error: e.message }); }
+  send('ocr', { busy: true });
+  require('node:child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', file, png], { windowsHide: true, timeout: 30000, maxBuffer: 2e6 }, (err, out, serr) => {
+    try { fs.unlinkSync(png); } catch {}
+    const text = String(out || '').trim();
+    if (err && !text) { const e = (String(serr).match(/FEL: (.*)/) || [])[1] || 'kunde inte läsa texten'; logw('ocr', e); return send('ocr', { error: e }); }
+    if (text) clipboard.writeText(text);
+    send('ocr', { text });
+  });
+}
+// ---- låtigenkänning: 8 s systemljud spelas in i ön (bara när du ber om det) och skickas till AudD ----
+let recogArmed = 0;
+ipcMain.on('snap:ocr', () => startSnap('ocr'));
+async function clipText() { try { const t = await clipboard.readText(); return typeof t === 'string' ? t.trim() : ''; } catch { return ''; } }
+async function translateClip() { if (!win || win.isDestroyed()) return; const t = await clipText(); if (!win || win.isDestroyed()) return; win.show(); win.webContents.send('explain', { t: t.slice(0, 8000), style: 'translate' }); }
+ipcMain.on('translate:clip', translateClip);
+ipcMain.on('recog:arm', () => { recogArmed = Date.now() + 15000; });
+ipcMain.handle('recog:send', async (_e, bytes) => {
+  try {
+    const buf = Buffer.from(bytes); if (buf.length < 2000 || buf.length > 3e6) return { error: 'för kort inspelning' };
+    const fd = new FormData(); fd.append('api_token', getPrefs().auddToken || 'test'); fd.append('return', 'spotify,apple_music'); fd.append('file', new Blob([buf], { type: 'audio/webm' }), 'clip.webm');
+    const r = await fetch('https://api.audd.io/', { method: 'POST', body: fd, signal: AbortSignal.timeout(25000) }); const j = await r.json();
+    if (j.status !== 'success') return { error: j.error?.error_message || 'AudD svarade inte', limit: [900, 901, 902].includes(j.error?.error_code) || /limit|token/i.test(j.error?.error_message || '') };
+    if (!j.result) return { none: true };
+    const x = j.result, link = [x.spotify?.external_urls?.spotify, x.song_link, x.apple_music?.url].find(u => /^https:\/\//.test(u || '')) || '';
+    return { artist: String(x.artist || '').slice(0, 80), title: String(x.title || '').slice(0, 120), album: String(x.album || '').slice(0, 80), year: String(x.release_date || '').slice(0, 4), link };
+  } catch (e) { return { error: e.name === 'TimeoutError' ? 'det tog för lång tid' : e.message }; }
+});
+ipcMain.handle('recog:open', (_e, url) => { if (/^https:\/\/(open\.spotify\.com|lis\.tn|song\.link|music\.apple\.com|www\.song\.link)\//.test(String(url))) shell.openExternal(String(url)); });
 // ---- fönsterlayouter (layout.ps1.txt) ----
 const layFile = () => path.join(app.getPath('userData'), 'layouter.json');
 const layLoad = () => { try { const x = JSON.parse(fs.readFileSync(layFile(), 'utf8')); return Array.isArray(x) ? x : []; } catch { return []; } };
@@ -1367,8 +1405,10 @@ ipcMain.handle('stats:clear', () => { stats = {}; statsDirty = true; return stat
 
 // ================= skärmdump till Claude =================
 let snapWin = null, snapImg = null, snapDisp = null;
-async function startSnap() {
+let snapMode = 'claude';
+async function startSnap(mode) {
   if (snapWin && !snapWin.isDestroyed()) return;
+  snapMode = mode === 'ocr' ? 'ocr' : 'claude';
   snapDisp = win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
   const wasVisible = win && !win.isDestroyed() && win.isVisible(); try { if (wasVisible) win.hide(); } catch {}
   await new Promise(r => setTimeout(r, 220));
@@ -1384,7 +1424,7 @@ async function startSnap() {
   snapWin = new BrowserWindow({ ...snapDisp.bounds, frame: false, transparent: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, movable: false, fullscreenable: false, backgroundColor: '#000000', show: false,
     webPreferences: { preload: path.join(__dirname, 'snap-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   snapWin.setAlwaysOnTop(true, 'screen-saver');
-  snapWin.loadFile('snap.html'); snapWin.once('ready-to-show', () => { snapWin.show(); snapWin.focus(); });
+  snapWin.loadFile('snap.html', { query: { mode: snapMode } }); snapWin.once('ready-to-show', () => { snapWin.show(); snapWin.focus(); });
   snapWin.on('closed', () => { snapWin = null; setTimeout(() => { if (win && !win.isDestroyed()) { win.setAlwaysOnTop(true, 'screen-saver'); place(lastKind); } }, 150); });
 }
 ipcMain.handle('snap:image', () => snapImg ? snapImg.toDataURL() : '');
@@ -1394,6 +1434,7 @@ ipcMain.on('snap:done', (_e, r) => {
   const full = snapImg.getSize(), kx = full.width / snapDisp.bounds.width, ky = full.height / snapDisp.bounds.height;
   let img = snapImg.crop({ x: Math.round(r.x * kx), y: Math.round(r.y * ky), width: Math.max(1, Math.round(r.w * kx)), height: Math.max(1, Math.round(r.h * ky)) });
   const s = img.getSize(), max = 1600; if (Math.max(s.width, s.height) > max) img = img.resize(s.width >= s.height ? { width: max } : { height: max });
+  if (snapMode === 'ocr') return ocrImage(img);
   const png = img.toPNG().toString('base64');
   pendingImage = png;
   if (win && !win.isDestroyed()) { win.showInactive(); place(lastKind); win.webContents.send('goto', 'claude'); }

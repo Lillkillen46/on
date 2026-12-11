@@ -106,11 +106,14 @@ const EXPLAIN = {
   tech: 'Förklara det här tekniskt och noggrant på svenska. Är det kod: gå igenom vad den gör steg för steg och peka ut fel, risker eller saker som kan göras bättre.',
   translate: 'Översätt det här till svenska. Är det redan svenska, översätt till engelska. Svara bara med översättningen.',
 };
-island.onExplain(async t => {
-  const key = pretty0(P.keys?.explain);
+const explainFn = async t => {
+  let style = P.explainStyle; if (t && typeof t === 'object') { style = t.style || style; t = t.t; }
+  const key = pretty0(style === 'translate' && P.keys?.translate ? P.keys.translate : P.keys?.explain);
   if (!t) return say(`Kopiera texten först (Ctrl+C), tryck sedan ${key}.`, { id: 'expl', mood: 'wait', force: true, ms: 7000 });
   if (CH?.busy) return say('Claude svarar redan på något. Vänta en stund.', { id: 'expl', force: true, ms: 5000 });
   show('claude'); setSmall(false); pinned = 'chat';
-  await island.chat.send(`${EXPLAIN[P.explainStyle] || EXPLAIN.simple}\n\n"""\n${t}\n"""`);
-});
+  await island.chat.send(`${EXPLAIN[style] || EXPLAIN.simple}\n\n"""\n${t}\n"""`);
+};
+island.onExplain(explainFn);
+window.addEventListener("ci-explain", e => explainFn(e.detail));
 function pretty0(a) { return String(a || 'Ctrl+Alt+E').replace(/Control/g, 'Ctrl').replace(/\+/g, '+'); }

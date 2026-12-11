@@ -1,3 +1,4 @@
+if (new URLSearchParams(location.search).get("mode") === "ocr") document.getElementById("help").innerHTML = "Dra en ruta runt texten du vill kopiera · <b>Esc</b> avbryter · <b>Enter</b> tar hela skärmen";
 const bg = document.getElementById('bg'), sel = document.getElementById('sel'), dim = document.getElementById('dim'), sz = document.getElementById('sz');
 snapApi.image().then(u => { bg.style.backgroundImage = `url(${u})`; sel.style.backgroundImage = `url(${u})`; });
 let x0 = 0, y0 = 0, drag = false;

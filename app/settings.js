@@ -259,7 +259,7 @@ function draw0() {
     $('vol').onchange = e => save({ volume: +e.target.value });
   }
   if (page === 'keys') {
-    const names = [['open', 'Öppna ön'], ['tuck', 'Göm / visa ön'], ['snap', 'Skärmdump till Claude'], ['home', 'Hem'], ['music', 'Musik'], ['claude', 'Claude'], ['focus', 'Fokus'], ['clips', 'Urklipp'], ['notes', 'Anteckningar'], ['tray', 'Fack'], ['cal', 'Kalender'], ['net', 'Nät'], ['explain', 'Förklara kopierad text'], ['search', 'Snabbsök'], ['layout1', 'Fönsterlayout 1'], ['layout2', 'Fönsterlayout 2'], ['layout3', 'Fönsterlayout 3'], ['layout4', 'Fönsterlayout 4']];
+    const names = [['open', 'Öppna ön'], ['tuck', 'Göm / visa ön'], ['snap', 'Skärmdump till Claude'], ['home', 'Hem'], ['music', 'Musik'], ['claude', 'Claude'], ['focus', 'Fokus'], ['clips', 'Urklipp'], ['notes', 'Anteckningar'], ['tray', 'Fack'], ['cal', 'Kalender'], ['net', 'Nät'], ['explain', 'Förklara kopierad text'], ['search', 'Snabbsök'], ['ocr', 'Text från bild'], ['translate', 'Översätt urklipp'], ['recog', 'Vilken låt spelas?'], ['layout1', 'Fönsterlayout 1'], ['layout2', 'Fönsterlayout 2'], ['layout3', 'Fönsterlayout 3'], ['layout4', 'Fönsterlayout 4']];
     $('p-keys').innerHTML = grp('KORTKOMMANDON', names.map(([k, l]) => row(l, KS[k] === false ? '<span style="color:#ff8a8a">Fungerar inte: en annan app använder tangenterna</span>' : '',
       `<button class="kbd ${REC === k ? 'rec' : ''}" data-key="${k}">${REC === k ? 'Tryck tangenter…' : esc(pretty(P.keys?.[k] || '')) || '–'}</button>`))
       .concat(row('Alla tillbaka', 'Återställ alla kortkommandon.', '<button class="btn g" data-act="keyreset">Återställ</button>')));
@@ -331,11 +331,19 @@ function draw0() {
       row('Färg', 'Omslag: färgen tas från skivomslaget.', seg('pulseColor', [['cover', 'Från omslaget'], ['theme', 'Temafärgen']])),
       row('Styrka', '', sl('pulseStrength', 10, 100, 5, '%')),
     ]));
+    $('p-music').insertAdjacentHTML('beforeend', grp('VILKEN LÅT ÄR DET HÄR?', [
+      row('Så gör du', `Tryck ${esc(pretty(P.keys?.recog || '')) || 'kortkommandot'} (eller sök "låt" i Snabbsök). Ön lyssnar på datorns ljud i 8 sekunder, bara då, och skickar klippet till AudD som känner igen låten. Inget sparas på datorn.`, ''),
+      row('Egen AudD-nyckel', 'Utan nyckel går det cirka 10 gånger per dag. Gratis konto på dashboard.audd.io ger 300 sökningar. Nyckeln stannar på datorn.', `<div class="sws"><input type="password" id="auddToken" value="${esc(P.auddToken || '')}" maxlength="64" placeholder="Ingen (gratisläge)" style="width:180px" autocomplete="off"><button class="btn" data-act="audd">Spara</button></div>`),
+    ]));
   }
   if (page === 'claude') {
     $('p-claude').insertAdjacentHTML('beforeend', grp('FÖRKLARA DET HÄR', [
       row('Så gör du', `Markera text var som helst, kopiera (Ctrl+C) och tryck ${esc(pretty(P.keys?.explain || '')) || 'kortkommandot'}. Claude svarar i ön. Ön trycker aldrig tangenter åt dig, därför kopierar du själv.`, ''),
       row('Svar', '', seg('explainStyle', [['simple', 'Enkelt'], ['tech', 'Tekniskt'], ['translate', 'Översätt']])),
+    ]));
+    $('p-claude').insertAdjacentHTML('beforeend', grp('ÖVERSÄTT OCH LÄS TEXT', [
+      row('Översätt urklipp', `Kopiera text på ett annat språk och tryck ${esc(pretty(P.keys?.translate || '')) || 'kortkommandot'}. Claude översätter till svenska (är det redan svenska blir det engelska).`, ''),
+      row('Text från bild', `Tryck ${esc(pretty(P.keys?.ocr || '')) || 'kortkommandot'} och dra en ruta runt texten. Windows läser texten på datorn (inget skickas iväg) och den hamnar i urklipp. Funkar på bilder, videor, spel och skyddade PDF:er.`, ''),
     ]));
   }
   if (page === 'net') {
@@ -580,6 +588,7 @@ document.addEventListener('click', async e => {
     if (a === 'dmeasure') { DISKBUSY = true; DISKMSG = ''; draw(); DISK = await island.disk.measure() || DISK; DISKBUSY = false; return draw(); }
     if (a === 'phclear') { await island.phone.clear(); return; }
     if (a === 'nick') return save({ nick: $('nick').value.trim() });
+    if (a === 'audd') return save({ auddToken: $('auddToken').value.trim() });
     if (a === 'phtext') { const v = $('phtxt').value.trim(); if (!v) return; await island.phone.text(v); $('phtxt').value = ''; act.textContent = 'Skickad ✓'; setTimeout(() => { act.textContent = 'Skicka'; }, 2000); return; }
     if (a === 'phfile') { const r = await island.phone.file(); if (r?.ok) { act.textContent = 'Skickar ' + r.name + '…'; setTimeout(() => { act.textContent = 'Välj fil…'; }, 3000); } else if (r?.error) { act.textContent = r.error; } return; }
     if (a === 'ics') return save({ ics: $('ics').value.trim() });
