@@ -294,3 +294,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v90 – Färgväljare
 - **Färgväljare** (Ctrl+Alt+P, eller "färg" i snabbsöket): en lupp följer musen och visar färgkoden. Klicka så hamnar hex-koden i urklipp. Piltangenter flyttar en pixel (Shift = tio), Enter tar färgen, Esc avbryter.
 - Bubblan visar färgen och har knappar för att kopiera RGB eller HSL, eller välja en ny färg.
+
+## v91 – Servrar, temperaturer och laptopen
+- **Servrar** (ny flik): koppla din Pterodactyl-panel (Inställningar → Servrar, Client API-nyckel ptlc_…). Ön visar alla servrar med status, spelare (med namn), CPU, RAM och upptid, och du kan starta, stoppa och starta om (stoppa/omstart kräver två klick). Glimt säger till när en server går ner eller kommer upp. Finns som widget och i pillen.
+- **Temperaturer**: CPU- och GPU-temperatur (plus hotspot och fläktar) via LibreHardwareMonitor. Varning när det blir för varmt (gränser i inställningarna). Syns i Dator-widgeten och i pillen. Guide under Inställningar → Temperaturer.
+- **Laptopen** (Linux, t.ex. CachyOS): Inställningar → Laptop → Koppla laptop ger ett kommando att klistra in i laptopens terminal. Sedan: skicka text, länkar och filer åt båda hållen, krypterat. På laptopen: högerklicka på en fil → Skicka till datorn, `ci-laptop text "…"` eller `ci-laptop clip`. I ön: sök "laptop" i snabbsöket. Text funkar även hemifrån om Internet är påslaget för telefonen.

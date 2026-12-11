@@ -49,7 +49,7 @@ function reportBubble() {
   island.bubble({ x: r.left * k, y: r.top * k, w: r.width * k, h: r.height * k });
 }
 // Stör ej: inga bubblor (eller pip) från Glimt. Svar på sådant du själv gör visas ändå, viktiga varningar om du vill.
-const USER_IDS = /^(cfile|expl|ocr|recog|color|fxr|upderr|voice|buddy|food|rm-.*-t)$/, IMPORTANT_IDS = /^(vpn|fivem)$/;
+const USER_IDS = /^(cfile|expl|ocr|recog|color|lpq|srvc|srvp|fxr|upderr|voice|buddy|food|rm-.*-t)$/, IMPORTANT_IDS = /^(vpn|fivem)$/;
 function quietNow() { return Boolean(P.quiet || (P.quietFocus && fRun) || (P.quietFull && (document.body.classList.contains('ghost') || ISLAND_GAMES.playing()))); }
 function say(text, opt = {}) {
   if (!P.pet && !opt.force) return;

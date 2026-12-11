@@ -5,6 +5,7 @@ const n = x => (x || 0).toLocaleString('sv-SE');
 const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? s + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h'; };
 const LBL = { working: 'Jobbar', waiting: 'Väntar på dig', done: 'Klar', idle: 'Redo', ended: 'Avslutad' };
 const ICON = {
+  servers: '<rect x="4" y="4" width="16" height="6.5" rx="2"/><rect x="4" y="13.5" width="16" height="6.5" rx="2"/><circle cx="7.5" cy="7.25" r=".9"/><circle cx="7.5" cy="16.75" r=".9"/><path d="M11 7.25h5M11 16.75h5"/>',
   phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
   fivem: '<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 10.5v4M6 12.5h4"/><circle cx="15.5" cy="11.5" r=".9"/><circle cx="17.5" cy="13.5" r=".9"/>',
   mix: '<path d="M6 4v16M12 4v16M18 4v16"/><rect x="4" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="11" width="4" height="3" rx="1"/>',
@@ -31,8 +32,8 @@ const ICON = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"/>',
 };
 const ic = k => `<svg class="i" viewBox="0 0 24 24">${ICON[k]}</svg>`;
-const TABS = [['home', 'Hem'], ['claude', 'Claude'], ['music', 'Musik'], ['pet', 'Glimt'], ['jul', 'Jul'], ['games', 'Spel'], ['fivem', 'FiveM'], ['phone', 'Telefon'], ['net', 'Nät'], ['focus', 'Fokus'], ['tray', 'Fack'], ['clips', 'Klipp'], ['notes', 'Anteckn.'], ['cal', 'Kalender'], ['proton', 'Proton'], ['set', 'Inställn.']];
-const GLOW = { phone: '#19b37a', fivem: '#f08c00', mix: '#4dabf7', net: '#2fb380', jul: '#c92a2a', pet: '#7a5cff', games: '#7a5cff', apps: '#19b37a', tray: '#8a8a96', clips: '#3a3a48', notes: '#c9a227', cal: '#2f8cff', music: '#e0457b', home: '#d4733a', claude: '#d4733a', proton: '#6d4aff', focus: '#5b3fd6', set: '#3a3a48', waiting: '#ff3d5a', working: '#d4733a', done: '#1fbf75' };
+const TABS = [['home', 'Hem'], ['claude', 'Claude'], ['music', 'Musik'], ['pet', 'Glimt'], ['jul', 'Jul'], ['games', 'Spel'], ['fivem', 'FiveM'], ['servers', 'Servrar'], ['phone', 'Telefon'], ['net', 'Nät'], ['focus', 'Fokus'], ['tray', 'Fack'], ['clips', 'Klipp'], ['notes', 'Anteckn.'], ['cal', 'Kalender'], ['proton', 'Proton'], ['set', 'Inställn.']];
+const GLOW = { servers: '#3b82f6', phone: '#19b37a', fivem: '#f08c00', mix: '#4dabf7', net: '#2fb380', jul: '#c92a2a', pet: '#7a5cff', games: '#7a5cff', apps: '#19b37a', tray: '#8a8a96', clips: '#3a3a48', notes: '#c9a227', cal: '#2f8cff', music: '#e0457b', home: '#d4733a', claude: '#d4733a', proton: '#6d4aff', focus: '#5b3fd6', set: '#3a3a48', waiting: '#ff3d5a', working: '#d4733a', done: '#1fbf75' };
 let HOOKED = null, TALL = null;
 let P = { pill: { status: true, cpu: true, ram: true }, accent: '#d4733a', peek: true, delay: 700 }, SYS = { cpu: 0, ram: 0 };
 let tab = 'home', snap = { sessions: [], feed: [], jobsToday: 0 }, pinned = '', prot = {};
@@ -106,6 +107,9 @@ function draw() {
     devbat: () => P.pill.devbat && (window.DEVBAT || [])[0] && `<span class="${DEVBAT[0].level <= 15 ? 'hot' : ''}">${devIcon(DEVBAT[0])} ${DEVBAT[0].level}%</span>`,
     phonebat: () => P.pill.phonebat && window.PHONEBAT && `<span class="${PHONEBAT.level <= 15 && !PHONEBAT.plugged ? 'hot' : ''}">📱 ${PHONEBAT.level}%${PHONEBAT.plugged ? '⚡' : ''}</span>`,
     ping: () => P.pill.ping && P.netPing && window.PINGV !== undefined && (PINGV == null ? '<span class="hot">Ping –</span>' : `<span class="${PINGV > 120 ? 'hot' : ''}">${Math.round(PINGV)} ms</span>`),
+    servers: () => P.pill.servers && window.SRV?.set && SRV.servers?.length && (() => { const s = SRV.servers, down = s.filter(x => x.state !== 'running').length, pl = s.reduce((a, x) => a + (x.players?.online || 0), 0);
+      return `<span class="${down ? 'hot' : ''}">🖥 ${down ? down + ' nere' : pl + ' inne'}</span>`; })(),
+    temp: () => P.pill.temp && window.TEMP?.ok && `<span class="${TEMP.hot ? 'hot' : ''}">🌡 ${[TEMP.cpu != null ? 'CPU ' + TEMP.cpu + '°' : '', TEMP.gpu != null ? 'GPU ' + TEMP.gpu + '°' : ''].filter(Boolean).join(' ')}</span>`,
     battery: () => P.pill.battery && BAT && `${BAT.charging ? '⚡' : ''}${Math.round(BAT.level * 100)}%` };
   const po = P.pillOrder || []; for (const k of [...po, ...Object.keys(pi).filter(k => !po.includes(k))]) { const v = pi[k]?.(); if (v) items.push(v); }
   if (P.quiet) items.unshift('<span title="Stör ej">🔕</span>'); else if (P.sound === false) items.unshift('<span title="Ljudet är av">🔇</span>');
@@ -368,7 +372,7 @@ document.addEventListener('click', async e => {
   if (ns) { closePops(); return island.net.settings(ns.dataset.nset); }
   if (!q) { if (!e.target.closest('.pop')) closePops(); return; }
   closePops(); const k = q.dataset.q;
-  if (k === 'set') island.openSettings();
+  if (k === 'set') island.openSettings(q.dataset.sp || undefined);
   if (k === 'pin') { pinned = pinned ? '' : 'pin'; setSmall(!pinned); drawSet(); }
   if (k === 'fold') { pinned = ''; setSmall(true); }
   if (k === 'cust') setCust(true);
@@ -535,7 +539,7 @@ function widgetHtml(w, s, st) {
     case 'next': { const nx = [...(D?.events || []), ...(ICS || [])].filter(e => e.at > Date.now()).sort((a, b) => a.at - b.at)[0];
       return `<div class="${cls}" data-go="cal"><div class="k">NÄSTA</div>${nx ? `<div class="big ell" style="font-size:min(17px,16cqh,9cqw)">${esc(nx.title)}</div><div class="sub">${new Date(nx.at).toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric' })} · ${nx.allDay ? 'heldag' : fmtClock(new Date(nx.at))}</div>` : '<div class="sub">Inget inbokat</div>'}</div>`; }
     case 'system': { const bar = (l, v, c) => `<div class="sysr"><span>${l}</span><div class="mini" style="--c:${v > 85 ? '#ff5d73' : c}"><i style="width:${v}%"></i></div><b>${v}%</b></div>`;
-      return `<div class="${cls}"><div class="k">DATOR</div><div class="sysg">${bar('CPU', SYS.cpu, '#19b37a')}${bar('RAM', SYS.ram, '#2f8cff')}${SYS.gpu != null ? bar('GPU', SYS.gpu, '#e8b22d') : ''}${(window.DEVBAT || []).length ? `<div class="devb">${DEVBAT.slice(0, 3).map(d => `<span class="${d.level <= 15 ? 'hot' : ''}" title="${esc(d.name)}">${devIcon(d)} ${d.level}%</span>`).join('')}</div>` : ''}</div></div>`; }
+      return `<div class="${cls}"><div class="k">DATOR</div><div class="sysg">${bar('CPU', SYS.cpu, '#19b37a')}${bar('RAM', SYS.ram, '#2f8cff')}${SYS.gpu != null ? bar('GPU', SYS.gpu, '#e8b22d') : ''}${window.TEMP?.ok ? `<div class="devb"><span class="${TEMP.hot ? 'hot' : ''}">🌡 ${[TEMP.cpu != null ? 'CPU ' + TEMP.cpu + '°' : '', TEMP.gpu != null ? 'GPU ' + TEMP.gpu + '°' : ''].filter(Boolean).join(' · ')}</span></div>` : ''}${(window.DEVBAT || []).length ? `<div class="devb">${DEVBAT.slice(0, 3).map(d => `<span class="${d.level <= 15 ? 'hot' : ''}" title="${esc(d.name)}">${devIcon(d)} ${d.level}%</span>`).join('')}</div>` : ''}</div></div>`; }
     case 'note': { const n = (D?.notes || [])[0]; return `<div class="${cls}" data-go="notes"><div class="k">ANTECKNING</div><div class="sub" style="white-space:normal;max-height:70%;overflow:hidden">${n ? esc(n.text.slice(0, 160)) : 'Ingen anteckning än'}</div></div>`; }
     case 'apps': { const list = (P.apps || []).filter(a => a.dock).slice(0, 12); return `<div class="${cls}" style="cursor:default">${list.length ? `<div class="appg">${list.map(a => `<div class="dk" data-app="${esc(a.id)}" title="${esc(a.name)}">${APPICONS?.[a.id] ? `<img src="${APPICONS[a.id]}">` : `<span>${esc((a.name[0] || '?').toUpperCase())}</span>`}</div>`).join('')}</div>` : '<div class="k">APPAR</div><div class="sub">Lägg till i inställningar</div>'}</div>`; }
   }

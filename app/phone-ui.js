@@ -114,13 +114,14 @@
       if (!e.bat.plugged && e.bat.level <= 15 && !low) { low = true; say(`📱 Telefonen har bara ${e.bat.level}% kvar`, { id: 'phlow', force: true, ms: 9000, mood: 'wait' }); }
       if (e.bat.plugged || e.bat.level > 20) low = false;
     }
-    if (e.type === 'text') say(`📱 Text från telefonen, kopierad: ${e.text.length > 120 ? e.text.slice(0, 119) + '…' : e.text}`, { id: 'phtxt-' + Date.now(), force: true, ms: 8000, mood: 'happy' });
-    if (e.type === 'file') say(`📱 Fil från telefonen: ${e.name}`, { id: 'phfile-' + Date.now(), force: true, ms: 12000, mood: 'happy', buttons: [['Öppna', () => island.phone.open(e.file)], ['Visa i mappen', () => island.phone.open(e.file, true)]] });
+    const lap = e.from === 'laptop', ic = lap ? '💻' : '📱', who = lap ? 'laptopen' : 'telefonen';
+    if (e.type === 'text') say(`${ic} Text från ${who}, kopierad: ${e.text.length > 120 ? e.text.slice(0, 119) + '…' : e.text}`, { id: 'phtxt-' + Date.now(), force: true, ms: 8000, mood: 'happy' });
+    if (e.type === 'file') say(`${ic} Fil från ${who}: ${e.name}`, { id: 'phfile-' + Date.now(), force: true, ms: 12000, mood: 'happy', buttons: [['Öppna', () => island.phone.open(e.file)], ['Visa i mappen', () => island.phone.open(e.file, true)]] });
     if (e.type === 'ack') {
       if (e.what === 'ring') { if (!e.ok) say('📳 Telefonen kunde inte ringa: ' + (e.error || 'okänt fel'), { id: 'phring', force: true, ms: 6000 }); return; }
       if (e.what === 'clear') { say(e.ok ? '🗑 Notiserna är borttagna på telefonen ✓' : '🗑 Kunde inte rensa på telefonen: ' + (e.error || ''), { id: 'phclr', force: true, ms: 4000 }); return; }
       const what = { reply: 'Svaret', text: 'Texten', file: 'Filen' }[e.what] || 'Det';
-      say(e.ok ? `📱 ${what} kom fram ✓` : `📱 ${what} gick inte fram: ${e.error || 'okänt fel'}`, { id: 'phack-' + Date.now(), force: true, ms: 5000, mood: e.ok ? 'happy' : 'wait' });
+      say(e.ok ? `${ic} ${what} kom fram${lap ? ' till laptopen' : ''} ✓` : `${ic} ${what} gick inte fram: ${e.error || 'okänt fel'}`, { id: 'phack-' + Date.now(), force: true, ms: 5000, mood: e.ok ? 'happy' : 'wait' });
     }
   });
 })();

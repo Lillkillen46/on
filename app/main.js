@@ -21,13 +21,13 @@ const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsPat
 
 let win, setWin;
 const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F', search: 'Control+Alt+K', ocr: 'Control+Alt+T', recog: 'Control+Alt+J', translate: 'Control+Alt+Y', color: 'Control+Alt+P', layout1: '', layout2: '', layout3: '', layout4: '' };
-const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'phone', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
-const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping', 'phonebat', 'devbat'];
+const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'servers', 'phone', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
+const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping', 'phonebat', 'devbat', 'servers', 'temp'];
 const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'system', 'proton'];
 const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
-const WIDGET_TYPES = ['pet', 'fivem', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
+const WIDGET_TYPES = ['pet', 'fivem', 'servers', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
-  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, devBat: true, auddToken: '', friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false, devbat: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
+  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, devBat: true, auddToken: '', pteroUrl: '', srvAlert: true, tempOn: false, tempUrl: 'http://127.0.0.1:8085', tempCpuMax: 90, tempGpuMax: 95, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false, devbat: false, servers: false, temp: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
   petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, lite: 'auto', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
@@ -38,7 +38,7 @@ const prefsFile = () => path.join(app.getPath('userData'), 'prefs.json');
 let prefs = null;
 function getPrefs() { if (!prefs) { let p = {}, existed = false; try { p = JSON.parse(fs.readFileSync(prefsFile(), 'utf8')); existed = true; } catch {} if (existed && p.askedSetup === undefined) p.askedSetup = true; if (existed && !p.chatV2) { p.chatTall = true; p.chatTallH = Math.max(+p.chatTallH || 0, 520); p.chatTallW = 760; p.chatV2 = true; } if (existed && !p.navV2 && Array.isArray(p.tabs)) { p.tabs = p.tabs.filter(t => t !== 'set'); p.navV2 = true; } prefs = { askedSetup: false, ...DEFAULTS, ...p, pill: { ...DEFAULTS.pill, ...(p.pill || {}) }, keys: { ...KEY_DEFAULTS, ...(p.keys || {}) } }; if (p.width === undefined && PRESETS[p.size]) Object.assign(prefs, PRESETS[p.size]); if (prefs.autoHide === true) prefs.autoHide = 'covered';
     if (Array.isArray(p.tabs) && !Array.isArray(p.knownTabs)) { for (const t of ['pet', 'games']) if (!p.tabs.includes(t)) { const i = Math.max(0, prefs.tabs.indexOf('set')); prefs.tabs = [...prefs.tabs]; prefs.tabs.splice(i, 0, t); } }
-    else if (Array.isArray(p.knownTabs)) { for (const t of ALL_TABS) if (!p.knownTabs.includes(t) && !prefs.tabs.includes(t)) { const after = t === 'jul' ? prefs.tabs.indexOf('pet') : t === 'phone' ? prefs.tabs.indexOf('fivem') : -1; const si = prefs.tabs.indexOf('set'); const i = after >= 0 ? after + 1 : si >= 0 ? si : prefs.tabs.length; prefs.tabs = [...prefs.tabs]; prefs.tabs.splice(i, 0, t); } }
+    else if (Array.isArray(p.knownTabs)) { for (const t of ALL_TABS) if (!p.knownTabs.includes(t) && !prefs.tabs.includes(t)) { const after = t === 'jul' ? prefs.tabs.indexOf('pet') : t === 'phone' || t === 'servers' ? prefs.tabs.indexOf('fivem') : -1; const si = prefs.tabs.indexOf('set'); const i = after >= 0 ? after + 1 : si >= 0 ? si : prefs.tabs.length; prefs.tabs = [...prefs.tabs]; prefs.tabs.splice(i, 0, t); } }
     prefs.knownTabs = ALL_TABS; if (prefs.autoHide === false) prefs.autoHide = 'off'; } return prefs; }
 function setPrefs(part) {
   const p = getPrefs(); prefs = { ...p, ...part, pill: { ...p.pill, ...(part.pill || {}) }, keys: { ...p.keys, ...(part.keys || {}) }, tabColors: part.tabColors === null ? {} : { ...p.tabColors, ...(part.tabColors || {}) } };
@@ -110,7 +110,10 @@ function setPrefs(part) {
   prefs.customX = Math.round(+prefs.customX || 0); prefs.customY = Math.max(0, Math.round(+prefs.customY || 0));
   prefs.delay = Math.min(5000, Math.max(200, Number(prefs.delay) || 700));
   if (!/^#[0-9a-f]{6}$/i.test(prefs.accent)) prefs.accent = DEFAULTS.accent;
-  prefs.name = String(prefs.name || '').slice(0, 40); prefs.auddToken = /^[A-Za-z0-9]{0,64}$/.test(String(prefs.auddToken || '')) ? String(prefs.auddToken || '') : ''; prefs.nick = String(prefs.nick || '').slice(0, 24);
+  prefs.name = String(prefs.name || '').slice(0, 40);
+  prefs.pteroUrl = /^https?:\/\/[^\s"'<>]{3,200}$/i.test(String(prefs.pteroUrl || '').trim()) ? String(prefs.pteroUrl).trim().replace(/\/+$/, '') : '';
+  prefs.tempUrl = /^http:\/\/(127\.0\.0\.1|localhost|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+):\d{2,5}$/.test(String(prefs.tempUrl || '').trim()) ? String(prefs.tempUrl).trim() : 'http://127.0.0.1:8085';
+  prefs.tempCpuMax = Math.min(110, Math.max(50, +prefs.tempCpuMax || 90)); prefs.tempGpuMax = Math.min(120, Math.max(50, +prefs.tempGpuMax || 95)); prefs.auddToken = /^[A-Za-z0-9]{0,64}$/.test(String(prefs.auddToken || '')) ? String(prefs.auddToken || '') : ''; prefs.nick = String(prefs.nick || '').slice(0, 24);
   fs.writeFileSync(prefsFile(), JSON.stringify(prefs, null, 2));
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('prefs', prefs);
   place(lastKind);
@@ -946,6 +949,42 @@ ipcMain.handle('recog:send', async (_e, bytes) => {
   } catch (e) { return { error: e.name === 'TimeoutError' ? 'det tog för lång tid' : e.message }; }
 });
 ipcMain.handle('recog:open', (_e, url) => { if (/^https:\/\/(open\.spotify\.com|lis\.tn|song\.link|music\.apple\.com|www\.song\.link)\//.test(String(url))) shell.openExternal(String(url)); });
+// ---- temperaturer (temps.cjs): LibreHardwareMonitors webbserver ----
+let tempMod = null;
+app.whenReady().then(() => { tempMod = require('./temps.cjs')({ getPrefs, onChange: s => send('temps', s), onWarn: w => send('temps:warn', w) }); tempMod.start(); });
+ipcMain.handle('temps:get', () => tempMod?.state || null);
+ipcMain.handle('temps:poll', () => tempMod?.poll());
+ipcMain.handle('temps:download', () => shell.openExternal('https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/latest'));
+// ---- serverpanel (servers.cjs): Pterodactyl Client API ----
+const srvKeyFile = () => path.join(app.getPath('userData'), 'servers-key.json');
+function srvKey() { try { const j = JSON.parse(fs.readFileSync(srvKeyFile(), 'utf8')); return safeStorage.decryptString(Buffer.from(j.sealed, 'base64')); } catch { return ''; } }
+let srvMod = null, srvPrev = new Map();
+app.whenReady().then(() => {
+  srvMod = require('./servers.cjs')({ getUrl: () => getPrefs().pteroUrl, getKey: srvKey, log: logw, onChange: st => {
+    send('servers', st);
+    if (getPrefs().srvAlert === false) return;
+    for (const s of st.servers || []) { const was = srvPrev.get(s.id); srvPrev.set(s.id, s.state);
+      if (was && was !== s.state && (s.state === 'offline' || (was === 'offline' && s.state === 'running'))) send('servers:alert', { name: s.name, state: s.state }); }
+  } });
+  if (getPrefs().pteroUrl && fs.existsSync(srvKeyFile())) srvMod.start(30000);
+});
+ipcMain.handle('servers:state', () => srvMod?.state || { set: false, servers: [] });
+ipcMain.handle('servers:poll', () => srvMod?.poll());
+ipcMain.handle('servers:power', (_e, id, sig) => srvMod ? srvMod.power(id, sig) : { ok: false, error: 'startar' });
+ipcMain.handle('servers:setup', async (_e, url, key) => {
+  url = String(url || '').trim().replace(/\/+$/, ''); key = String(key || '').trim();
+  if (!/^https?:\/\/[^\s"'<>]{3,200}$/i.test(url)) return { ok: false, error: 'Skriv panelens adress, t.ex. https://panel.exempel.se' };
+  if (!key && fs.existsSync(srvKeyFile())) key = srvKey();
+  if (!/^[A-Za-z0-9_.-]{20,200}$/.test(key)) return { ok: false, error: 'Klistra in en Client API-nyckel (ptlc_…).' };
+  const t = await srvMod.test(url, key); if (!t.ok) return t;
+  if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Kan inte spara nyckeln säkert på den här datorn.' };
+  fs.writeFileSync(srvKeyFile(), JSON.stringify({ sealed: safeStorage.encryptString(key).toString('base64') }), { mode: 0o600 });
+  setPrefs({ pteroUrl: url }); send('prefs', getPrefs()); srvMod.reset(); srvMod.start(30000); return { ok: true, count: t.count };
+});
+ipcMain.handle('servers:clear', () => { try { fs.rmSync(srvKeyFile(), { force: true }); } catch {} setPrefs({ pteroUrl: '' }); send('prefs', getPrefs()); srvMod?.stop(); srvMod?.reset(); srvMod?.poll(); return true; });
+ipcMain.handle('servers:hasKey', () => fs.existsSync(srvKeyFile()));
+ipcMain.handle('servers:open', () => { const u = getPrefs().pteroUrl; if (/^https?:\/\//.test(u)) shell.openExternal(u); });
+
 // ---- fönsterlayouter (layout.ps1.txt) ----
 const layFile = () => path.join(app.getPath('userData'), 'layouter.json');
 const layLoad = () => { try { const x = JSON.parse(fs.readFileSync(layFile(), 'utf8')); return Array.isArray(x) ? x : []; } catch { return []; } };
@@ -998,6 +1037,15 @@ ipcMain.handle('phone:open', (_e, file, reveal) => { // bara filer som kommit fr
   if (reveal) shell.showItemInFolder(f); else shell.openPath(f); return true;
 });
 ipcMain.handle('phone:text', (_e, text) => phoneMod.sendText(String(text || '')));
+// ---- laptopen (Linux-klienten laptop/ci-laptop.py) använder samma krypterade koppling som telefonen ----
+ipcMain.handle('laptop:code', () => { if (!getPrefs().phone) setPrefs({ phone: true }); const c = phoneMod.laptopCode(); return { ...c, cmd: `curl -fsSL https://raw.githubusercontent.com/${UPD_REPO}/main/laptop/install.sh | bash -s -- ${c.code}` }; });
+ipcMain.handle('laptop:text', (_e, text) => phoneMod.sendText(String(text || ''), 'laptop'));
+ipcMain.handle('laptop:clip', async () => { const t = await clipText(); if (!t) return { ok: false, error: 'urklippet är tomt' }; return { ok: true, n: phoneMod.sendText(t, 'laptop'), text: t.slice(0, 120) }; });
+ipcMain.handle('laptop:file', async (_e, file) => {
+  let f = typeof file === 'string' && file ? file : null;
+  if (!f) { const r = await dialog.showOpenDialog(setWin && !setWin.isDestroyed() && setWin.isFocused() ? setWin : win, { title: 'Välj fil att skicka till laptopen', properties: ['openFile'] }); if (r.canceled || !r.filePaths[0]) return { ok: false }; f = r.filePaths[0]; }
+  try { return { ok: true, n: phoneMod.sendFile(f, 'laptop'), name: path.basename(f) }; } catch (e) { return { ok: false, error: e.message }; }
+});
 ipcMain.handle('phone:file', async (_e, file) => {
   let f = typeof file === 'string' && file ? file : null;
   if (!f) { const r = await dialog.showOpenDialog(setWin && !setWin.isDestroyed() ? setWin : win, { title: 'Välj fil att skicka till telefonen', properties: ['openFile'] }); if (r.canceled || !r.filePaths[0]) return { ok: false }; f = r.filePaths[0]; }
