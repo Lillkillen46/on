@@ -20,7 +20,7 @@ const settingsPath = () => path.join(os.homedir(), '.claude', 'settings.json');
 const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsPath(), 'utf8')); } catch { return {}; } };
 
 let win, setWin;
-const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F', search: 'Control+Alt+K' };
+const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F', search: 'Control+Alt+K', layout1: '', layout2: '', layout3: '', layout4: '' };
 const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'phone', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
 const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping', 'phonebat', 'devbat'];
 const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'system', 'proton'];
@@ -422,6 +422,7 @@ function registerKeys() {
     const fn = name === 'explain' ? () => { if (!win) return; const t = clipboard.readText().trim(); win.show(); win.webContents.send('explain', t.slice(0, 8000)); }
       : name === 'snap' ? () => startSnap() : name === 'open' ? () => { if (!win) return; win.show(); win.webContents.send('goto', 'home'); }
       : name === 'tuck' ? () => { if (!win) return; win.isVisible() ? win.hide() : win.show(); }
+      : /^layout[1-4]$/.test(name) ? async () => { const l = layLoad()[Number(name.slice(-1)) - 1]; if (!l) return; const r = await layApply(l.id); send('layout:done', r); }
       : name === 'search' ? () => { if (!win) return; win.show(); win.focus(); win.webContents.focus(); win.webContents.send('qs:open'); }
       : () => { if (!win) return; win.show(); win.webContents.send('goto', name); };
     let ok = false; try { ok = globalShortcut.register(acc, fn); } catch {}
@@ -897,6 +898,40 @@ app.whenReady().then(() => { diskMod = require('./disk.cjs').create({ app, shell
 ipcMain.handle('disk:measure', async () => { if (diskBusy) return null; diskBusy = true; try { return await diskMod.measure(); } finally { diskBusy = false; } });
 ipcMain.handle('disk:last', () => diskMod?.last() || null);
 ipcMain.handle('disk:clean', async (_e, id) => { if (diskBusy) return { error: 'håller redan på' }; diskBusy = true; try { return await diskMod.clean(String(id)); } catch (e) { return { error: e.message }; } finally { diskBusy = false; } });
+// ---- fönsterlayouter (layout.ps1.txt) ----
+const layFile = () => path.join(app.getPath('userData'), 'layouter.json');
+const layLoad = () => { try { const x = JSON.parse(fs.readFileSync(layFile(), 'utf8')); return Array.isArray(x) ? x : []; } catch { return []; } };
+const laySave = list => { try { fs.writeFileSync(layFile(), JSON.stringify(list, null, 1)); } catch {} send('layouts', layPublic()); };
+const layPublic = () => layLoad().map(l => ({ id: l.id, name: l.name, launch: Boolean(l.launch), count: (l.windows || []).length, apps: [...new Set((l.windows || []).map(w => path.win32.basename(w.exe || '').replace(/\.exe$/i, '')))].slice(0, 8), at: l.at }));
+function layRun(args) {
+  return new Promise(res => {
+    if (process.platform !== 'win32') return res({ error: 'bara på Windows' });
+    const file = path.join(app.getPath('userData'), 'layout.ps1');
+    try { fs.writeFileSync(file, '\ufeff' + fs.readFileSync(path.join(__dirname, 'layout.ps1.txt'), 'utf8')); } catch (e) { return res({ error: e.message }); }
+    require('node:child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', file, ...args], { windowsHide: true, timeout: 60000, maxBuffer: 4e6 }, (err, out, serr) => {
+      if (err) { logw('layout', 'fel: ' + (serr || err.message).toString().slice(0, 300)); return res({ error: 'kunde inte läsa fönstren' }); }
+      try { res({ ok: JSON.parse(String(out).trim()) }); } catch { res({ error: 'konstigt svar' }); }
+    });
+  });
+}
+ipcMain.handle('layouts:list', () => layPublic());
+ipcMain.handle('layouts:save', async (_e, name, replaceId) => {
+  const r = await layRun(['save']); if (r.error) return r;
+  const list = layLoad(), wins = (Array.isArray(r.ok) ? r.ok : [r.ok]).filter(Boolean).slice(0, 40);
+  if (!wins.length) return { error: 'hittade inga fönster' };
+  const old = list.find(l => l.id === replaceId);
+  if (old) { old.windows = wins; old.at = Date.now(); } else list.push({ id: crypto.randomBytes(4).toString('hex'), name: String(name || 'Layout ' + (list.length + 1)).slice(0, 40), windows: wins, launch: false, at: Date.now() });
+  laySave(list.slice(0, 20)); return { ok: true, count: wins.length };
+});
+async function layApply(id) {
+  const l = layLoad().find(x => x.id === id); if (!l) return { error: 'finns inte' };
+  const tmp = path.join(app.getPath('temp'), 'ci-layout-' + id + '.json'); fs.writeFileSync(tmp, JSON.stringify(l));
+  const r = await layRun(['restore', tmp]); try { fs.unlinkSync(tmp); } catch {}
+  return r.error ? r : { ok: true, ...r.ok, name: l.name };
+}
+ipcMain.handle('layouts:apply', (_e, id) => layApply(String(id)));
+ipcMain.handle('layouts:remove', (_e, id) => { laySave(layLoad().filter(l => l.id !== id)); return true; });
+ipcMain.handle('layouts:update', (_e, id, part) => { const list = layLoad(), l = list.find(x => x.id === id); if (!l) return false; if (typeof part?.name === 'string' && part.name.trim()) l.name = part.name.trim().slice(0, 40); if (typeof part?.launch === 'boolean') l.launch = part.launch; laySave(list); return true; });
 ipcMain.handle('phone:state', () => phoneMod?.state() || null);
 ipcMain.handle('phone:pair', () => phoneMod.pair(require('./vendor/qrcode.js')));
 ipcMain.handle('phone:cancel', () => phoneMod.cancelPair());

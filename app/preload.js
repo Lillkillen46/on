@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('island', {
   restart: () => ipcRenderer.invoke('app:restart'), reset: () => ipcRenderer.invoke('app:reset'),
   weather: { get: () => ipcRenderer.invoke('weather:get'), on: f => ipcRenderer.on('weather', (_e, w) => f(w)) },
   lockPc: () => ipcRenderer.send('pc:lock'),
+  layouts: { list: () => ipcRenderer.invoke('layouts:list'), save: (n, rid) => ipcRenderer.invoke('layouts:save', n, rid), apply: id => ipcRenderer.invoke('layouts:apply', id), remove: id => ipcRenderer.invoke('layouts:remove', id), update: (id, p) => ipcRenderer.invoke('layouts:update', id, p), on: f => ipcRenderer.on('layouts', (_e, v) => f(v)), onDone: f => ipcRenderer.on('layout:done', (_e, v) => f(v)) },
   disk: { measure: () => ipcRenderer.invoke('disk:measure'), last: () => ipcRenderer.invoke('disk:last'), clean: id => ipcRenderer.invoke('disk:clean', id) },
   devbat: { get: () => ipcRenderer.invoke('devbat:get'), on: f => ipcRenderer.on('devbat', (_e, v) => f(v)) },
   qs: { query: q => ipcRenderer.invoke('qs:query', q), open: (p, r) => ipcRenderer.invoke('qs:open', p, r), web: q => ipcRenderer.invoke('qs:web', q), copy: t => ipcRenderer.invoke('qs:copy', t), onOpen: f => ipcRenderer.on('qs:open', () => f()) },

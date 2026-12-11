@@ -1,0 +1,88 @@
+# Claude Island: fönsterlayouter.
+#   save            -> skriver en rad JSON med alla synliga fönster (program, titel, plats, storlek, maximerat)
+#   restore <fil>   -> flyttar fönstren tillbaka; startar program som saknas om "launch" är satt i filen
+param([string]$mode = 'save', [string]$file = '')
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+namespace CILayout {
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+  [StructLayout(LayoutKind.Sequential)] public struct WINDOWPLACEMENT { public int length; public int flags; public int showCmd; public POINT min; public POINT max; public RECT normal; }
+  public class Win { public IntPtr h; public string exe; public string title; public int show; public int l, t, r, b; }
+  public static class W {
+    delegate bool EnumProc(IntPtr h, IntPtr p);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr p);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr h, ref WINDOWPLACEMENT p);
+    [DllImport("user32.dll")] static extern bool SetWindowPlacement(IntPtr h, ref WINDOWPLACEMENT p);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int s);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool i, uint pid);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int f, StringBuilder s, ref int n);
+
+    static string ExeOf(IntPtr h) {
+      uint pid; GetWindowThreadProcessId(h, out pid);
+      IntPtr p = OpenProcess(0x1000, false, pid); if (p == IntPtr.Zero) return "";
+      try { var s = new StringBuilder(1024); int n = s.Capacity; return QueryFullProcessImageName(p, 0, s, ref n) ? s.ToString() : ""; } finally { CloseHandle(p); }
+    }
+    public static List<Win> List() {
+      var list = new List<Win>();
+      EnumWindows((h, _) => {
+        if (!IsWindowVisible(h) || GetWindowTextLength(h) == 0 || GetWindow(h, 4) != IntPtr.Zero) return true; // osynlig, utan titel eller ägd av ett annat fönster
+        if ((GetWindowLong(h, -20) & 0x80) != 0) return true; // verktygsfönster
+        int cloaked; if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return true; // dolda appfönster
+        var sb = new StringBuilder(512); GetWindowText(h, sb, 512); string title = sb.ToString();
+        string exe = ExeOf(h); if (exe == "" || title == "Program Manager") return true;
+        string name = System.IO.Path.GetFileName(exe).ToLowerInvariant();
+        if (name == "claudeisland.exe" || name == "textinputhost.exe" || name == "searchhost.exe" || name == "startmenuexperiencehost.exe" || name == "shellexperiencehost.exe") return true;
+        var wp = new WINDOWPLACEMENT(); wp.length = Marshal.SizeOf(wp); GetWindowPlacement(h, ref wp);
+        list.Add(new Win { h = h, exe = exe, title = title, show = wp.showCmd, l = wp.normal.L, t = wp.normal.T, r = wp.normal.R, b = wp.normal.B });
+        return true;
+      }, IntPtr.Zero);
+      return list;
+    }
+    public static bool Place(IntPtr h, int show, int l, int t, int r, int b) {
+      var wp = new WINDOWPLACEMENT(); wp.length = Marshal.SizeOf(wp); GetWindowPlacement(h, ref wp);
+      wp.normal = new RECT { L = l, T = t, R = r, B = b }; wp.showCmd = show == 3 ? 3 : show == 2 ? 2 : 1; wp.flags = 0;
+      return SetWindowPlacement(h, ref wp);
+    }
+  }
+}
+'@
+
+function J([string]$s) { $s.Replace('\', '\\').Replace('"', '\"').Replace("`r", ' ').Replace("`n", ' ') }
+
+if ($mode -eq 'save') {
+  $items = foreach ($w in [CILayout.W]::List()) { '{"exe":"' + (J $w.exe) + '","title":"' + (J $w.title) + '","show":' + $w.show + ',"l":' + $w.l + ',"t":' + $w.t + ',"r":' + $w.r + ',"b":' + $w.b + '}' }
+  Write-Output ('[' + ($items -join ',') + ']')
+  exit 0
+}
+
+if ($mode -eq 'restore') {
+  $lay = Get-Content -Raw -Encoding UTF8 $file | ConvertFrom-Json
+  $done = 0; $started = 0; $missing = @()
+  $cur = [System.Collections.ArrayList]@([CILayout.W]::List())
+  foreach ($s in $lay.windows) {
+    # samma program, helst samma titel
+    $m = $cur | Where-Object { $_.exe -eq $s.exe -and $_.title -eq $s.title } | Select-Object -First 1
+    if (-not $m) { $m = $cur | Where-Object { $_.exe -eq $s.exe } | Select-Object -First 1 }
+    if (-not $m -and $lay.launch -and (Test-Path $s.exe) -and ($s.exe -notmatch 'ApplicationFrameHost|explorer\.exe$')) {
+      try { Start-Process -FilePath $s.exe | Out-Null; $started++ } catch {}
+      for ($i = 0; $i -lt 40 -and -not $m; $i++) { Start-Sleep -Milliseconds 250; $m = [CILayout.W]::List() | Where-Object { $_.exe -eq $s.exe } | Select-Object -First 1 }
+    }
+    if ($m) { [void][CILayout.W]::Place($m.h, $s.show, $s.l, $s.t, $s.r, $s.b); [void]$cur.Remove($m); $done++ } else { $missing += [IO.Path]::GetFileNameWithoutExtension($s.exe) }
+  }
+  Write-Output ('{"placed":' + $done + ',"started":' + $started + ',"missing":"' + (J (($missing | Select-Object -Unique) -join ', ')) + '"}')
+}

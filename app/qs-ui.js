@@ -2,8 +2,10 @@
 // Sök bland appar, filer, flikar, inställningar, anteckningar och snabbkommandon. Räknar också ut tal ("12*7+3").
 (function () {
   if (!window.island?.qs) return;
-  const SETTINGS = [['island', 'Ön (storlek och plats)'], ['look', 'Utseende och färger'], ['apps', 'Appar'], ['glimt', 'Glimt och påminnelser'], ['tabs', 'Flikar och ordning'], ['general', 'Allmänt'], ['keys', 'Kortkommandon'], ['claude', 'Claude Code'], ['proton', 'Mail, lösenord och VPN'], ['cal', 'Kalender och väder'], ['phone', 'Telefon'], ['disk', 'Diskstädning'], ['music', 'Musik'], ['net', 'Nätverk och VPN'], ['fivem', 'FiveM-server'], ['about', 'Om appen och uppdateringar']];
-  const ICON = { app: '🚀', file: '📄', dir: '📁', tab: '🧭', set: '⚙', note: '📝', calc: '🧮', web: '🌐', cmd: '⚡' };
+  const SETTINGS = [['island', 'Ön (storlek och plats)'], ['look', 'Utseende och färger'], ['apps', 'Appar'], ['glimt', 'Glimt och påminnelser'], ['tabs', 'Flikar och ordning'], ['general', 'Allmänt'], ['keys', 'Kortkommandon'], ['claude', 'Claude Code'], ['proton', 'Mail, lösenord och VPN'], ['cal', 'Kalender och väder'], ['phone', 'Telefon'], ['disk', 'Diskstädning'], ['layouts', 'Fönsterlayouter'], ['music', 'Musik'], ['net', 'Nätverk och VPN'], ['fivem', 'FiveM-server'], ['about', 'Om appen och uppdateringar']];
+  let LAYS = []; island.layouts?.list().then(v => { LAYS = v || []; }); island.layouts?.on(v => { LAYS = v || []; });
+  island.layouts?.onDone(r => say(r?.error ? '🪟 ' + r.error : `🪟 ${r.name}: ${r.placed} fönster på plats${r.missing ? ' (saknas: ' + r.missing + ')' : ''}`, { id: 'lay', force: true, ms: 4000 }));
+  const ICON = { lay: '🪟', app: '🚀', file: '📄', dir: '📁', tab: '🧭', set: '⚙', note: '📝', calc: '🧮', web: '🌐', cmd: '⚡' };
   const CMDS = [
     ['Lås datorn', 'lås windows l', () => island.lockPc()],
     ['Stör ej på/av', 'stör ej tyst quiet', () => island.setPrefs({ quiet: !P.quiet })],
@@ -34,6 +36,8 @@
     const c = calc(qRaw.trim()); if (c !== null) out.push({ k: 'calc', t: String(c).replace('.', ','), s: 'Enter kopierar svaret', run: () => island.qs.copy(String(c).replace('.', ',')), r: 100 });
     for (const [name, words, fn] of CMDS) { const h = Math.max(hit(name, q), hit(words, q)); if (h) out.push({ k: 'cmd', t: name, s: 'Snabbkommando', run: fn, r: 50 + h }); }
     for (const [k, l] of TABS) { if (k === 'set') continue; const h = hit(l, q); if (h) out.push({ k: 'tab', t: l, s: 'Flik i ön', run: () => { show(k); pinned = ''; }, r: 40 + h }); }
+    for (const l of LAYS) { const h = hit('layout ' + l.name, q); if (h) out.push({ k: 'lay', t: `Layout: ${l.name}`, s: `${l.count} fönster`, run: async () => { const r = await island.layouts.apply(l.id); say(r.error ? '🪟 ' + r.error : `🪟 ${l.name}: ${r.placed} fönster på plats${r.missing ? ' (saknas: ' + r.missing + ')' : ''}`, { id: 'lay', force: true, ms: 4000 }); }, r: 55 + h }); }
+    if (hit('spara layout fönster', q)) out.push({ k: 'lay', t: 'Spara fönsterlayout…', s: 'Öppnar inställningarna', run: () => island.openSettings?.('layouts'), r: 45 });
     for (const [k, l] of SETTINGS) { const h = hit(l, q); if (h) out.push({ k: 'set', t: l, s: 'Inställningar', run: () => island.openSettings?.(k), r: 30 + h }); }
     for (const n of (D.notes || [])) { const text = n.text || ''; if (norm(text).includes(q)) out.push({ k: 'note', t: text.split('\n')[0].slice(0, 60) || 'Anteckning', s: 'Anteckning', run: () => { noteId = n.id; show('notes'); }, r: 35 }); }
     out.sort((a, b) => b.r - a.r);
