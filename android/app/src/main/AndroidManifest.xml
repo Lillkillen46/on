@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Hitta telefonen: vibrera när datorn letar efter den -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- för att kunna uppdatera sig själv (Android frågar dig ändå varje gång) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="false"
@@ -29,6 +31,7 @@
         </activity>
 
         <receiver android:name=".StopRing" android:exported="false" />
+        <receiver android:name=".InstallResult" android:exported="false" />
 
         <!-- Dela → Claude Island: skicka text, länkar och filer till datorn -->
         <activity

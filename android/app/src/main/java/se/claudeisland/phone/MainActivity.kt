@@ -32,6 +32,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var textSw: SwitchCompat
     private lateinit var toPc: LinearLayout
     private lateinit var btTest: Button
+    private lateinit var upd: Button
+    private var updInfo: Updater.Info? = null
     private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) { Toast.makeText(this, "Skickar till datorn…", Toast.LENGTH_SHORT).show(); Sender.send(applicationContext, null, uris) }
     }
@@ -68,6 +70,8 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(16), dp(14), dp(16), dp(14)); (layoutParams as LinearLayout.LayoutParams).topMargin = dp(20)
         }
         col.addView(status)
+        upd = btn("", true) { doUpdate() }.apply { visibility = View.GONE; setBackgroundColor(Color.TRANSPARENT); background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(Color.parseColor("#D4733A")) }; setTextColor(Color.WHITE) }
+        col.addView(upd)
         access = btn("1. Ge åtkomst till notiser", false) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         scan = btn("2. Skanna QR-kod från datorn", true) {
             scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Ön → Inställningar → Telefon → Visa QR-kod").setBeepEnabled(false).setOrientationLocked(false))
@@ -105,11 +109,12 @@ class MainActivity : AppCompatActivity() {
         unpair = btn("Koppla bort från datorn", false) { Link.forget(this); refresh() }
         listOf(access, scan, toPc, test, btTest, textSw, unpair).forEach { col.addView(it) }
         col.addView(label("Bara notiser skickas, till den dator du har kopplat. Pågående notiser (musik, nedladdningar) hoppas över.", 12f, "#6E6E7A"))
+        col.addView(label("Version " + Updater.installedName(this), 12f, "#4E4E5A").apply { setOnClickListener { checkUpdate(true) } })
         setContentView(ScrollView(this).apply { addView(col) })
     }
 
     override fun onResume() {
-        super.onResume(); refresh(); Ringer.stop(applicationContext)
+        super.onResume(); refresh(); Ringer.stop(applicationContext); checkUpdate(false)
         // Android 13+: fråga om lov att visa notiser (för text och filer från datorn)
         // Android 13+: lov att visa notiser (text och filer från datorn). Android 12+: lov att använda Bluetooth till datorn.
         val want = ArrayList<String>()
@@ -118,6 +123,25 @@ class MainActivity : AppCompatActivity() {
         if (Link.paired(this) && want.isNotEmpty() && !asked) { asked = true; requestPermissions(want.toTypedArray(), 1) }
     }
     private var asked = false
+
+    // ---- uppdatera appen ----
+    private fun checkUpdate(force: Boolean) = bg.execute {
+        val i = Updater.check(this, force)
+        runOnUiThread {
+            updInfo = i
+            if (i != null) { upd.text = "Ny version ${i.name} finns: Uppdatera"; upd.visibility = View.VISIBLE }
+            else { upd.visibility = View.GONE; if (force) Toast.makeText(this, "Du har senaste versionen ✓", Toast.LENGTH_SHORT).show() }
+        }
+    }
+    private fun doUpdate() {
+        val i = updInfo ?: return
+        if (!Updater.canInstall(this)) { Toast.makeText(this, "Tillåt Claude Island Telefon att installera appar, gå sedan tillbaka", Toast.LENGTH_LONG).show(); Updater.askInstallPermission(this); return }
+        upd.isEnabled = false; upd.text = "Laddar ner…"
+        bg.execute {
+            val err = Updater.download(this, i) { pct -> runOnUiThread { upd.text = "Laddar ner… $pct %" } }
+            runOnUiThread { upd.isEnabled = true; if (err != null) { upd.text = "Försök igen"; Toast.makeText(this, err, Toast.LENGTH_LONG).show() } else upd.text = "Installerar…" }
+        }
+    }
 
     private fun refresh() {
         val has = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)

@@ -57,8 +57,10 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk ClaudeIsland-Telefon.apk
           sha256sum ClaudeIsland-Telefon.apk | cut -d' ' -f1 > ClaudeIsland-Telefon.apk.sha256
+          echo "{\"versionCode\": ${GITHUB_RUN_NUMBER}, \"versionName\": \"1.0.${GITHUB_RUN_NUMBER}\", \"sha256\": \"$(cat ClaudeIsland-Telefon.apk.sha256)\"}" > version.json
+          cat version.json
           gh release delete telefon --yes --cleanup-tag 2>/dev/null || true
-          gh release create telefon ClaudeIsland-Telefon.apk ClaudeIsland-Telefon.apk.sha256 --title "Claude Island Telefon (Android)" --notes "Telefonappen till Claude Island. Byggd från android/ i det här repot, commit ${GITHUB_SHA::7}."
+          gh release create telefon ClaudeIsland-Telefon.apk ClaudeIsland-Telefon.apk.sha256 version.json --title "Claude Island Telefon (Android)" --notes "Telefonappen till Claude Island. Byggd från android/ i det här repot, commit ${GITHUB_SHA::7}."
         env:
           GH_TOKEN: ${{ github.token }}
 

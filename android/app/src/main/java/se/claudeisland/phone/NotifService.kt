@@ -43,6 +43,7 @@ class NotifService : NotificationListenerService() {
     private var batRx: BroadcastReceiver? = null
     private var lastBat = -1; private var lastPlug: Boolean? = null; private var lastBatAt = 0L
     @Volatile private var batSent = false
+    private var updAt = 0L
 
     // ---------- notiser till datorn ----------
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -117,6 +118,7 @@ class NotifService : NotificationListenerService() {
             val items = try { Link.poll(this) } catch (e: Exception) { null }
             if (items == null) { sleep(wait); wait = minOf(wait * 2, 60000); continue }
             wait = 3000L
+            if (System.currentTimeMillis() - updAt > 12 * 3600e3) { updAt = System.currentTimeMillis(); worker.execute { try { Updater.check(this)?.let { Updater.notifyNew(this, it) } } catch (e: Exception) { } } } // ny version? säg till i notisfältet
             if (!batSent) { batSent = true; sendBatteryNow() } // direkt efter koppling (eller omstart): skicka batteriet utan att vänta på en ändring
             if (lastBat >= 0 && System.currentTimeMillis() - lastBatAt > 15 * 60000) { lastBatAt = System.currentTimeMillis(); worker.execute { try { Link.battery(this, lastBat, lastPlug == true) } catch (e: Exception) { } } }
             for (m in items) try { handle(m) } catch (e: Exception) { }
