@@ -48,11 +48,11 @@
     box.querySelector('.qsl').innerHTML = items.map((x, i) => `<div class="qsi ${i === sel ? 'on' : ''}" data-qi="${i}"><span class="qsic">${ICON[x.k] || '•'}</span><div style="min-width:0;flex:1"><div class="ell">${esc(x.t)}</div><div class="ell qss">${esc(x.s || '')}</div></div>${x.alt ? '<span class="qsk" title="Ctrl+Enter visar i mappen">⌃↵</span>' : ''}</div>`).join('') || '<div class="qsi muted">Inget hittades</div>';
     box.querySelector('.qsi.on')?.scrollIntoView({ block: 'nearest' });
   }
-  function close() { box?.remove(); box = null; document.body.classList.remove('qsopen'); if (pinned === 'qs') pinned = ''; }
+  function close() { box?.remove(); box = null; document.body.classList.remove('qsopen'); if (pinned === 'qs') pinned = ''; try { updateTall(); } catch {} }
   function run(i, alt) { const x = items[i]; if (!x) return; close(); (alt && x.alt ? x.alt : x.run)(); }
   function open() {
     if (box) { box.querySelector('input').focus(); return; }
-    pinned = 'qs'; setSmall(false); document.body.classList.add('qsopen');
+    pinned = 'qs'; setSmall(false); document.body.classList.add('qsopen'); try { updateTall(); } catch {}
     box = document.createElement('div'); box.id = 'qs'; box.className = 'pop on';
     box.innerHTML = `<input placeholder="Sök appar, filer, flikar, inställningar… eller räkna (12*7)" spellcheck="false"><div class="qsl"></div><div class="qsh">↑↓ välj · Enter öppna · Ctrl+Enter visa i mappen · Esc stäng</div>`;
     document.getElementById('big').appendChild(box);

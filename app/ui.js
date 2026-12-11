@@ -663,6 +663,7 @@ function updateTall() {
   if (!small && tab === 'games' && P.gameBig !== false) v = { w: P.gameW || 760, h: P.gameH || 440 };
   if (!small && tab === 'cal' && P.calBig !== false) v = { w: 760, h: 430 };
   if (!small && tab === 'phone' && P.phoneBig !== false) v = { w: 820, h: 470 };
+  if (document.body.classList.contains('qsopen')) v = { w: Math.max(v?.w || 0, 640), h: Math.max(v?.h || 0, 460) }; // snabbsöket behöver plats för listan
   document.body.classList.toggle('phbig', Boolean(v && tab === 'phone'));
   document.body.classList.toggle('calbig', Boolean(v && tab === 'cal'));
   if (JSON.stringify(v) !== JSON.stringify(TALL)) { TALL = v; applyLook(); island.chat.tall(v || false); if (tab === 'games' && ISLAND_GAMES.playing()) setTimeout(() => window.dispatchEvent(new Event('resize')), 450); }

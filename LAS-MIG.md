@@ -266,3 +266,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v83
 - Snabbsök har nu **Ctrl+Alt+K** (Ctrl+Alt+Mellanslag öppnar Claude-appen). Går att ändra under Kortkommandon.
+
+## v84
+- Snabbsök: ön blir högre medan sökrutan är öppen, så hela listan och tipsraden syns.
