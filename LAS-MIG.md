@@ -254,3 +254,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v80
 - Bluetooth: datorn försöker nu också ringa upp telefonen (åt andra hållet), vilket brukar fungera bättre mellan Windows och Android. Kräver telefonappen 1.0.22.
 - Telefonen får alltid Bluetooth-kanalen när Bluetooth-tjänsten startar.
+
+## v81
+- Bluetooth: tjänsten startade inte i v80 (skriptet blev för långt för en Windows-kommandorad). Nu körs det som fil, och om det inte kan starta syns felet.

@@ -1,1 +1,1 @@
-{ "name": "claude-island", "version": "0.80.0", "main": "boot.js", "private": true, "description": "Egen flytande ruta som visar vad Claude Code gör" }
+{ "name": "claude-island", "version": "0.81.0", "main": "boot.js", "private": true, "description": "Egen flytande ruta som visar vad Claude Code gör" }

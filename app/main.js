@@ -827,8 +827,11 @@ function btBridge() {
   if (!want) { if (btp) { try { btp.kill(); } catch {} btp = null; } phoneMod?.setBt({ on: false, ok: false }); return; }
   if (btp || btTries > 5) return;
   btTries++; phoneMod?.setBt({ on: true, ok: false, error: '' });
-  const script = fs.readFileSync(path.join(__dirname, 'bt.ps1.txt'), 'utf8');
-  btp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  // skriptet körs som fil (en kommandorad i Windows får vara högst 32 767 tecken, och skriptet är längre än så)
+  const file = path.join(app.getPath('userData'), 'bt-brygga.ps1');
+  try { fs.writeFileSync(file, '\ufeff' + fs.readFileSync(path.join(__dirname, 'bt.ps1.txt'), 'utf8')); } catch (e) { phoneMod?.setBt({ ok: false, error: 'kunde inte skriva skriptet: ' + e.message }); return; }
+  btp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', file], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  btp.on('error', e => { logw('bluetooth', 'kunde inte starta: ' + e.message); btp = null; phoneMod?.setBt({ ok: false, error: 'kunde inte starta: ' + e.message }); });
   let err = '';
   btp.stdout.on('data', d => { for (const line of String(d).split(/\r?\n/)) { const lm = /^LOG (.*)/.exec(line); if (lm) { btLog.push(new Date().toLocaleTimeString('sv-SE') + ' ' + lm[1].slice(0, 120)); btLog = btLog.slice(-12); phoneMod?.setBt({ log: btLog }); logw('bluetooth', lm[1]); } } const r = /READY (\d+)/.exec(String(d)); if (r) { btTries = 0; btLog.push(new Date().toLocaleTimeString('sv-SE') + ' igång (kanal ' + r[1] + ')'); btLog = btLog.slice(-12); phoneMod?.setBt({ ok: true, error: '', ch: Number(r[1]), log: btLog }); logw('bluetooth', 'igång, kanal ' + r[1]); } });
   btp.stderr.on('data', d => { if (err.length < 2000) err += d; });
