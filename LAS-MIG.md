@@ -290,3 +290,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Vilken låt är det här?** (Ctrl+Alt+J): ön lyssnar på datorns ljud i 8 sekunder, bara när du ber om det, och AudD känner igen låten. Knapp för att öppna den i Spotify. Utan egen nyckel cirka 10 gånger per dag; egen gratisnyckel under Inställningar → Musik.
 - Alla tre finns också i snabbsöket.
 - Fix: kortkommandot "Förklara kopierad text" läste inte urklippet efter Electron-uppdateringen.
+
+## v90 – Färgväljare
+- **Färgväljare** (Ctrl+Alt+P, eller "färg" i snabbsöket): en lupp följer musen och visar färgkoden. Klicka så hamnar hex-koden i urklipp. Piltangenter flyttar en pixel (Shift = tio), Enter tar färgen, Esc avbryter.
+- Bubblan visar färgen och har knappar för att kopiera RGB eller HSL, eller välja en ny färg.

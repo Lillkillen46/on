@@ -12,6 +12,7 @@
     ['Ljud på/av', 'ljud mute tyst', () => island.setPrefs({ sound: P.sound === false })],
     ['Hitta telefonen', 'hitta telefon ring', () => island.phone?.ring()],
     ['Skärmdump till Claude', 'skärmdump screenshot', () => { pinned = ''; setSmall(true); island.snap.start(); }],
+    ['Färgväljare', 'färg pipett color picker hex rgb', () => island.ocr.color()],
     ['Text från bild', 'text ocr läs bild kopiera', () => island.ocr.start()],
     ['Vilken låt är det här?', 'låt musik shazam känn igen', () => window.ISLAND_TOOLS?.recog()],
     ['Översätt urklipp', 'översätt translate', () => island.ocr.translate()],

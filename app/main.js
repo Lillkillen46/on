@@ -20,7 +20,7 @@ const settingsPath = () => path.join(os.homedir(), '.claude', 'settings.json');
 const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsPath(), 'utf8')); } catch { return {}; } };
 
 let win, setWin;
-const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F', search: 'Control+Alt+K', ocr: 'Control+Alt+T', recog: 'Control+Alt+J', translate: 'Control+Alt+Y', layout1: '', layout2: '', layout3: '', layout4: '' };
+const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F', search: 'Control+Alt+K', ocr: 'Control+Alt+T', recog: 'Control+Alt+J', translate: 'Control+Alt+Y', color: 'Control+Alt+P', layout1: '', layout2: '', layout3: '', layout4: '' };
 const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'phone', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
 const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping', 'phonebat', 'devbat'];
 const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'system', 'proton'];
@@ -424,6 +424,7 @@ function registerKeys() {
       : name === 'tuck' ? () => { if (!win) return; win.isVisible() ? win.hide() : win.show(); }
       : /^layout[1-4]$/.test(name) ? async () => { const l = layLoad()[Number(name.slice(-1)) - 1]; if (!l) return; const r = await layApply(l.id); send('layout:done', r); }
       : name === 'ocr' ? () => startSnap('ocr')
+      : name === 'color' ? () => startSnap('color')
       : name === 'recog' ? () => { if (!win) return; win.showInactive(); win.webContents.send('recog:start'); }
       : name === 'translate' ? translateClip
       : name === 'search' ? () => { if (!win) return; win.show(); win.focus(); win.webContents.focus(); win.webContents.send('qs:open'); }
@@ -920,6 +921,15 @@ function ocrImage(img) {
 // ---- låtigenkänning: 8 s systemljud spelas in i ön (bara när du ber om det) och skickas till AudD ----
 let recogArmed = 0;
 ipcMain.on('snap:ocr', () => startSnap('ocr'));
+ipcMain.on('snap:color', () => startSnap('color'));
+// ---- färgväljare: färgen läses ur skärmdumpen, hex hamnar i urklipp ----
+function pickedColor(c) {
+  const v = n => Math.max(0, Math.min(255, Math.round(+n || 0))), r = v(c.r), g = v(c.g), b = v(c.b);
+  const hex = '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+  clipboard.writeText(hex);
+  try { if (win && !win.isDestroyed()) { win.showInactive(); place(lastKind); } } catch {}
+  send('color', { hex, r, g, b });
+}
 async function clipText() { try { const t = await clipboard.readText(); return typeof t === 'string' ? t.trim() : ''; } catch { return ''; } }
 async function translateClip() { if (!win || win.isDestroyed()) return; const t = await clipText(); if (!win || win.isDestroyed()) return; win.show(); win.webContents.send('explain', { t: t.slice(0, 8000), style: 'translate' }); }
 ipcMain.on('translate:clip', translateClip);
@@ -1408,7 +1418,7 @@ let snapWin = null, snapImg = null, snapDisp = null;
 let snapMode = 'claude';
 async function startSnap(mode) {
   if (snapWin && !snapWin.isDestroyed()) return;
-  snapMode = mode === 'ocr' ? 'ocr' : 'claude';
+  snapMode = ['ocr', 'color'].includes(mode) ? mode : 'claude';
   snapDisp = win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
   const wasVisible = win && !win.isDestroyed() && win.isVisible(); try { if (wasVisible) win.hide(); } catch {}
   await new Promise(r => setTimeout(r, 220));
@@ -1430,6 +1440,7 @@ async function startSnap(mode) {
 ipcMain.handle('snap:image', () => snapImg ? snapImg.toDataURL() : '');
 ipcMain.on('snap:done', (_e, r) => {
   try { snapWin?.close(); } catch {}
+  if (snapMode === 'color') return r?.color && pickedColor(r.color);
   if (!r || !snapImg) return;
   const full = snapImg.getSize(), kx = full.width / snapDisp.bounds.width, ky = full.height / snapDisp.bounds.height;
   let img = snapImg.crop({ x: Math.round(r.x * kx), y: Math.round(r.y * ky), width: Math.max(1, Math.round(r.w * kx)), height: Math.max(1, Math.round(r.h * ky)) });
