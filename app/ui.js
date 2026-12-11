@@ -340,7 +340,7 @@ function lyricLine() { if (!P.lyrics || !LYR.lines.length || !music) return ''; 
 let actx = null;
 function sound(kind) {
   if (kind !== 'alarm' && (!P.sound || !P.volume)) return;
-  try { actx = actx || new AudioContext(); } catch { return; }
+  try { actx = actx || new AudioContext(); if (actx.state !== 'running') actx.resume(); } catch { return; }
   const notes = { done: [660, 880], ask: [880, 740, 880], error: [300, 220], alarm: [880, 1175, 880, 1175] }[kind] || [660];
   const wave = { classic: 'sine', '8bit': 'square', soft: 'triangle', bells: 'sine' }[P.pack] || 'sine';
   const vol = ((kind === 'alarm' && !P.volume ? 60 : P.volume) / 100) * (P.pack === '8bit' ? 0.06 : 0.18);
@@ -735,7 +735,7 @@ let alarmT = null, alarmEnd = 0;
 function startAlarm() {
   stopAlarm(true); alarmEnd = Date.now() + 10 * 60000;
   const ring = () => { if (Date.now() > alarmEnd) return stopAlarm(); sound('alarm'); };
-  ring(); alarmT = setInterval(ring, 1600); confetti();
+  ring(); alarmT = setInterval(ring, 1600); confetti(); island.alert();
   pinned = 'alarm'; setSmall(false); show('focus');
   const box = document.createElement('div'); box.className = 'pop on'; box.id = 'alarmbox';
   box.style.cssText = 'left:50%;transform:translateX(-50%);top:38px;width:300px;text-align:center;padding:16px';
