@@ -244,3 +244,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v77
 - Inställningar → Telefon → Bluetooth visar nu de senaste Bluetooth-händelserna (anslutningar, fel, omstarter), för felsökning.
+
+## v78
+- Bluetooth: ön skickar alltid sin Bluetooth-kanal till telefonen första gången den hör av sig efter start (förut kunde det utebli).
