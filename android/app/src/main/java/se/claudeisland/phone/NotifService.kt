@@ -40,6 +40,7 @@ class NotifService : NotificationListenerService() {
     }
     @Volatile private var running = false
     private var poller: Thread? = null
+    private var btServer: Thread? = null
     private var batRx: BroadcastReceiver? = null
     private var lastBat = -1; private var lastPlug: Boolean? = null; private var lastBatAt = 0L
     @Volatile private var batSent = false
@@ -80,6 +81,7 @@ class NotifService : NotificationListenerService() {
     override fun onListenerConnected() {
         running = true
         if (poller?.isAlive != true) poller = Thread({ pollLoop() }, "island-poll").apply { isDaemon = true; start() }
+        if (btServer?.isAlive != true) btServer = Thread({ BtLink.serve(applicationContext) { running } }, "island-bt-srv").apply { isDaemon = true; start() } // datorn kan ringa upp telefonen via Bluetooth
         if (batRx == null) {
             batRx = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = onBattery(i) }
             androidx.core.content.ContextCompat.registerReceiver(this, batRx!!, IntentFilter(Intent.ACTION_BATTERY_CHANGED), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -88,7 +90,7 @@ class NotifService : NotificationListenerService() {
     override fun onListenerDisconnected() { stopAll() }
     override fun onDestroy() { stopAll(); worker.shutdown(); super.onDestroy() }
     private fun stopAll() {
-        running = false; poller?.interrupt(); poller = null
+        running = false; poller?.interrupt(); poller = null; btServer?.interrupt(); btServer = null
         batRx?.let { try { unregisterReceiver(it) } catch (e: Exception) { } }; batRx = null
     }
 

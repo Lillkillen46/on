@@ -103,6 +103,29 @@ object BtLink {
         pending.clear()
     }
 
+    /** Datorn ringde upp telefonen (se BtServer): använd den anslutningen. */
+    fun adopt(s: BluetoothSocket) {
+        synchronized(lock) { sock?.let { try { it.close() } catch (e: Exception) { } }; sock = s; out = DataOutputStream(s.outputStream) }
+        lastErr = null
+        Thread({ readLoop(s) }, "island-bt-in").apply { isDaemon = true; start() }
+    }
+    fun connected() = sock?.isConnected == true
+
+    /** Lyssnar efter att datorn ringer upp. Körs i bakgrundstjänsten så länge appen har Bluetooth-lov. */
+    @SuppressLint("MissingPermission")
+    fun serve(c: Context, alive: () -> Boolean) {
+        while (alive()) {
+            try {
+                if (!allowed(c)) { Thread.sleep(30000); continue }
+                val ad = (c.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+                if (ad == null || !ad.isEnabled) { Thread.sleep(30000); continue }
+                ad.listenUsingInsecureRfcommWithServiceRecord("Claude Island", SERVICE).use { srv ->
+                    while (alive()) { val s = srv.accept(); adopt(s) }
+                }
+            } catch (e: Exception) { try { Thread.sleep(10000) } catch (x: InterruptedException) { return } }
+        }
+    }
+
     /** null = Bluetooth gick inte (ingen dator i närheten, avstängt eller ingen behörighet). */
     fun request(c: Context, path: String, body: ByteArray, timeoutMs: Long, force: Boolean = false): Pair<Int, ByteArray>? {
         val s: BluetoothSocket; val o: DataOutputStream
@@ -128,6 +151,7 @@ object BtLink {
         val pcs = all.filter { it.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER }
         if (pcs.isEmpty()) return "Ingen dator är ihopparad med telefonen. Ihopparade enheter: " + all.joinToString { it.name ?: it.address }.ifEmpty { "inga" } + ".\nPara ihop datorn i telefonens Bluetooth-inställningar."
         val sb = StringBuilder()
+        if (connected()) sb.append("(datorn har ringt upp telefonen)\n")
         // samma väg som appen själv använder: en anslutning åt gången, och en liten fråga som datorn svarar på
         val r = try { request(c, "/ping", ByteArray(0), 8000, force = true) } catch (e: Exception) { sb.append(e.message).append("\n"); null }
         if (r != null) return "✓ Bluetooth fungerar med " + (pcs.firstOrNull { it.address == c.getSharedPreferences("link", Context.MODE_PRIVATE).getString("btmac", "") }?.name ?: "datorn") + "."
