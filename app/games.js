@@ -6,7 +6,7 @@
   function accent() { return getComputedStyle(document.documentElement).getPropertyValue('--glow').trim() || '#d4733a'; }
 
   const LIST = [['snake', '🐍', 'Snake', 'Pilar / WASD'], ['flaxa', '◯', 'Flaxa', 'Mellanslag / klick'], ['jakt', '🎅', 'Tomtejakten', 'Pilar / WASD'], ['jakt3d', '🎄', 'Tomtejakten 3D', 'Pilar / WASD'],
-    ['block', '🧱', 'Blockfall', 'Pilar, mellanslag'], ['2048', '🔢', '2048', 'Pilar eller svep'], ['mines', '💣', 'Minröj', 'Vänster/höger klick']];
+    ['block', '🧱', 'Blockfall', 'Pilar, mellanslag'], ['2048', '🔢', '2048', 'Pilar eller svep'], ['mines', '💣', 'Minröj', 'Vänster/höger klick'], ['air', '🏒', 'Airhockey', 'Mus / WASD · 2 spelare']];
   const ACH = [
     ['snake10', 'Hungrig orm', '10 äpplen i Snake', s => best('snake') >= 10], ['snake100', 'Jätteorm', '100 äpplen i Snake', s => best('snake') >= 100],
     ['flaxa10', 'Lyftet', '10 rör i Flaxa', s => best('flaxa') >= 10], ['flaxa50', 'Pilot', '50 rör i Flaxa', s => best('flaxa') >= 50],
@@ -14,7 +14,8 @@
     ['block4', 'Fyrling', 'Rensa fyra rader på en gång i Blockfall', s => s.lines4], ['block50', 'Murbrytare', '50 rader i Blockfall', s => (s.linesTotal || 0) >= 50],
     ['t512', 'Halvvägs', 'Nå 512 i 2048', s => (s.tileMax || 0) >= 512], ['t2048', '2048!', 'Nå 2048', s => (s.tileMax || 0) >= 2048],
     ['mines1', 'Minröjare', 'Klara en omgång Minröj', s => s.minesWins >= 1], ['mines60', 'Snabb röjare', 'Klara Minröj på under 60 s', s => s.minesFast],
-    ['all', 'Allätare', 'Spela alla sex spel', s => LIST.every(([k]) => (s.played || {})[k])],
+    ['air1', 'Puckmästare', 'Vinn en match Airhockey mot Glimt', s => (s.airBest || 0) >= 1], ['air5', 'Oslagbar', '5 vinster i rad i Airhockey', s => (s.airBest || 0) >= 5],
+    ['all', 'Allätare', 'Spela alla spel', s => LIST.every(([k]) => (s.played || {})[k])],
   ];
   const st = () => { try { return JSON.parse(localStorage.getItem('game-stats') || '{}'); } catch { return {}; } };
   const saveSt = s => { try { localStorage.setItem('game-stats', JSON.stringify(s)); } catch {} };
@@ -30,6 +31,7 @@
     if (name === 'jaktcombo') s.jaktcombo = Math.max(s.jaktcombo || 0, v);
     if (name === 'jaktlevel') s.jaktlevel = Math.max(s.jaktlevel || 0, v);
     if (name === 'lines') { s.linesTotal = (s.linesTotal || 0) + v; if (v >= 4) s.lines4 = true; }
+    if (name === 'airwin') s.airBest = Math.max(s.airBest || 0, v);
     if (name === 'tile') s.tileMax = Math.max(s.tileMax || 0, v);
     if (name === 'mineswin') { s.minesWins = (s.minesWins || 0) + 1; if (v < 60) s.minesFast = true; }
     saveSt(s); checkAch();
@@ -66,6 +68,7 @@
     if (kind === 'block') jaktStop = window.ISLAND_GAMES2.blockfall(cv, api);
     if (kind === '2048') jaktStop = window.ISLAND_GAMES2.g2048(cv, api);
     if (kind === 'mines') jaktStop = window.ISLAND_GAMES2.mines(cv, api);
+    if (kind === 'air') jaktStop = window.ISLAND_GAMES3.airhockey(cv, api);
 
     if (kind === 'snake') {
       const S = 12, cols = Math.floor(cv.width / S), rows = Math.floor(cv.height / S), ox = (cv.width - cols * S) / 2, oy = (cv.height - rows * S) / 2;

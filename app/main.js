@@ -881,6 +881,8 @@ ipcMain.handle('qs:query', (_e, q) => searchMod?.query(String(q || '').slice(0, 
 ipcMain.handle('qs:open', (_e, p, reveal) => { p = String(p || ''); if (!searchMod?.allowed(p)) return false; if (reveal) shell.showItemInFolder(p); else shell.openPath(p); return true; });
 ipcMain.handle('qs:web', (_e, q) => shell.openExternal('https://duckduckgo.com/?q=' + encodeURIComponent(String(q || '').slice(0, 300))));
 ipcMain.handle('qs:copy', (_e, t) => clipboard.writeText(String(t || '').slice(0, 1000)));
+ipcMain.handle('qs:copybig', (_e, t) => clipboard.writeText(String(t || '').slice(0, 500000)));
+ipcMain.handle('qs:clip', async () => (await clipText()).slice(0, 500000));
 ipcMain.on('qs:blur', () => { /* ön hanterar själv när sökrutan stängs */ });
 // ---- batteri på Bluetooth-enheter (btbat.ps1.txt), var 5:e minut ----
 let btBat = [];

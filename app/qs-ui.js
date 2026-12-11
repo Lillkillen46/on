@@ -5,7 +5,7 @@
   const SETTINGS = [['island', 'Ön (storlek och plats)'], ['look', 'Utseende och färger'], ['apps', 'Appar'], ['glimt', 'Glimt och påminnelser'], ['tabs', 'Flikar och ordning'], ['general', 'Allmänt'], ['keys', 'Kortkommandon'], ['claude', 'Claude Code'], ['proton', 'Mail, lösenord och VPN'], ['cal', 'Kalender och väder'], ['phone', 'Telefon'], ['disk', 'Diskstädning'], ['layouts', 'Fönsterlayouter'], ['music', 'Musik'], ['net', 'Nätverk och VPN'], ['fivem', 'FiveM-server'], ['about', 'Om appen och uppdateringar']];
   let LAYS = []; island.layouts?.list().then(v => { LAYS = v || []; }); island.layouts?.on(v => { LAYS = v || []; });
   island.layouts?.onDone(r => say(r?.error ? '🪟 ' + r.error : `🪟 ${r.name}: ${r.placed} fönster på plats${r.missing ? ' (saknas: ' + r.missing + ')' : ''}`, { id: 'lay', force: true, ms: 4000 }));
-  const ICON = { lay: '🪟', app: '🚀', file: '📄', dir: '📁', tab: '🧭', set: '⚙', note: '📝', calc: '🧮', web: '🌐', cmd: '⚡' };
+  const ICON = { dev: '🛠', lay: '🪟', app: '🚀', file: '📄', dir: '📁', tab: '🧭', set: '⚙', note: '📝', calc: '🧮', web: '🌐', cmd: '⚡' };
   const CMDS = [
     ['Lås datorn', 'lås windows l', () => island.lockPc()],
     ['Stör ej på/av', 'stör ej tyst quiet', () => island.setPrefs({ quiet: !P.quiet })],
@@ -39,6 +39,8 @@
   async function search(qRaw) {
     const my = ++seq, q = norm(qRaw.trim()), out = [];
     if (!q) { items = CMDS.slice(0, 4).map(c => ({ k: 'cmd', t: c[0], s: 'Snabbkommando', run: c[2] })); return render(); }
+    const dv = window.ISLAND_DEV && await ISLAND_DEV.run(qRaw, () => island.qs.clip()).catch(() => null); if (my !== seq) return;
+    if (dv) { items = dv.map(x => ({ ...x, run: x.fill ? null : () => { if (!x.value) return; island.qs.copyBig(x.value); say('📋 Kopierat', { id: 'devc', force: true, ms: 2500 }); } })); sel = Math.min(sel, items.length - 1); return render(); }
     const c = calc(qRaw.trim()); if (c !== null) out.push({ k: 'calc', t: String(c).replace('.', ','), s: 'Enter kopierar svaret', run: () => island.qs.copy(String(c).replace('.', ',')), r: 100 });
     for (const [name, words, fn] of CMDS) { const h = Math.max(hit(name, q), hit(words, q)); if (h) out.push({ k: 'cmd', t: name, s: 'Snabbkommando', run: fn, r: 50 + h }); }
     for (const [k, l] of TABS) { if (k === 'set') continue; const h = hit(l, q); if (h) out.push({ k: 'tab', t: l, s: 'Flik i ön', run: () => { show(k); pinned = ''; }, r: 40 + h }); }
@@ -59,12 +61,12 @@
     box.querySelector('.qsi.on')?.scrollIntoView({ block: 'nearest' });
   }
   function close() { box?.remove(); box = null; document.body.classList.remove('qsopen'); if (pinned === 'qs') pinned = ''; try { updateTall(); } catch {} }
-  function run(i, alt) { const x = items[i]; if (!x) return; close(); (alt && x.alt ? x.alt : x.run)(); }
+  function run(i, alt) { const x = items[i]; if (!x) return; if (x.fill) { const inp = box?.querySelector('input'); if (inp) { inp.value = x.fill; inp.focus(); sel = 0; search(inp.value); } return; } close(); (alt && x.alt ? x.alt : x.run)(); }
   function open() {
     if (box) { box.querySelector('input').focus(); return; }
     pinned = 'qs'; setSmall(false); document.body.classList.add('qsopen'); try { updateTall(); } catch {}
     box = document.createElement('div'); box.id = 'qs'; box.className = 'pop on';
-    box.innerHTML = `<input placeholder="Sök appar, filer, flikar, inställningar… eller räkna (12*7)" spellcheck="false"><div class="qsl"></div><div class="qsh">↑↓ välj · Enter öppna · Ctrl+Enter visa i mappen · Esc stäng</div>`;
+    box.innerHTML = `<input placeholder="Sök appar, filer, inställningar… räkna (12*7) eller skriv dev för verktyg" spellcheck="false"><div class="qsl"></div><div class="qsh">↑↓ välj · Enter öppna · Ctrl+Enter visa i mappen · Esc stäng</div>`;
     document.getElementById('big').appendChild(box);
     const inp = box.querySelector('input'); sel = 0; search('');
     setTimeout(() => inp.focus(), 30);
