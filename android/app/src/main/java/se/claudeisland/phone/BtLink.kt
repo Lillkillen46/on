@@ -33,17 +33,23 @@ object BtLink {
 
     fun allowed(c: Context) = Build.VERSION.SDK_INT < 31 || c.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
-    /** Ansluter till datorn: först genom att söka efter öns tjänst, annars direkt på kanalen som ön har berättat. Kastar felet om båda misslyckas. */
+    /** Ansluter till datorn. Provar säker anslutning (krypterad Bluetooth-länk, som Windows ofta kräver), sedan osäker, sedan direkt på öns kanal.
+     *  Kastar ett fel som beskriver alla försök om inget går. (Innehållet är ändå alltid krypterat av appen.) */
     @SuppressLint("MissingPermission")
     private fun open(c: Context, d: android.bluetooth.BluetoothDevice): BluetoothSocket {
-        val first = try { val s = d.createInsecureRfcommSocketToServiceRecord(SERVICE); s.connect(); return s } catch (e: Exception) { e }
+        val errs = ArrayList<String>()
+        val tries = listOf<Pair<String, () -> BluetoothSocket>>(
+            "säker" to { d.createRfcommSocketToServiceRecord(SERVICE) },
+            "osäker" to { d.createInsecureRfcommSocketToServiceRecord(SERVICE) })
+        for ((n, mk) in tries) { try { val s = mk(); s.connect(); return s } catch (e: Exception) { errs.add("$n: ${e.message}") } }
         val ch = c.getSharedPreferences("link", Context.MODE_PRIVATE).getInt("btch", 0)
         if (ch in 1..30) {
-            for (name in listOf("createInsecureRfcommSocket", "createRfcommSocket")) {
-                try { val s = d.javaClass.getMethod(name, Int::class.javaPrimitiveType).invoke(d, ch) as BluetoothSocket; s.connect(); return s } catch (e: Exception) { }
+            for (name in listOf("createRfcommSocket", "createInsecureRfcommSocket")) {
+                try { val s = d.javaClass.getMethod(name, Int::class.javaPrimitiveType).invoke(d, ch) as BluetoothSocket; s.connect(); return s }
+                catch (e: Exception) { errs.add("kanal $ch: ${(e.cause ?: e).javaClass.simpleName} ${(e.cause ?: e).message ?: ""}") }
             }
         }
-        throw first
+        throw Exception(errs.joinToString("\n"))
     }
 
     @SuppressLint("MissingPermission")
