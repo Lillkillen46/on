@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('island', {
   remove: () => ipcRenderer.invoke('hooks:remove'),
   proton: { state: () => ipcRenderer.invoke('proton:state'), open: k => ipcRenderer.invoke('proton:open', k), pick: k => ipcRenderer.invoke('proton:pick', k), clear: k => ipcRenderer.invoke('proton:clear', k) },
   pillWidth: w => ipcRenderer.send('win:pillWidth', w),
-  alert: () => ipcRenderer.send('alert:ring'),
+  alert: () => ipcRenderer.send('alert:ring'), peek: ms => ipcRenderer.send('alert:peek', ms),
   size: k => ipcRenderer.send('win:size', k), startOpen: () => ipcRenderer.invoke('win:startOpen'),
   sys: () => ipcRenderer.invoke('sys'),
   prefs: () => ipcRenderer.invoke('prefs:get'), setPrefs: p => ipcRenderer.invoke('prefs:set', p), onPrefs: f => ipcRenderer.on('prefs', (_e, p) => f(p)),

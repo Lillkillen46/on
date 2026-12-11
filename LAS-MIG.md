@@ -272,3 +272,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v85
 - Larm och fokustimern ringer nu även när ett spel eller helskärm täcker ön: ön visas ovanpå (utan att ta fokus från spelet) och ljudet spelas även om Windows har pausat fönstret.
+
+## v86
+- Telefonnotiser syns nu även när du spelar eller har något i helskärm: ön visas en stund ovanpå (utan att ta fokus från spelet). Stör ej stoppar dem fortfarande. Går att stänga av: Inställningar → Telefon → Notiser i spel och helskärm.

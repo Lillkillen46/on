@@ -27,7 +27,7 @@ const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'syste
 const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
 const WIDGET_TYPES = ['pet', 'fivem', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
-  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
+  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
   petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, lite: 'auto', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
@@ -171,6 +171,9 @@ app.whenReady().then(async () => {
 });
 ipcMain.on('win:size', (_e, kind) => place(kind));
 // larm/timer ringer: visa ön ovanpå spelet (utan att ta fokus från det)
+ipcMain.on('alert:peek', (_e, ms) => { // kort titt ovanpå spelet, tar inte fokus
+  try { if (!win || win.isDestroyed()) return; peekUntil = Date.now() + Math.min(15000, Math.max(2000, Number(ms) || 8000)); if (!win.isVisible()) win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); pushLook();
+    setTimeout(() => { if (Date.now() >= peekUntil) pushLook(); }, peekUntil - Date.now() + 50); } catch (e) { logw('fel', 'peek: ' + e.message); } });
 ipcMain.on('alert:ring', () => { try { if (!win || win.isDestroyed()) return; if (!win.isVisible()) win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); place(lastKind); } catch (e) { logw('fel', 'alert: ' + e.message); } });
 let pillW = 0;
 ipcMain.on('win:pillWidth', (_e, w) => { pillW = Math.max(100, Math.min(560, Math.round(Number(w) || 0))); updateHit(true); });
@@ -1072,8 +1075,9 @@ async function pollFg() {
   if (st.max !== fgState.max || st.fs !== fgState.fs) { fgState = st; pushLook(); }
 }
 every(pollFg, 700, 1500);
-function hideNow() { const P = getPrefs(); return P.autoHide === 'always' || (P.autoHide === 'covered' && (fgState.max || (fgState.fs && P.fsMode === 'hide'))) || (fgState.fs && P.fsMode === 'hide'); }
-function ghostNow() { const P = getPrefs(); return fgState.fs && P.fsMode === 'ghost'; }
+let peekUntil = 0; // ön visas en stund trots helskärm/spel (t.ex. telefonnotis)
+function hideNow() { const P = getPrefs(); if (Date.now() < peekUntil) return false; return P.autoHide === 'always' || (P.autoHide === 'covered' && (fgState.max || (fgState.fs && P.fsMode === 'hide'))) || (fgState.fs && P.fsMode === 'hide'); }
+function ghostNow() { const P = getPrefs(); if (Date.now() < peekUntil) return false; return fgState.fs && P.fsMode === 'ghost'; }
 function pushLook() { if (win && !win.isDestroyed()) win.webContents.send('look', { hidden: hideNow(), ghost: ghostNow() && !hideNow(), fs: fgState.fs, max: fgState.max }); updateHit(true); }
 ipcMain.handle('look:get', () => ({ hidden: hideNow(), ghost: ghostNow() && !hideNow() }));
 app.on('before-quit', () => { try { fp?.kill(); } catch {} });

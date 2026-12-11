@@ -7,6 +7,7 @@
     const key = n.pkg + '|' + n.title + '|' + n.text; if (key === last) return; last = key; // samma notis två gånger i rad (vanligt på Android)
     const head = n.app ? n.app + (n.title ? ' · ' + n.title : '') : n.title;
     const body = n.text ? (n.text.length > 140 ? n.text.slice(0, 139) + '…' : n.text) : '';
+    if (P.phoneInGame !== false && !P.quiet && (document.body.classList.contains('ghost') || document.body.classList.contains('autohide') || ISLAND_GAMES?.playing?.())) island.peek(n.rk ? 12000 : 8000); // i spel: visa ön en stund ovanpå
     say(`📱 ${head}${body ? ': ' + body : ''}`, { id: 'ph-' + n.at, force: true, ms: n.rk ? 12000 : 8000, mood: 'happy', buttons: n.rk ? [['Svara', () => openReply(n)]] : undefined });
   });
 

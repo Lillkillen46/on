@@ -53,7 +53,8 @@ const USER_IDS = /^(cfile|expl|fxr|upderr|voice|buddy|food|rm-.*-t)$/, IMPORTANT
 function quietNow() { return Boolean(P.quiet || (P.quietFocus && fRun) || (P.quietFull && (document.body.classList.contains('ghost') || ISLAND_GAMES.playing()))); }
 function say(text, opt = {}) {
   if (!P.pet && !opt.force) return;
-  if (quietNow() && !USER_IDS.test(opt.id || '') && !(P.quietKeep && IMPORTANT_IDS.test(opt.id || ''))) return;
+  const phoneInGame = P.phoneInGame !== false && /^ph/.test(opt.id || '') && !P.quiet; // telefonnotiser syns även i spel/helskärm (men inte i Stör ej)
+  if (quietNow() && !phoneInGame && !USER_IDS.test(opt.id || '') && !(P.quietKeep && IMPORTANT_IDS.test(opt.id || ''))) return;
   const item = { text, ...opt, id: opt.id || String(Math.random()) };
   if (bubCur && bubCur.id === item.id) return;
   if (bubQ.some(x => x.id === item.id)) return;
