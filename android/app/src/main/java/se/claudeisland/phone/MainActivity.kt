@@ -23,6 +23,8 @@ import com.journeyapps.barcodescanner.ScanOptions
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
+    companion object { const val UPD = "se.claudeisland.phone.UPD_RESULT" }
+
     private val bg = Executors.newSingleThreadExecutor()
     private lateinit var status: TextView
     private lateinit var access: Button
@@ -111,6 +113,20 @@ class MainActivity : AppCompatActivity() {
         col.addView(label("Bara notiser skickas, till den dator du har kopplat. Pågående notiser (musik, nedladdningar) hoppas över.", 12f, "#6E6E7A"))
         col.addView(label("Version " + Updater.installedName(this), 12f, "#4E4E5A").apply { setOnClickListener { checkUpdate(true) } })
         setContentView(ScrollView(this).apply { addView(col) })
+    }
+
+    // svar från Androids installation (självuppdatering)
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action != UPD) return
+        when (intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999)) {
+            android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION") val confirm = if (android.os.Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                confirm?.let { startActivity(it) }
+            }
+            android.content.pm.PackageInstaller.STATUS_SUCCESS -> Toast.makeText(this, "Uppdaterad ✓", Toast.LENGTH_SHORT).show()
+            else -> { upd.isEnabled = true; upd.text = "Försök igen"; Toast.makeText(this, "Uppdateringen gick inte: " + (intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "okänt fel"), Toast.LENGTH_LONG).show() }
+        }
     }
 
     override fun onResume() {

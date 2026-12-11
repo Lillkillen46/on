@@ -95,7 +95,8 @@ object Updater {
         val id = pi.createSession(params)
         pi.openSession(id).use { s ->
             s.openWrite("app.apk", 0, f.length()).use { out -> f.inputStream().use { it.copyTo(out) }; s.fsync(out) }
-            val cb = PendingIntent.getBroadcast(c, id, Intent(c, InstallResult::class.java), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            // svaret går till appens eget fönster (som syns), annars stoppar Android 14+ rutan "Vill du uppdatera?"
+            val cb = PendingIntent.getActivity(c, id, Intent(c, MainActivity::class.java).setAction(MainActivity.UPD).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             s.commit(cb.intentSender)
         }
     }
