@@ -241,3 +241,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v76
 - Bluetooth: ön berättar sin Bluetooth-kanal för telefonen, så att den kan ansluta direkt även när Android inte hittar tjänsten.
+
+## v77
+- Inställningar → Telefon → Bluetooth visar nu de senaste Bluetooth-händelserna (anslutningar, fel, omstarter), för felsökning.

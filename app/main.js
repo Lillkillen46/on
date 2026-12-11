@@ -821,7 +821,7 @@ app.whenReady().then(() => {
   if (getPrefs().phone) { phoneMod.setEnabled(true); if (getPrefs().phoneRelay) phoneMod.setRelay(true); }
 });
 // Bluetooth: en liten brygga (bt.ps1.txt) tar emot telefonens krypterade meddelanden via Bluetooth och lämnar dem till samma lokala server
-let btp = null, btTries = 0;
+let btp = null, btTries = 0, btLog = [];
 function btBridge() {
   const P = getPrefs(), want = process.platform === 'win32' && P.phone && P.phoneBt !== false;
   if (!want) { if (btp) { try { btp.kill(); } catch {} btp = null; } phoneMod?.setBt({ on: false, ok: false }); return; }
@@ -830,9 +830,9 @@ function btBridge() {
   const script = fs.readFileSync(path.join(__dirname, 'bt.ps1.txt'), 'utf8');
   btp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   let err = '';
-  btp.stdout.on('data', d => { const r = /READY (\d+)/.exec(String(d)); if (r) { btTries = 0; phoneMod?.setBt({ ok: true, error: '', ch: Number(r[1]) }); logw('bluetooth', 'igång, kanal ' + r[1]); } });
+  btp.stdout.on('data', d => { for (const line of String(d).split(/\r?\n/)) { const lm = /^LOG (.*)/.exec(line); if (lm) { btLog.push(new Date().toLocaleTimeString('sv-SE') + ' ' + lm[1].slice(0, 120)); btLog = btLog.slice(-12); phoneMod?.setBt({ log: btLog }); logw('bluetooth', lm[1]); } } const r = /READY (\d+)/.exec(String(d)); if (r) { btTries = 0; phoneMod?.setBt({ ok: true, error: '', ch: Number(r[1]) }); logw('bluetooth', 'igång, kanal ' + r[1]); } });
   btp.stderr.on('data', d => { if (err.length < 2000) err += d; });
-  btp.on('exit', code => { const e = (err.match(/FEL: (.*)/) || [])[1] || (code ? 'avslutades (' + code + ')' : ''); logw('bluetooth', 'stoppad: ' + e); btp = null; phoneMod?.setBt({ ok: false, error: e.trim().slice(0, 200) });
+  btp.on('exit', code => { const e = (err.match(/FEL: (.*)/) || [])[1] || (code ? 'avslutades (' + code + ')' : 'avslutades'); btLog.push(new Date().toLocaleTimeString('sv-SE') + ' bryggan stoppades: ' + e.trim().slice(0, 200) + (err && !/FEL:/.test(err) ? ' | ' + err.trim().split(/\r?\n/).slice(-2).join(' ').slice(0, 200) : '')); btLog = btLog.slice(-12); logw('bluetooth', 'stoppad: ' + e); btp = null; phoneMod?.setBt({ ok: false, error: e.trim().slice(0, 200) });
     if (code !== 2 && getPrefs().phone && getPrefs().phoneBt !== false) setTimeout(btBridge, 15000); });
 }
 app.whenReady().then(() => setTimeout(btBridge, 3000));

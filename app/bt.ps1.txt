@@ -51,7 +51,8 @@ namespace CIBt {
       Console.Out.WriteLine("READY " + a.port); Console.Out.Flush();
       while (true) {
         IntPtr c = accept(s, IntPtr.Zero, IntPtr.Zero);
-        if (c == new IntPtr(-1)) { Thread.Sleep(500); continue; }
+        if (c == new IntPtr(-1)) { Log("accept-fel " + WSAGetLastError()); Thread.Sleep(500); continue; }
+        Log("telefon ansluten");
         var t = new Thread(() => Serve(c)); t.IsBackground = true; t.Start();
       }
     }
@@ -88,6 +89,7 @@ namespace CIBt {
           ThreadPool.QueueUserWorkItem(_ => {
             int code; byte[] resp;
             Forward(path, payload, out code, out resp);
+            Log(path + " -> " + code);
             var outb = new byte[4 + 4 + 2 + resp.Length];
             int total = outb.Length - 4;
             outb[0] = (byte)(total >> 24); outb[1] = (byte)(total >> 16); outb[2] = (byte)(total >> 8); outb[3] = (byte)total;
@@ -97,9 +99,11 @@ namespace CIBt {
             lock (wlock) { int o = 0; while (o < outb.Length) { var chunk = new byte[Math.Min(65536, outb.Length - o)]; Buffer.BlockCopy(outb, o, chunk, 0, chunk.Length); int w = send(c, chunk, chunk.Length, 0); if (w <= 0) break; o += w; } }
           });
         }
-      } catch { }
-      closesocket(c);
+      } catch (Exception e) { Log("fel i anslutning: " + e.Message); }
+      closesocket(c); Log("telefon frånkopplad");
     }
+    static readonly object logLock = new object();
+    public static void Log(string m) { lock (logLock) { Console.Out.WriteLine("LOG " + m); Console.Out.Flush(); } }
 
     static void Forward(string path, byte[] payload, out int code, out byte[] resp) {
       bool ok = Array.IndexOf(Paths, path) >= 0 || (path.StartsWith("/up/") && path.Length < 80);
