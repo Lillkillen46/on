@@ -1,4 +1,4 @@
-// ================= Snabbsök (Ctrl+Alt+Mellanslag) =================
+// ================= Snabbsök (Ctrl+Alt+K) =================
 // Sök bland appar, filer, flikar, inställningar, anteckningar och snabbkommandon. Räknar också ut tal ("12*7+3").
 (function () {
   if (!window.island?.qs) return;

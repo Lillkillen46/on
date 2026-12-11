@@ -259,7 +259,10 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Bluetooth: tjänsten startade inte i v80 (skriptet blev för långt för en Windows-kommandorad). Nu körs det som fil, och om det inte kan starta syns felet.
 
 ## v82 – Snabbsök
-- **Ctrl+Alt+Mellanslag** öppnar en sökruta i ön: appar i Start-menyn, filer och mappar (Skrivbord, Dokument, Hämtade filer, Bilder, Musik, Videor), flikar, inställningar, anteckningar och snabbkommandon (Lås datorn, Stör ej, Ljud av, Hitta telefonen, Skärmdump, Ny anteckning).
+- **Ctrl+Alt+K** öppnar en sökruta i ön: appar i Start-menyn, filer och mappar (Skrivbord, Dokument, Hämtade filer, Bilder, Musik, Videor), flikar, inställningar, anteckningar och snabbkommandon (Lås datorn, Stör ej, Ljud av, Hitta telefonen, Skärmdump, Ny anteckning).
 - Räknar också: skriv t.ex. 12*7+3,5 och tryck Enter för att kopiera svaret.
 - Enter öppnar, Ctrl+Enter visar filen i mappen, Esc stänger. Sista raden söker på webben (DuckDuckGo).
 - Kortkommandot går att ändra under Inställningar → Kortkommandon. Fillistan byggs på datorn och lämnar den aldrig.
+
+## v83
+- Snabbsök har nu **Ctrl+Alt+K** (Ctrl+Alt+Mellanslag öppnar Claude-appen). Går att ändra under Kortkommandon.

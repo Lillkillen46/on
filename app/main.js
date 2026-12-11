@@ -17,7 +17,7 @@ const settingsPath = () => path.join(os.homedir(), '.claude', 'settings.json');
 const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsPath(), 'utf8')); } catch { return {}; } };
 
 let win, setWin;
-const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F', search: 'Control+Alt+Space' };
+const KEY_DEFAULTS = { open: 'Control+Alt+C', tuck: 'Control+Alt+H', snap: 'Control+Alt+S', home: 'Control+Alt+Shift+1', music: 'Control+Alt+Shift+2', claude: 'Control+Alt+Shift+3', focus: 'Control+Alt+Shift+4', clips: 'Control+Alt+Shift+5', notes: 'Control+Alt+Shift+6', tray: 'Control+Alt+Shift+7', cal: 'Control+Alt+Shift+8', net: 'Control+Alt+Shift+9', explain: 'Control+Alt+F', search: 'Control+Alt+K' };
 const ALL_TABS = ['home', 'claude', 'music', 'pet', 'jul', 'games', 'fivem', 'phone', 'net', 'focus', 'tray', 'clips', 'notes', 'cal', 'proton', 'set'];
 const ALL_PILL = ['status', 'fivem', 'vpn', 'music', 'lyrics', 'mail', 'clock', 'jobs', 'cpu', 'ram', 'gpu', 'battery', 'ping', 'phonebat'];
 const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'system', 'proton'];
@@ -69,6 +69,7 @@ function setPrefs(part) {
   prefs.fivemRes = String(prefs.fivemRes || '').split(/[,\s]+/).filter(x => /^[\w.-]{1,64}$/.test(x)).slice(0, 20).join(', ');
   prefs.quiet = Boolean(prefs.quiet); prefs.quietFocus = prefs.quietFocus !== false; prefs.quietFull = prefs.quietFull !== false; prefs.quietKeep = prefs.quietKeep !== false;
   if (prefs.keys?.explain === 'Control+Alt+E') prefs.keys = { ...prefs.keys, explain: 'Control+Alt+F' }; // AltGr+E skriver € på svenskt tangentbord
+  if (prefs.keys?.search === 'Control+Alt+Space') prefs.keys = { ...prefs.keys, search: 'Control+Alt+K' }; // Claude-appen använder Ctrl+Alt+Mellanslag
   { const ok = { mail: ['proton', 'outlook', 'thunderbird', 'other'], pass: ['proton', 'bitwarden', 'onepassword', 'keepassxc', 'other'], auth: ['proton', 'ente', 'other'] }, a = { ...DEFAULTS.slotApps, ...(p.slotApps || {}), ...(part.slotApps || {}) };
     prefs.slotApps = Object.fromEntries(Object.keys(ok).map(k => [k, ok[k].includes(a[k]) ? a[k] : 'proton'])); const h = { ...DEFAULTS.slotHide, ...(p.slotHide || {}), ...(part.slotHide || {}) }; prefs.slotHide = Object.fromEntries(Object.keys(DEFAULTS.slotHide).map(k => [k, Boolean(h[k])])); }
   pick('vpnApp', ['proton', 'surfshark', 'nordvpn', 'mullvad', 'other']); prefs.vpnAppPath = /\.(exe|lnk)$/i.test(String(prefs.vpnAppPath || '')) ? String(prefs.vpnAppPath).slice(0, 400) : '';
