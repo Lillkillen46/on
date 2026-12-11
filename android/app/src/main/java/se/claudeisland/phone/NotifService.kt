@@ -129,7 +129,7 @@ class NotifService : NotificationListenerService() {
 
     private fun handle(m: JSONObject) {
         when (m.optString("t")) {
-            "cfg" -> Link.setRelay(this, m.optBoolean("relay"))
+            "cfg" -> { if (m.has("relay")) Link.setRelay(this, m.optBoolean("relay")); if (m.has("btch")) getSharedPreferences("link", MODE_PRIVATE).edit().putInt("btch", m.optInt("btch")).apply() }
             "ring" -> { Ringer.start(applicationContext); Link.ack(this, "ring", true) }
             "ringstop" -> Ringer.stop(applicationContext)
             "clearall" -> { try { cancelAllNotifications(); Link.ack(this, "clear", true) } catch (e: Exception) { Link.ack(this, "clear", false, e.message ?: "") } }

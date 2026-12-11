@@ -33,6 +33,19 @@ object BtLink {
 
     fun allowed(c: Context) = Build.VERSION.SDK_INT < 31 || c.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
+    /** Ansluter till datorn: först genom att söka efter öns tjänst, annars direkt på kanalen som ön har berättat. Kastar felet om båda misslyckas. */
+    @SuppressLint("MissingPermission")
+    private fun open(c: Context, d: android.bluetooth.BluetoothDevice): BluetoothSocket {
+        val first = try { val s = d.createInsecureRfcommSocketToServiceRecord(SERVICE); s.connect(); return s } catch (e: Exception) { e }
+        val ch = c.getSharedPreferences("link", Context.MODE_PRIVATE).getInt("btch", 0)
+        if (ch in 1..30) {
+            for (name in listOf("createInsecureRfcommSocket", "createRfcommSocket")) {
+                try { val s = d.javaClass.getMethod(name, Int::class.javaPrimitiveType).invoke(d, ch) as BluetoothSocket; s.connect(); return s } catch (e: Exception) { }
+            }
+        }
+        throw first
+    }
+
     @SuppressLint("MissingPermission")
     private fun connect(c: Context, force: Boolean = false): Boolean {
         if (sock?.isConnected == true) return true
@@ -48,8 +61,7 @@ object BtLink {
         try { ad.cancelDiscovery() } catch (e: Exception) { }
         for (d in devs) {
             try {
-                val s = d.createInsecureRfcommSocketToServiceRecord(SERVICE)
-                s.connect()
+                val s = open(c, d)
                 sock = s; out = DataOutputStream(s.outputStream)
                 p.edit().putString("btmac", d.address).apply()
                 Thread({ readLoop(s) }, "island-bt").apply { isDaemon = true; start() }
@@ -108,11 +120,12 @@ object BtLink {
         try { ad.cancelDiscovery() } catch (e: Exception) { }
         for (d in pcs) {
             try {
-                val s = d.createInsecureRfcommSocketToServiceRecord(SERVICE); s.connect(); s.close()
+                val s = open(c, d); s.close()
                 c.getSharedPreferences("link", Context.MODE_PRIVATE).edit().putString("btmac", d.address).apply()
                 return "✓ Bluetooth fungerar med ${d.name}."
             } catch (e: Exception) { sb.append("${d.name}: ${e.message}\n") }
         }
-        return "Hittade datorn men kunde inte ansluta:\n" + sb + "Kolla att ön är igång och att det står \"Bluetooth är redo\" under Inställningar → Telefon."
+        val ch = c.getSharedPreferences("link", Context.MODE_PRIVATE).getInt("btch", 0)
+        return "Hittade datorn men kunde inte ansluta:\n" + sb + (if (ch == 0) "Telefonen vet inte öns Bluetooth-kanal än: öppna appen en gång när telefonen är på samma wifi som datorn, och testa igen.\n" else "Kanal $ch provades också.\n") + "Testa: ta bort datorn i telefonens Bluetooth-lista och para ihop igen."
     }
 }
