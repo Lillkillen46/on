@@ -401,6 +401,41 @@ body.lite .island,body.lite #big{transition-duration:.12s!important}body.lite .f
 #t-fivem{container-type:size}.ptalk{display:flex;flex-direction:column;height:100%;min-height:0}.ptmsgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:4px 2px}.ptm{font-size:12.5px;line-height:1.35;padding:6px 10px;border-radius:12px;max-width:88%;white-space:pre-wrap;word-break:break-word}.ptm.u{align-self:flex-end;background:rgba(255,255,255,.1)}.ptm.a{align-self:flex-start;background:rgba(122,92,255,.22)}.ptm.e{align-self:flex-start;color:#ff8a8a;font-size:11.5px}.ptin{display:flex;gap:6px;margin-top:6px}.ptin input{flex:1;min-width:0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:10px;color:inherit;padding:6px 10px;font:inherit;font-size:12.5px;outline:none}body.petbig .pbig{width:34%}body.petbig .phead .lbtn{flex:none;white-space:nowrap}body.petbig .pinfo{gap:4px}.mfx{position:relative;isolation:isolate}
 .mfx>.art,.mfx>.mus{position:relative;z-index:1}
 body.musbig .art{max-height:min(100%,260px);border-radius:22px}body.musbig #t-music{gap:26px;padding:4px 10px}body.musbig .mus .tt{font-size:28px}body.musbig .mus .ar{font-size:15px}body.musbig .ctl{gap:20px;margin-top:6px}body.musbig .ctl .pp{width:50px;height:50px}body.musbig .ctl svg{width:24px;height:24px}body.musbig .mfx .prog .bar{height:6px}body.musbig .mus .lyr{font-size:15px}
+.body:has(#t-music.on){overflow:visible}.mfx .art{box-shadow:0 14px 40px -16px var(--m1,#000),0 6px 16px -8px rgba(0,0,0,.7)}
+/* stilar per genre */
+.mgen{font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--m1) 22%,rgba(255,255,255,.06));color:color-mix(in srgb,var(--m1) 40%,#fff);margin-right:8px;white-space:nowrap}
+.mfire,.mgold,.mconf,.mheart,.mrain,.mdust,.mring,.mwave,.mfog{position:absolute;inset:0;overflow:hidden}
+.mglow{position:absolute;left:-10%;right:-10%;bottom:-30%;height:70%;background:radial-gradient(50% 60% at 50% 100%,rgba(255,90,20,.75),rgba(255,40,0,.28) 55%,transparent 75%);opacity:calc(.55 + var(--beat,0) * .6);transition:opacity .1s;mix-blend-mode:screen}
+.mfire i{position:absolute;bottom:-8px;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#fff6c0,#ffb02e 45%,#ff4d00 80%,transparent);box-shadow:0 0 8px #ff7a1a;animation:mfire var(--d) ease-in var(--dl) infinite;opacity:0}
+@keyframes mfire{0%{transform:translate(0,0) scale(1);opacity:0}10%{opacity:1}70%{opacity:.8}100%{transform:translate(var(--x),-260px) scale(.3);opacity:0}}
+.mring i{position:absolute;left:15%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;border:2px solid color-mix(in srgb,var(--m1) 70%,#fff);opacity:0;animation:mring 2.4s cubic-bezier(.2,.7,.3,1) infinite}
+.mring i:nth-child(2){animation-delay:.8s}.mring i:nth-child(3){animation-delay:1.6s}
+.mring{opacity:calc(.35 + var(--beat,0) * 1.2)}
+@keyframes mring{0%{transform:scale(.6);opacity:.9}100%{transform:scale(4.2);opacity:0}}
+.mgold i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffe08a;box-shadow:0 0 6px 1px #ffc23a;animation:mstar var(--d) ease-in-out var(--dl) infinite alternate}
+.mconf i{position:absolute;top:-14px;width:var(--w);height:calc(var(--w) * 1.6);background:var(--c);border-radius:1px;opacity:.85;animation:mconf var(--d) linear var(--dl) infinite}
+@keyframes mconf{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(18px,190px) rotate(calc(var(--r) / 2)) rotateY(180deg)}100%{transform:translate(-10px,400px) rotate(var(--r)) rotateY(360deg)}}
+.mheart i{position:absolute;bottom:-30px;font-style:normal;font-size:var(--s);line-height:1;color:color-mix(in srgb,var(--c) 70%,#ff4d8d);text-shadow:0 0 14px var(--c),0 0 4px #fff3;opacity:0;animation:mheart var(--d) ease-in-out var(--dl) infinite}
+@keyframes mheart{0%{transform:translate(0,0) scale(.6) rotate(-10deg);opacity:0}15%{opacity:.85}50%{transform:translate(var(--x),-150px) scale(1) rotate(10deg)}85%{opacity:.6}100%{transform:translate(calc(var(--x) * -.5),-330px) scale(.8) rotate(-8deg);opacity:0}}
+.st-love .mbgg{filter:hue-rotate(-10deg) saturate(1.2)}
+.mrain i{position:absolute;top:-40px;width:1.5px;height:var(--h);background:linear-gradient(transparent,rgba(200,225,255,.75));transform:rotate(12deg);animation:mrain var(--d) linear var(--dl) infinite}
+.mrain i.z1{opacity:.45;width:1px}
+@keyframes mrain{to{transform:translate(-80px,420px) rotate(12deg)}}
+.st-sad .mbgi{filter:blur(38px) saturate(.6) brightness(.8)}.st-sad .mbgg{opacity:.75}
+.mwave i{position:absolute;left:50%;bottom:-1300px;width:1400px;height:1400px;margin-left:-700px;border-radius:43%;background:color-mix(in srgb,var(--m1) 20%,transparent);animation:mwave 16s linear infinite}
+.mwave i:nth-child(2){background:color-mix(in srgb,var(--m2) 18%,transparent);border-radius:45%;bottom:-1320px;animation-duration:22s;animation-direction:reverse}
+.mwave i:nth-child(3){background:rgba(255,255,255,.05);border-radius:41%;bottom:-1335px;animation-duration:28s}
+@keyframes mwave{to{transform:rotate(360deg)}}
+.mrays{position:absolute;left:50%;top:-60%;width:160%;height:160%;margin-left:-80%;background:repeating-conic-gradient(from 0deg at 50% 0%,rgba(255,236,190,.12) 0deg 4deg,transparent 4deg 14deg);-webkit-mask-image:radial-gradient(70% 80% at 50% 0%,#000,transparent 75%);mask-image:radial-gradient(70% 80% at 50% 0%,#000,transparent 75%);animation:mrays 40s ease-in-out infinite alternate;mix-blend-mode:screen}
+@keyframes mrays{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.mdust i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#ffe7b0;box-shadow:0 0 6px #ffd27a;opacity:0;animation:mdust var(--d) ease-in-out var(--dl) infinite}
+@keyframes mdust{0%,100%{transform:translate(0,0);opacity:0}20%,80%{opacity:.8}50%{transform:translate(var(--x),var(--y))}}
+.mfog i{position:absolute;width:120%;height:120%;left:-10%;top:-10%;background:radial-gradient(40% 50% at 30% 60%,rgba(120,40,160,.35),transparent 70%),radial-gradient(35% 45% at 75% 40%,rgba(160,20,40,.3),transparent 70%);filter:blur(20px);animation:mfog 18s ease-in-out infinite alternate}
+.mfog i:nth-child(2){animation-duration:26s;animation-direction:alternate-reverse;opacity:.7}
+@keyframes mfog{from{transform:translate(-8%,4%) scale(1)}to{transform:translate(8%,-4%) scale(1.15)}}
+.st-phonk .mflash{background:radial-gradient(80% 120% at 50% 50%,rgba(255,30,60,.5),transparent 70%);opacity:calc(var(--beat,0) * 1.1)}
+.st-phonk .mbgi{filter:blur(38px) saturate(1.3) brightness(.7) contrast(1.2)}
+body.lite .mfire i,body.lite .mring i,body.lite .mconf i,body.lite .mheart i,body.lite .mrain i,body.lite .mwave i,body.lite .mdust i,body.lite .mfog i,body.lite .mrays,body.lite .mgold i{animation:none}
 .mbg{display:none}.island{isolation:isolate}#mfxbg{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:-1;opacity:0;transition:opacity .6s}body.mfxon #mfxbg{opacity:1}
 .mbgi{position:absolute;inset:-30%;background-size:cover;background-position:center;filter:blur(38px) saturate(1.5);opacity:.34;animation:mdrift 26s ease-in-out infinite alternate;transform-origin:40% 50%}
 .mbgg{position:absolute;inset:0;background:radial-gradient(60% 90% at 18% 50%,color-mix(in srgb,var(--m1) 38%,transparent),transparent 70%),radial-gradient(55% 80% at 85% 30%,color-mix(in srgb,var(--m2) 26%,transparent),transparent 70%),linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,.6)),linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.35));transition:background 1.2s}

@@ -362,9 +362,11 @@ async function pollMusic(cmd = 'state') {
     const same = music && music.title === r.title && music.artist === r.artist;
     if (r.art === undefined && same) r.art = music.art;
     if (!r.art && same && music.webArt) r.art = music.art, r.webArt = true;
+    if (same && music.genre !== undefined) r.genre = music.genre;
     music = r;
     if (music.art && music.art.length < 1100 && !music.webArt) music.art = ''; // pyttesmå "omslag" är oftast bara en appikon
     if (!music.art && getPrefs().webArt !== false && music.title) webCover(music.title, music.artist).then(a => { if (a && music && music.title === r.title && !music.art) { music.art = a; music.webArt = true; send('music', music); } });
+    if (music.genre === undefined && getPrefs().webArt !== false && getPrefs().musicFx !== false && music.title) { music.genre = ''; webGenre(music.title, music.artist).then(g => { if (g && music && music.title === r.title && music.artist === r.artist) { music.genre = g; send('music', music); } }); }
   }
   send('music', music); return music;
 }
@@ -437,6 +439,20 @@ async function webCover(title, artist) {
     } catch {}
   }
   return null;
+}
+// låtens genre (för musikvyns stil) från Apples och Deezers öppna kataloger. Bara låtnamn + artist skickas, som för omslagen.
+const genreCache = new Map();
+async function webGenre(title, artist) {
+  const key = `${title}|${artist}`; if (genreCache.has(key)) return genreCache.get(key);
+  const yt = /^(.+?)\s+[-–—]\s+(.+)$/.exec(String(title || ''));
+  if (yt && (!artist || /vevo|topic|official|records|music|tv$/i.test(artist) || coverNorm(yt[1]).includes(coverNorm(artist)) || coverNorm(artist).includes(coverNorm(yt[1])))) { artist = yt[1]; title = yt[2]; }
+  const t = coverTitle(title), a = coverArtist(artist); let g = '';
+  try { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=10&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
+    g = coverPick(j.results || [], title, artist, x => [x.trackName, x.artistName])?.primaryGenreName || ''; } catch {}
+  if (!g) try { const j = await (await coverFetch('https://api.deezer.com/search?limit=10&q=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 200)))).json();
+    const hit = coverPick(j.data || [], title, artist, x => [x.title, x.artist?.name]);
+    if (hit?.album?.id) { const al = await (await coverFetch('https://api.deezer.com/album/' + Number(hit.album.id))).json(); g = al?.genres?.data?.map(x => x.name).join(', ') || ''; } } catch {}
+  g = String(g).slice(0, 80); if (genreCache.size > 400) genreCache.clear(); if (g) genreCache.set(key, g); return g;
 }
 if (process.env.ISLAND_FAKE_MUSIC) music = JSON.parse(process.env.ISLAND_FAKE_MUSIC); // bara för test
 ipcMain.handle('music:get', () => music);

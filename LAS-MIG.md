@@ -361,3 +361,19 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v104 – Större musikvy
 - Ön växer när musikfliken är öppen. Omslaget, låttiteln och knapparna är större och det finns mer luft runt dem. Kan stängas av under Inställningar → Glimt → "Större musikvy".
+
+## v105 – Egen stil för varje genre, equalizern och kanterna fixade
+- **Musikvyn får en egen stil efter låtens genre.** Ön slår upp genren i Apples eller Deezers öppna katalog; bara låtnamn och artist skickas, som för omslagen. Om ingen genre hittas avgör ord i låtnamnet. Stilens namn visas som en liten etikett bredvid equalizern:
+  - Klubb/elektroniskt: laserstrålar
+  - Rock/metal: gnistor som stiger och röd glöd i takt med basen
+  - Hiphop/rap: tryckvågor från omslaget och guldglitter
+  - Pop: konfetti
+  - R&B/soul och kärlekslåtar: svävande hjärtan
+  - Ledsna låtar: regn och blekare färger
+  - Jazz/lofi/akustiskt: lugna vågor
+  - Klassiskt/soundtrack: ljusstrålar och gyllene damm
+  - Latin/reggae/sommar: sol
+  - Phonk/mörkt: dimma och röda blixtar
+  - Jul: snö
+- **Lilla equalizern** rör sig igen. Om ljudfångsten bara ger tystnad går den över till sin vanliga animation i stället för att stå still, och den anpassar sig efter ljudnivån så att även svagt ljud syns.
+- **Inga kantiga sidor:** glöden runt omslaget klipptes av rakt vid kanten; nu tonar den ut mjukt.
