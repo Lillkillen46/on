@@ -76,6 +76,28 @@ namespace CIMix {
     [PreserveSig] int SetPersistedDefaultAudioEndpoint(uint pid, int flow, int role, IntPtr dev);
     [PreserveSig] int GetPersistedDefaultAudioEndpoint(uint pid, int flow, int role, out IntPtr dev);
   }
+  [ComImport, Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioClient {
+    [PreserveSig] int Initialize(int shareMode, uint flags, long bufferDuration, long periodicity, IntPtr format, IntPtr sessionGuid);
+    [PreserveSig] int GetBufferSize(out uint frames);
+    [PreserveSig] int GetStreamLatency(out long latency);
+    [PreserveSig] int GetCurrentPadding(out uint padding);
+    [PreserveSig] int IsFormatSupported(int shareMode, IntPtr format, out IntPtr closest);
+    [PreserveSig] int GetMixFormat(out IntPtr format);
+    [PreserveSig] int GetDevicePeriod(out long def, out long min);
+    [PreserveSig] int Start();
+    [PreserveSig] int Stop();
+    [PreserveSig] int Reset();
+    [PreserveSig] int SetEventHandle(IntPtr h);
+    [PreserveSig] int GetService(ref Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object service);
+  }
+  [ComImport, Guid("C8ADBD64-E71E-48a0-A4DE-185C395CD317"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioCaptureClient {
+    [PreserveSig] int GetBuffer(out IntPtr data, out uint frames, out uint flags, out ulong devicePosition, out ulong qpcPosition);
+    [PreserveSig] int ReleaseBuffer(uint frames);
+    [PreserveSig] int GetNextPacketSize(out uint frames);
+  }
+  class Loop { public IAudioClient ac; public IAudioCaptureClient cc; public int ch, bits, rate; public bool flt; public string id; public byte[] buf = new byte[0]; }
   public static class Mixer {
     static Guid ctx = Guid.Empty;
     static Dictionary<uint, string[]> names = new Dictionary<uint, string[]>();
@@ -182,28 +204,99 @@ namespace CIMix {
     }
     // ---- ljudnivå för musikvyn: läser mätaren för musikappen (t.ex. Spotify) på den enhet den spelar på ----
     // Skriver "m NIVÅ" ungefär 30 gånger i sekunden. Nivån är appens topp gånger enhetens volym (0 om enheten är avstängd).
+    // ---- riktig ljudanalys: lyssnar (loopback) på enheten där musiken spelar och delar upp ljudet i frekvensband (FFT) ----
+    static Loop LoopStart(IMMDevice d) {
+      var ac = (IAudioClient)Act(d, typeof(IAudioClient).GUID); IntPtr fmt;
+      Marshal.ThrowExceptionForHR(ac.GetMixFormat(out fmt));
+      try {
+        int tag = (ushort)Marshal.ReadInt16(fmt, 0), ch = Marshal.ReadInt16(fmt, 2), rate = Marshal.ReadInt32(fmt, 4), bits = Marshal.ReadInt16(fmt, 14);
+        bool flt = tag == 3;
+        if (tag == 0xFFFE) { var g = new byte[16]; Marshal.Copy(IntPtr.Add(fmt, 24), g, 0, 16); flt = new Guid(g) == new Guid("00000003-0000-0010-8000-00aa00389b71"); }
+        Marshal.ThrowExceptionForHR(ac.Initialize(0, 0x00020000, 2000000, 0, fmt, IntPtr.Zero));
+        Guid iid = typeof(IAudioCaptureClient).GUID; object o; Marshal.ThrowExceptionForHR(ac.GetService(ref iid, out o));
+        Marshal.ThrowExceptionForHR(ac.Start());
+        return new Loop { ac = ac, cc = (IAudioCaptureClient)o, ch = ch, bits = bits, rate = rate, flt = flt, id = IdOf(d) };
+      } finally { Marshal.FreeCoTaskMem(fmt); }
+    }
+    static void LoopStop(Loop L) { if (L == null) return; try { L.ac.Stop(); } catch { } try { Marshal.ReleaseComObject(L.cc); Marshal.ReleaseComObject(L.ac); } catch { } }
+    static void LoopRead(Loop L, float[] ring, ref int pos) {
+      uint n; int guard = 0;
+      while (L.cc.GetNextPacketSize(out n) == 0 && n > 0 && guard++ < 64) {
+        IntPtr data; uint fr, fl; ulong a, b; if (L.cc.GetBuffer(out data, out fr, out fl, out a, out b) != 0) break;
+        int bps = L.bits / 8, bpf = L.ch * bps, len = (int)fr * bpf, chs = Math.Min(L.ch, 2);
+        if ((fl & 2) == 0 && len > 0) { if (L.buf.Length < len) L.buf = new byte[len]; Marshal.Copy(data, L.buf, 0, len); }
+        for (int i = 0; i < fr; i++) {
+          float v = 0;
+          if ((fl & 2) == 0) { for (int c = 0; c < chs; c++) { int off = i * bpf + c * bps;
+              v += L.flt && bps == 4 ? BitConverter.ToSingle(L.buf, off) : bps == 2 ? BitConverter.ToInt16(L.buf, off) / 32768f : bps == 4 ? BitConverter.ToInt32(L.buf, off) / 2147483648f : 0f; }
+            v /= chs; }
+          ring[pos] = v; pos = (pos + 1) & (ring.Length - 1);
+        }
+        L.cc.ReleaseBuffer(fr);
+      }
+    }
+    static void Fft(float[] re, float[] im) {
+      int n = re.Length;
+      for (int i = 1, j = 0; i < n; i++) { int bit = n >> 1; for (; (j & bit) != 0; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { float t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+      for (int len = 2; len <= n; len <<= 1) { double ang = -2 * Math.PI / len; float wr = (float)Math.Cos(ang), wi = (float)Math.Sin(ang);
+        for (int i = 0; i < n; i += len) { float cr = 1, ci = 0;
+          for (int k = 0; k < len / 2; k++) { int a = i + k, b = a + len / 2; float xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+            re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi; float t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
+    }
+    // ---- ljudnivå + spektrum för musikvyn ----
+    // Skriver "m NIVÅ" (musikappens topp gånger enhetens volym) och "s B1,B2,…" (32 frekvensband 30 Hz–16 kHz, 0–99) ungefär 30 gånger i sekunden.
     public static void MeterRun() {
       string want = ""; object lk = new object();
       var th = new System.Threading.Thread(() => { string l; while ((l = Console.In.ReadLine()) != null) { lock (lk) { want = l.Trim(); if (!want.StartsWith("dev:")) want = want.ToLowerInvariant(); } } Environment.Exit(0); });
       th.IsBackground = true; th.Start();
-      var ms = new List<IAudioMeterInformation>(); var evs = new List<IAudioEndpointVolume>(); string had = null; DateTime next = DateTime.MinValue;
+      var ms = new List<IAudioMeterInformation>(); var evs = new List<IAudioEndpointVolume>(); var ids = new List<string>(); var devs = new Dictionary<string, IMMDevice>();
+      string had = null; DateTime next = DateTime.MinValue, retry = DateTime.MinValue; Loop L = null; string capId = null;
+      const int N = 2048, NB = 32; var ring = new float[N]; int pos = 0; var re = new float[N]; var im = new float[N]; var win = new float[N];
+      for (int i = 0; i < N; i++) win[i] = (float)(0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (N - 1)));
+      var sm = new float[NB]; var sb = new StringBuilder(); var sw = Stopwatch.StartNew(); long lastOut = 0;
       while (true) {
         string w; lock (lk) w = want;
-        if (w == "") { System.Threading.Thread.Sleep(250); had = null; continue; }
+        if (w == "") { LoopStop(L); L = null; capId = null; System.Threading.Thread.Sleep(250); had = null; continue; }
         if (w != had || DateTime.Now > next) {
-          ms.Clear(); evs.Clear(); had = w; next = DateTime.Now.AddSeconds(2);
-          if (w.StartsWith("dev:")) { try { var d = ById(w.Substring(4)); if (d != null) { ms.Add((IAudioMeterInformation)Act(d, typeof(IAudioMeterInformation).GUID)); evs.Add(Ep(d)); } } catch { } }
-          else try { foreach (var d in Devs()) { IAudioEndpointVolume ev = null; try { ev = Ep(d); } catch { }
+          ms.Clear(); evs.Clear(); ids.Clear(); devs.Clear(); had = w; next = DateTime.Now.AddSeconds(2);
+          if (w.StartsWith("dev:")) { try { var d = ById(w.Substring(4)); if (d != null) { var id = IdOf(d); devs[id] = d; ms.Add((IAudioMeterInformation)Act(d, typeof(IAudioMeterInformation).GUID)); evs.Add(Ep(d)); ids.Add(id); } } catch { } }
+          else try { foreach (var d in Devs()) { IAudioEndpointVolume ev = null; try { ev = Ep(d); } catch { } string id = IdOf(d);
             List<IAudioSessionControl2> ss; try { ss = Sessions(d); } catch { continue; }
             foreach (var se in ss) { try { int st; se.GetState(out st); if (st == 2) continue; uint pid; se.GetProcessId(out pid); if (pid == 0) continue;
               string n = NameOf(pid)[0].ToLowerInvariant().Replace(".exe", ""); if (n.Length < 3 || !(n.Contains(w) || w.Contains(n))) continue;
-              ms.Add((IAudioMeterInformation)se); evs.Add(ev); } catch { } } } } catch { }
+              ms.Add((IAudioMeterInformation)se); evs.Add(ev); ids.Add(id); devs[id] = d; } catch { } } } } catch { }
         }
-        float lvl = 0;
+        // nivån, och vilken enhet som faktiskt spelar musiken just nu
+        float lvl = 0, best = -1, vol = 1; string bestId = null;
         for (int i = 0; i < ms.Count; i++) { try { float pk; ms[i].GetPeakValue(out pk); float dv = 1; bool mu = false;
-          if (evs[i] != null) { evs[i].GetMasterVolumeLevelScalar(out dv); evs[i].GetMute(out mu); } if (mu) dv = 0; lvl = Math.Max(lvl, pk * dv); } catch { } }
-        Console.Out.WriteLine("m " + (ms.Count == 0 ? "-1" : F(lvl))); Console.Out.Flush();
-        System.Threading.Thread.Sleep(33);
+          if (evs[i] != null) { evs[i].GetMasterVolumeLevelScalar(out dv); evs[i].GetMute(out mu); } if (mu) dv = 0;
+          lvl = Math.Max(lvl, pk * dv); if (pk > best) { best = pk; bestId = ids[i]; vol = dv; } } catch { } }
+        if (bestId != null && best <= 0.0001f && capId != null && ids.Contains(capId)) { bestId = capId; vol = evs[ids.IndexOf(capId)] != null ? vol : 1; }
+        // lyssna på den enheten (starta om om musiken byter enhet)
+        if (bestId != capId && bestId != null && DateTime.Now > retry) { LoopStop(L); L = null; capId = null;
+          try { L = LoopStart(devs[bestId]); capId = bestId; } catch { retry = DateTime.Now.AddSeconds(5); } }
+        if (L != null) { try { LoopRead(L, ring, ref pos); } catch { LoopStop(L); L = null; capId = null; retry = DateTime.Now.AddSeconds(3); } }
+        long now = sw.ElapsedMilliseconds;
+        if (now - lastOut >= 33) { lastOut = now;
+          Console.Out.WriteLine("m " + (ms.Count == 0 ? "-1" : F(lvl)));
+          if (L != null) {
+            for (int i = 0; i < N; i++) { re[i] = ring[(pos + i) & (N - 1)] * win[i]; im[i] = 0; }
+            Fft(re, im); sb.Clear(); sb.Append("s ");
+            double lo = 30, hi = Math.Min(16000, L.rate / 2.0 - 100), bin = (double)L.rate / N;
+            for (int b = 0; b < NB; b++) {
+              double f0 = lo * Math.Pow(hi / lo, (double)b / NB), f1 = lo * Math.Pow(hi / lo, (double)(b + 1) / NB);
+              int i0 = Math.Max(1, (int)(f0 / bin)), i1 = Math.Max(i0, Math.Min(N / 2 - 1, (int)(f1 / bin)));
+              double mx = 0; for (int k = i0; k <= i1; k++) { double m = re[k] * re[k] + im[k] * im[k]; if (m > mx) mx = m; }
+              double db = 10 * Math.Log10(mx / (N * N / 16.0) + 1e-12) + 3 * Math.Log(Math.Max(1, (f0 + f1) / 2 / 100), 2); // lite lyft för diskanten (musik har mest energi i basen)
+              float v = (float)Math.Max(0, Math.Min(1, (db + 62) / 58)) * vol;
+              sm[b] = v > sm[b] ? v : sm[b] * 0.82f + v * 0.18f; // snabbt upp, mjukt ner
+              if (b > 0) sb.Append(','); sb.Append((int)(sm[b] * 99));
+            }
+            Console.Out.WriteLine(sb.ToString());
+          }
+          Console.Out.Flush();
+        }
+        System.Threading.Thread.Sleep(10);
       }
     }
     static IMMDevice ById(string id) { foreach (var d in Devs()) if (IdOf(d) == id) return d; return null; }

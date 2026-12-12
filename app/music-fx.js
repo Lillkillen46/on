@@ -26,28 +26,38 @@
   const isSummer = m => /\b(sommar|summer|sol|sun|beach|strand|tropical|ibiza|midsommar)\b/i.test(`${m.title} ${m.album}`);
 
   // en stil per låt: genren (från Apple/Deezer) först, sedan ord i titeln
-  const STYLES = { xmas: 'Jul', club: 'Klubb', rock: 'Rock', hiphop: 'Hiphop', phonk: 'Mörk', classical: 'Klassiskt', chill: 'Chill', love: 'Kärlek', sad: 'Regn', summer: 'Sommar', pop: 'Pop', base: '' };
+  const STYLES = { xmas: 'Jul', club: 'Klubb', house: 'House', rock: 'Rock', metal: 'Metal', emo: 'Emo', hiphop: 'Hiphop', phonk: 'Phonk', classical: 'Klassiskt', chill: 'Chill', jazz: 'Jazz', love: 'R&B', sad: 'Regn', summer: 'Sommar', country: 'Country', asia: 'K-pop/J-pop', pop: 'Pop', base: '' };
+  // genren som etikett: "emo rap, alternative" -> "Emo rap"
+  const genreLabel = g => { const x = String(g || '').split(',')[0].trim(); return x ? x[0].toUpperCase() + x.slice(1) : ''; };
   function pickStyle(m) {
     const g = String(m.genre || '').toLowerCase(), txt = `${m.title} ${m.album} ${m.artist}`, kw = re => re.test(txt);
+    const sadKw = () => kw(/\b(sad|cry|crying|tears|tårar|alone|ensam|lonely|ledsen|broken|rain|regn|goodbye|hejdå|miss you|sorry|förlåt|lost)\b/i);
     if (/holiday|christmas|jul/.test(g) || isXmas(m)) return 'xmas';
-    if (kw(/\b(phonk|halloween|horror|demon|drift|devil|hell|skräck)\b/i)) return 'phonk';
-    if (/dance|electr|house|techno|trance|edm|hardstyle|dubstep|drum|bass|club|eurodance|garage|hardcore dance/.test(g)) return 'club';
-    if (/rock|metal|punk|grunge|emo|hardcore/.test(g)) return 'rock';
-    if (/hip.?hop|rap|trap|drill|grime/.test(g)) return 'hiphop';
-    if (/classical|klassisk|soundtrack|film|score|instrumental|piano|orchestr|opera|games|anime|new age/.test(g)) return 'classical';
-    if (/lo.?fi|jazz|ambient|acoustic|singer|folk|indie|chill|easy listening|blues/.test(g)) return kw(/\b(sad|cry|tears|alone|lonely|broken|rain|regn|ledsen|ensam)\b/i) ? 'sad' : 'chill';
-    if (/r&b|rnb|soul|funk/.test(g)) return 'love';
-    if (/reggae|latin|reggaeton|country|tropical|afro|dancehall|samba|salsa/.test(g)) return 'summer';
-    if (kw(/\b(sad|cry|crying|tears|tårar|alone|ensam|lonely|ledsen|broken|rain|regn|goodbye|hejdå|miss you|sorry|förlåt|lost)\b/i)) return 'sad';
-    if (kw(/\b(love|kärlek|heart|hjärta|baby|kiss|kyss|romance|älskar|darling|forever|för alltid)\b/i)) return 'love';
+    if (/phonk/.test(g) || kw(/\b(phonk|halloween|horror|demon|devil|skräck)\b/i)) return 'phonk';
+    if (/emo|\balt\b|alternative|goth|grunge|screamo|post-hardcore|dark|nu metal|\brage\b/.test(g)) return /metal|core/.test(g) ? 'metal' : 'emo';
+    if (/metal|metalcore|deathcore|djent|thrash/.test(g)) return 'metal';
+    if (/hardstyle|techno|trance|edm|dubstep|drum and bass|dnb|drum & bass|bass music|rave|hardcore|gabber|electro|brostep|riddim/.test(g)) return 'club';
+    if (/house|disco|garage|dance pop|eurodance|nu disco/.test(g)) return 'house';
+    if (/hip.?hop|rap|trap|drill|grime|plugg/.test(g)) return 'hiphop';
+    if (/rock|punk|indie rock/.test(g)) return 'rock';
+    if (/k-pop|kpop|j-pop|jpop|anime|j-rock|vocaloid|city pop|c-pop|asian/.test(g)) return 'asia';
+    if (/classical|klassisk|soundtrack|film|score|orchestr|piano|instrumental|video game|games|opera|new age|epic/.test(g)) return 'classical';
+    if (/lo.?fi|chill|ambient|downtempo|sleep|study/.test(g)) return sadKw() ? 'sad' : 'chill';
+    if (/jazz|blues|swing|lounge|bossa|soul jazz/.test(g)) return 'jazz';
+    if (/r&b|rnb|soul|funk|neo soul/.test(g)) return 'love';
+    if (/country|folk|americana|bluegrass|singer|acoustic|visa/.test(g)) return 'country';
+    if (/reggae|latin|reggaeton|dancehall|afro|samba|salsa|tropical|bachata|cumbia/.test(g)) return 'summer';
+    if (/dance|electronic|elektronisk/.test(g)) return 'club';
+    if (sadKw()) return 'sad';
+    if (/pop|schlager/.test(g)) return kw(/\b(love|kärlek|heart|hjärta|kiss|kyss|älskar)\b/i) ? 'love' : 'pop';
+    if (kw(/\b(love|kärlek|heart|hjärta|baby|kiss|kyss|romance|älskar|darling)\b/i)) return 'love';
     if (isSummer(m)) return 'summer';
-    if (/pop|schlager|k-pop|j-pop/.test(g)) return 'pop';
     if (isClub(m)) return 'club';
     if (kw(/\b(rock|metal|punk)\b/i)) return 'rock';
     if (kw(/\b(rap|hiphop|hip hop|gangsta|thug|drip)\b/i)) return 'hiphop';
     if (kw(/\b(piano|symphony|sonata|concerto|nocturne|theme|ost)\b/i)) return 'classical';
     if (kw(/\b(lofi|lo-fi|chill|relax|sleep|study)\b/i)) return 'chill';
-    return g ? 'pop' : 'base';
+    return 'base';
   }
   // två tydliga färger ur omslaget (hue-hinkar viktade på mättnad och ljusstyrka)
   function colors(m) {
@@ -98,6 +108,18 @@
       chill: () => `<div class="mwave"><i></i><i></i><i></i></div>`,
       // klassiskt: ljusstrålar uppifrån och gyllene damm
       classical: () => `<div class="mrays"></div><div class="mdust">${N(40, () => `<i style="left:${R(0, 100).toFixed(1)}%;top:${R(0, 100).toFixed(1)}%;--s:${R(1.5, 3.5).toFixed(1)}px;--d:${R(8, 16).toFixed(1)}s;--dl:-${R(0, 16).toFixed(1)}s;--x:${R(-60, 60).toFixed(0)}px;--y:${R(-50, 20).toFixed(0)}px"></i>`)}</div>`,
+      // emo/alternativt: mörk lila rök och fallande svarta och röda kronblad
+      emo: () => `<div class="mfog emo"><i></i><i></i></div><div class="mpetal">${N(26, i => `<i style="left:${R(-5, 100).toFixed(1)}%;--d:${R(6, 11).toFixed(1)}s;--dl:-${R(0, 11).toFixed(1)}s;--r:${R(180, 720).toFixed(0)}deg;--x:${R(-60, 60).toFixed(0)}px;--c:${['#c0153f', '#5b1a7a', '#e8e0f0'][i % 3]};--s:${R(7, 13).toFixed(0)}px"></i>`)}</div>`,
+      // metal: blixtar i takt och glöd
+      metal: () => `<div class="mglow"></div><div class="mbolt"><i></i><i></i></div><div class="mfire">${N(40, () => `<i style="left:${R(0, 100).toFixed(1)}%;--s:${R(2, 4.5).toFixed(1)}px;--d:${R(2, 4).toFixed(1)}s;--dl:-${R(0, 5).toFixed(1)}s;--x:${R(-40, 40).toFixed(0)}px"></i>`)}</div>`,
+      // house/disco: discokula-prickar som sveper över
+      house: () => `<div class="mdisco">${N(46, () => `<i style="left:${R(0, 100).toFixed(1)}%;top:${R(0, 100).toFixed(1)}%;--d:${R(6, 12).toFixed(1)}s;--dl:-${R(0, 12).toFixed(1)}s;--c:${['#fff', 'var(--m1)', 'var(--m2)'][Math.floor(R(0, 3))]}"></i>`)}</div>`,
+      // k-pop/j-pop/anime: körsbärsblommor
+      asia: () => `<div class="mpetal sakura">${N(30, () => `<i style="left:${R(-5, 100).toFixed(1)}%;--d:${R(7, 12).toFixed(1)}s;--dl:-${R(0, 12).toFixed(1)}s;--r:${R(180, 720).toFixed(0)}deg;--x:${R(-80, 80).toFixed(0)}px;--c:${['#ffc4dc', '#ffb0cf', '#ffe1ec'][Math.floor(R(0, 3))]};--s:${R(8, 14).toFixed(0)}px"></i>`)}</div>`,
+      // country/folk: eldflugor
+      country: () => `<div class="mfly">${N(26, () => `<i style="left:${R(0, 100).toFixed(1)}%;top:${R(20, 100).toFixed(1)}%;--d:${R(5, 10).toFixed(1)}s;--dl:-${R(0, 10).toFixed(1)}s;--x:${R(-50, 50).toFixed(0)}px;--y:${R(-60, 10).toFixed(0)}px"></i>`)}</div>`,
+      // jazz/blues: rökig lounge med en svepande strålkastare
+      jazz: () => `<div class="mfog jazz"><i></i><i></i></div><div class="mspot"></div>`,
       // mörkt (phonk): dimma och röda blixtar
       phonk: () => `<div class="mfog"><i></i><i></i></div>`,
     }[st]?.() || '';
@@ -117,7 +139,7 @@
         ${P.lyrics ? '<div class="lyr ell dim"></div>' : ''}
         <div class="prog"><span class="pt0">0:00</span><div class="bar"><i></i><b class="knob"></b></div><span class="pt1"></span></div>
         <div class="ctl"><button data-mc="prev" title="Föregående">${SVG.prev}</button><button class="pp" data-mc="toggle" title="Spela/pausa"></button><button data-mc="next" title="Nästa">${SVG.next}</button>
-          <span class="meq"><i></i><i></i><i></i><i></i></span>${STYLES[st] ? `<span class="mgen" title="${esc(m.genre ? 'Genre: ' + m.genre : 'Stil utifrån låtnamnet')}">${STYLES[st]}</span>` : ''}<span class="muted mono" style="font-size:11px">${esc((m.app || '').split('!').pop().split('.')[0])}</span></div></div>`;
+          <span class="meq"><i></i><i></i><i></i><i></i></span>${STYLES[st] || m.genre ? `<span class="mgen" title="${esc((m.genre ? 'Genre: ' + m.genre : 'Stil utifrån låtnamnet') + (STYLES[st] ? ' · effekter: ' + STYLES[st] : ''))}">${esc(genreLabel(m.genre) || STYLES[st])}</span>` : ''}<span class="muted mono" style="font-size:11px">${esc((m.app || '').split('!').pop().split('.')[0])}</span></div></div>`;
     apply(); setTimeout(() => el.querySelector('.art')?.classList.remove('enter'), 700);
     // lång titel: rulla långsamt fram och tillbaka
     requestAnimationFrame(() => { const w = el.querySelector('.ttw'), t = el.querySelector('.tt'); if (w && t && t.scrollWidth > w.clientWidth + 4) { t.style.setProperty('--mq', `-${t.scrollWidth - w.clientWidth + 8}px`); t.classList.add('mq'); } });
@@ -134,13 +156,15 @@
     if (!VZ || P.musicViz === false) return; const W = VZ.clientWidth, H = VZ.clientHeight; if (!W || !H) return;
     if (VZ.width !== W) VZ.width = W; if (VZ.height !== H) VZ.height = H;
     const g = VZ.getContext('2d'), N = 48, bw = W / N; g.clearRect(0, 0, W, H);
-    const data = lvl == null && FQ && analyser() ? FQ : null;
+    const spec = specOk() ? METER.spec : null;
+    const data = !spec && lvl == null && FQ && analyser() ? FQ : null;
     const gr = g.createLinearGradient(0, H, 0, 0), cs = getComputedStyle(BG); gr.addColorStop(0, cs.getPropertyValue('--m2').trim() || '#5b3fd6'); gr.addColorStop(1, cs.getPropertyValue('--m1').trim() || '#e0457b');
     g.fillStyle = gr; const t = performance.now() / 1000;
     for (let i = 0; i < N; i++) {
       // spegla så att basen ligger i mitten (snyggare i en bred ö)
       const k = Math.abs(i - (N - 1) / 2) / (N / 2); let a;
-      if (data) { const bin = Math.min(data.length - 1, Math.floor(Math.pow(k, 1.6) * data.length * .7) + 1); a = data[bin] / 255; }
+      if (spec) { const x = i / (N - 1) * 31, j = Math.floor(x), f = x - j; a = ((spec[j] || 0) * (1 - f) + (spec[Math.min(31, j + 1)] || 0) * f) / 99; } // bas till vänster, diskant till höger
+      else if (data) { const bin = Math.min(data.length - 1, Math.floor(Math.pow(k, 1.6) * data.length * .7) + 1); a = data[bin] / 255; }
       else if (lvl != null) a = Math.min(1, lvl * 1.05 * (1 - k * .5) * (.6 + .4 * Math.abs(Math.sin(t * 5.1 + i * 1.7) * Math.cos(t * 2.3 - i * .9))) + v * (1 - k) * .35);
       else a = (.25 + .2 * Math.sin(t * 2.2 + i * .55) + .15 * Math.sin(t * 3.7 - i * .3)) * (1 - k * .5) * (.6 + v);
       const h = Math.max(2, a * H * .9); g.globalAlpha = .55; g.beginPath(); g.roundRect ? g.roundRect(i * bw + bw * .2, H - h, bw * .6, h, 2) : g.rect(i * bw + bw * .2, H - h, bw * .6, h); g.fill();
@@ -163,7 +187,13 @@
         const hit = l > MT.slow * 1.08 + .02 ? Math.min(1, (l - MT.slow) * 5) : 0; MT.pv = Math.max(MT.pv * .84, hit, l * .3); v = MT.pv;
         const tr = Math.min(1, Math.abs(l - MT.prev) * 5); MT.prev = l;
         const L2 = l * l; // lite kontrast så att staplarna inte bara ligger i taket
-        const bands = [MT.slow * MT.slow * .95 + hit * .5, MT.fast * MT.fast, L2 * (.7 + .3 * Math.sin(t / 95)), tr * 1.2 + L2 * .35];
+        let bands = [MT.slow * MT.slow * .95 + hit * .5, MT.fast * MT.fast, L2 * (.7 + .3 * Math.sin(t / 95)), tr * 1.2 + L2 * .35];
+        if (specOk()) { // riktiga frekvenser: bas, låg-mellan, mellan, diskant
+          const S = METER.spec, avg = (a, b) => { let x = 0; for (let i = a; i <= b; i++) x += S[i]; return x / (b - a + 1) / 99; };
+          bands = [avg(0, 5), avg(6, 13), avg(14, 22), avg(23, 31)];
+          const bass = avg(1, 4); MT.bs = (MT.bs || 0) * .95 + bass * .05; const bh = bass > MT.bs * 1.12 + .03 ? Math.min(1, (bass - MT.bs) * 4) : 0;
+          MT.pv = Math.max(MT.pv * .84, bh, bass * .35); v = MT.pv;
+        }
         const eq = el.querySelector('.meq'); if (eq) { eq.classList.add('live'); eq.querySelectorAll('i').forEach((b, i) => { b.style.height = Math.max(12, Math.min(100, bands[i] * 105)) + '%'; }); }
         v = Math.max(0, Math.min(1, v)); const s = v.toFixed(3); el.style.setProperty('--beat', s); BG.style.setProperty('--beat', s); viz(v, L2); raf = requestAnimationFrame(beatLoop); return;
       }

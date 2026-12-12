@@ -67,6 +67,8 @@ const pfx = document.createElement('div'); pfx.id = 'pulsefx'; document.querySel
 // Används av musikpulsen och musikvyn i stället för att lyssna på hela standardenheten.
 const METER = { v: -1, at: 0, users: new Set(), name: null, since: 0, win: null };
 island.meter?.on(v => { METER.v = v; METER.at = performance.now(); });
+island.meter?.spec?.(a => { METER.spec = a; METER.sat = performance.now(); });
+const specOk = () => METER.spec && performance.now() - METER.sat < 600; // riktiga frekvensband (32 st, bas → diskant, 0–99)
 const meterOk = () => METER.v >= 0 && performance.now() - METER.at < 600;
 // mätaren ger rå amplitud (0–1); örat hör i decibel, så -42 dB → 0 och 0 dB → 1 (annars ser högt ljud lågt ut)
 const meterLvl = () => METER.v > 0.0001 ? Math.max(0, Math.min(1, (20 * Math.log10(METER.v) + 42) / 40)) : 0;
@@ -94,7 +96,7 @@ function pulseFrame(t) {
   PL.raf = 0; if (!wantPulse()) return endPulse();
   const k = P.pulseStrength / 100;
   if (P.pulse === 'beat' && meterOk()) {
-    const l = meterLvl(); PL.mavg = (PL.mavg || 0) * .94 + l * .06;
+    const l = specOk() ? (METER.spec[1] + METER.spec[2] + METER.spec[3] + METER.spec[4]) / 396 : meterLvl(); PL.mavg = (PL.mavg || 0) * .94 + l * .06;
     const hit = l > PL.mavg * 1.08 + .02 ? Math.min(1, (l - PL.mavg) * 5) : 0; PL.pv = Math.max(PL.pv * .85, hit, l * .3);
   } else if (P.pulse === 'beat' && PL.an) {
     PL.an.getByteFrequencyData(PL.buf); let bass = 0; for (let i = 1; i <= 4; i++) bass += PL.buf[i]; bass /= 4;

@@ -448,12 +448,18 @@ async function webGenre(title, artist) {
   const yt = /^(.+?)\s+[-–—]\s+(.+)$/.exec(String(title || ''));
   if (yt && (!artist || /vevo|topic|official|records|music|tv$/i.test(artist) || coverNorm(yt[1]).includes(coverNorm(artist)) || coverNorm(artist).includes(coverNorm(yt[1])))) { artist = yt[1]; title = yt[2]; }
   const t = coverTitle(title), a = coverArtist(artist); let g = '';
-  try { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=10&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
+  // Spotify (om du lagt in nycklar): artistens genrer är mest detaljerade, t.ex. "emo rap", "hardstyle", "phonk"
+  try { const tok = spCreds() ? await spToken() : null;
+    if (tok) { const H = { headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(8000) };
+      const r = await net.fetch('https://api.spotify.com/v1/search?type=track&limit=10&q=' + encodeURIComponent((a ? `track:${t} artist:${a}` : t).slice(0, 200)), H);
+      const hit = r.ok ? coverPick((await r.json()).tracks?.items || [], title, artist, x => [x.name, x.artists?.[0]?.name]) : null;
+      const id = hit?.artists?.[0]?.id; if (id && /^[A-Za-z0-9]{10,40}$/.test(id)) { const ar = await net.fetch('https://api.spotify.com/v1/artists/' + id, H); if (ar.ok) g = ((await ar.json()).genres || []).slice(0, 4).join(', '); } } } catch {}
+  if (!g) try { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=10&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
     g = coverPick(j.results || [], title, artist, x => [x.trackName, x.artistName])?.primaryGenreName || ''; } catch {}
   if (!g) try { const j = await (await coverFetch('https://api.deezer.com/search?limit=10&q=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 200)))).json();
     const hit = coverPick(j.data || [], title, artist, x => [x.title, x.artist?.name]);
     if (hit?.album?.id) { const al = await (await coverFetch('https://api.deezer.com/album/' + Number(hit.album.id))).json(); g = al?.genres?.data?.map(x => x.name).join(', ') || ''; } } catch {}
-  g = String(g).slice(0, 80); if (genreCache.size > 400) genreCache.clear(); if (g) genreCache.set(key, g); return g;
+  g = String(g).slice(0, 120); if (genreCache.size > 400) genreCache.clear(); if (g) genreCache.set(key, g); return g;
 }
 if (process.env.ISLAND_FAKE_MUSIC) music = JSON.parse(process.env.ISLAND_FAKE_MUSIC); // bara för test
 ipcMain.handle('music:get', () => music);
@@ -722,8 +728,9 @@ function meterWatch(name) {
     try { fs.writeFileSync(file, '﻿' + fs.readFileSync(path.join(__dirname, 'mixer.ps1.txt'), 'utf8')); } catch { return; }
     const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', file, 'meter'], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
     mtp = p; let buf = ''; p.stdout.setEncoding('utf8');
-    p.stdout.on('data', d => { buf += d; let i, last = null; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l.startsWith('m ')) last = +l.slice(2); }
-      if (last != null && isFinite(last)) { mtFails = 0; send('meter', last); } });
+    p.stdout.on('data', d => { buf += d; let i, last = null, spec = null; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l.startsWith('m ')) last = +l.slice(2); else if (l.startsWith('s ')) spec = l.slice(2); }
+      if (last != null && isFinite(last)) { mtFails = 0; send('meter', last); }
+      if (spec) { const a = spec.split(',').map(x => Math.max(0, Math.min(99, +x || 0))); if (a.length === 32) send('meter-spec', a); } });
     p.on('error', () => {}); p.on('exit', code => { if (mtp === p) mtp = null; if (code) mtFails++; });
   }
   try { mtp.stdin.write(name + '\n'); } catch {}

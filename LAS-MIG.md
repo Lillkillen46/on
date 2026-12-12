@@ -392,3 +392,9 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Musikpulsen** runt ön använder också detta, och behöver inte längre fånga skärmen för att höra musiken på Windows.
 - **Staplarna** räknar nu ljudnivån i decibel, som örat hör: hög volym ger höga staplar, sänkt volym ger lägre.
 - **Ljudmixern:** en app som du har valt en ljudenhet för visas bara under den enheten. Windows behåller ofta en gammal tyst koppling på standardenheten, och därför syntes t.ex. Discord även under Media.
+
+## v109 – Riktiga frekvenser i staplarna, fler genrer
+- **Staplarna visar riktiga frekvenser:** ön lyssnar på ljudenheten där musiken spelar (t.ex. Sonar Media) och delar upp ljudet i 32 frekvensband. Basen ligger till vänster och diskanten till höger, som en riktig spektrumanalysator. Lilla equalizern visar bas, låg-mellan, mellan och diskant, och takten tas från basen. Allt sker lokalt; inget spelas in eller sparas.
+- **Fler genrer med egna stilar:** Emo/alternativt (lila rök och fallande kronblad), Metal (blixtar i takt och röd glöd), House/disco (discokulans ljusprickar), K-pop/J-pop/anime (körsbärsblommor), Country/folk (eldflugor) och Jazz/blues (rökig lounge med strålkastare), utöver de tidigare.
+- **Rätt genre:** har du lagt in Spotify-nycklar hämtas artistens genrer från Spotify (de mest detaljerade, t.ex. "emo rap" eller "hardstyle"), annars från Apple och Deezer. Låtar vars genre inte passar någon stil får inte längre "Pop" som reserv.
+- **Etiketten** visar den riktiga genren (t.ex. "Emo rap"); håll muspekaren över den för att se vilka effekter den gav.
