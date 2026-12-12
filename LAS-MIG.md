@@ -381,3 +381,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v106 – Välj ljudenhet per app, reglagen fungerar
 - **Reglagen för appar** i ljudmixern fungerar nu. Förut skickades volymen aldrig vidare, så en app hamnade alltid på 0 och gick inte att dra upp igen. Har en app fastnat på 0 räcker det att dra upp den.
 - **Välj vilken ljudenhet en app spelar på:** under varje app finns knappen "🔀 Följer standard ▾". Välj till exempel "SteelSeries Sonar - Media" för Spotify, eller hörlurarna, skärmen och så vidare. "Standardenheten" gör att appen följer Windows igen. Det är samma inställning som Windows sparar under Inställningar → Ljud → Volym och enhetsinställningar för appar (och som EarTrumpet använder), så den sitter kvar efter omstart. Om ljudet inte flyttar direkt: pausa och spela igen.
+
+## v107 – Musikeffekterna följer musiken och volymen
+- **Musikvyn lyssnar på musikappen själv** (t.ex. Spotify) i stället för på hela datorns ljud. Förut lyssnade den bara på standardenheten. Om Spotify spelade på en annan enhet (till exempel "SteelSeries Sonar - Media" när "Sonar - Chat" är standard) hörde ön fel ljud, och staplarna rörde sig inte i takt.
+- Ljudstaplarna, lilla equalizern, blixtarna och omslagets puls följer nu låten och hur högt du har: lägre volym ger lägre staplar och tyst ger stilla.
+- Ön läser bara ljudnivån från Windows mätare (samma som ljudmixern visar). Inget ljud spelas in.

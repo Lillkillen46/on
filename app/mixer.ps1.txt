@@ -180,6 +180,31 @@ namespace CIMix {
       try { int bad = 0; foreach (var p in pids) { if (RouteSet(p, 0, hs) != 0) bad++; RouteSet(p, 1, hs); } if (bad == pids.Count) throw new Exception("Windows tog inte emot bytet av ljudenhet."); }
       finally { if (hs != IntPtr.Zero) WindowsDeleteString(hs); }
     }
+    // ---- ljudnivå för musikvyn: läser mätaren för musikappen (t.ex. Spotify) på den enhet den spelar på ----
+    // Skriver "m NIVÅ" ungefär 30 gånger i sekunden. Nivån är appens topp gånger enhetens volym (0 om enheten är avstängd).
+    public static void MeterRun() {
+      string want = ""; object lk = new object();
+      var th = new System.Threading.Thread(() => { string l; while ((l = Console.In.ReadLine()) != null) { lock (lk) want = l.Trim().ToLowerInvariant(); } Environment.Exit(0); });
+      th.IsBackground = true; th.Start();
+      var ms = new List<IAudioMeterInformation>(); var evs = new List<IAudioEndpointVolume>(); string had = null; DateTime next = DateTime.MinValue;
+      while (true) {
+        string w; lock (lk) w = want;
+        if (w == "") { System.Threading.Thread.Sleep(250); had = null; continue; }
+        if (w != had || DateTime.Now > next) {
+          ms.Clear(); evs.Clear(); had = w; next = DateTime.Now.AddSeconds(2);
+          try { foreach (var d in Devs()) { IAudioEndpointVolume ev = null; try { ev = Ep(d); } catch { }
+            List<IAudioSessionControl2> ss; try { ss = Sessions(d); } catch { continue; }
+            foreach (var se in ss) { try { int st; se.GetState(out st); if (st == 2) continue; uint pid; se.GetProcessId(out pid); if (pid == 0) continue;
+              string n = NameOf(pid)[0].ToLowerInvariant().Replace(".exe", ""); if (n.Length < 3 || !(n.Contains(w) || w.Contains(n))) continue;
+              ms.Add((IAudioMeterInformation)se); evs.Add(ev); } catch { } } } } catch { }
+        }
+        float lvl = 0;
+        for (int i = 0; i < ms.Count; i++) { try { float pk; ms[i].GetPeakValue(out pk); float dv = 1; bool mu = false;
+          if (evs[i] != null) { evs[i].GetMasterVolumeLevelScalar(out dv); evs[i].GetMute(out mu); } if (mu) dv = 0; lvl = Math.Max(lvl, pk * dv); } catch { } }
+        Console.Out.WriteLine("m " + (ms.Count == 0 ? "-1" : F(lvl))); Console.Out.Flush();
+        System.Threading.Thread.Sleep(33);
+      }
+    }
     static IMMDevice ById(string id) { foreach (var d in Devs()) if (IdOf(d) == id) return d; return null; }
     public static void DevSet(string id, float v) { var d = ById(id); if (d != null) Ep(d).SetMasterVolumeLevelScalar(Math.Max(0f, Math.Min(1f, v)), ref ctx); }
     public static void DevMute(string id, bool m) { var d = ById(id); if (d != null) Ep(d).SetMute(m, ref ctx); }
@@ -205,6 +230,7 @@ namespace CIMix {
   [Console]::Out.Flush(); exit 3
 }
 $ErrorActionPreference = 'Continue'
+if ($args.Count -gt 0 -and $args[0] -eq 'meter') { [CIMix.Mixer]::MeterRun(); exit 0 }
 [Console]::Out.WriteLine('0 {"ready":true}'); [Console]::Out.Flush()
 while ($true) {
   $line = [Console]::In.ReadLine()

@@ -710,6 +710,25 @@ function mixProc() {
   p.on('exit', code => { if (xp === p) xp = null; xpFails++; if (code) logw('mixer', `mixer.ps1 avslutades (${code}): ` + xpErr.slice(0, 800).replace(/\s+/g, ' ')); for (const r of xpWait.values()) r(null); xpWait.clear(); });
   return p;
 }
+// ljudnivån för musikvyn: en egen liten process (samma mixer.ps1 i läget "meter") som läser musikappens mätare
+let mtp = null, mtWant = '', mtIdle = null, mtFails = 0;
+function meterWatch(name) {
+  name = String(name || '').toLowerCase().replace(/[^a-z0-9._ -]/g, '').slice(0, 60); mtWant = name;
+  clearTimeout(mtIdle); if (!name) { mtIdle = setTimeout(() => { try { mtp?.kill(); } catch {} mtp = null; }, 15000); if (mtp) try { mtp.stdin.write('\n'); } catch {} return; }
+  if (process.platform !== 'win32' || mtFails > 3) return;
+  if (!mtp) {
+    const file = path.join(app.getPath('userData'), 'mixer.ps1');
+    try { fs.writeFileSync(file, '﻿' + fs.readFileSync(path.join(__dirname, 'mixer.ps1.txt'), 'utf8')); } catch { return; }
+    const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', file, 'meter'], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+    mtp = p; let buf = ''; p.stdout.setEncoding('utf8');
+    p.stdout.on('data', d => { buf += d; let i, last = null; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l.startsWith('m ')) last = +l.slice(2); }
+      if (last != null && isFinite(last)) { mtFails = 0; send('meter', last); } });
+    p.on('error', () => {}); p.on('exit', code => { if (mtp === p) mtp = null; if (code) mtFails++; });
+  }
+  try { mtp.stdin.write(name + '\n'); } catch {}
+}
+ipcMain.handle('meter:watch', (_e, name) => { meterWatch(name); return process.platform === 'win32'; });
+app.on('before-quit', () => { try { mtp?.kill(); } catch {} });
 async function iconOf(file) {
   if (!file) return ''; if (mixIcons.has(file)) return mixIcons.get(file);
   let u = ''; try { u = (await app.getFileIcon(file, { size: 'normal' })).toDataURL(); } catch {} mixIcons.set(file, u); return u;
