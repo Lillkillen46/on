@@ -319,3 +319,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Prata med Glimt:** tryck 💬 Prata i Glimt-fliken. Glimt svarar kort och i sin egen stil, och märker om den är hungrig eller trött.
 - **Förklara och översätt lokalt:** slå på under Inställningar → Lokal AI så använder Ctrl+Alt+F och Ctrl+Alt+Y den lokala AI:n i stället för Claude.
 - Ny inställningssida **Lokal AI**: serverns adress, välj modell, testa anslutningen och en kom-igång-guide.
+
+## v97 – Större Glimt-flik
+- Ön växer när du öppnar Glimt så att alla knappar (Prata, Kläder, Vänner) och hela texten syns. Går att stänga av under Inställningar → Glimt.

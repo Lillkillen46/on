@@ -295,6 +295,7 @@ function draw0() {
     ]) + grp('HUSDJUR', [
       row('Visa husdjuret', 'Ett litet djur i ön som jobbar när Claude jobbar, hoppar av glädje när något blir klart, dansar till musik och sover på natten. Klicka på det för att klappa.', sw(P.pet, 'data-tg="pet"')),
       row('Namn', '', `<input type="text" id="petname" value="${esc(P.petName || 'Glimt')}" maxlength="20" style="width:160px">`),
+      row('Större Glimt-flik', 'Ön växer när du öppnar Glimt så att alla knappar syns.', sw(P.petBig !== false, 'data-tg2="petBig"')),
       row('Färg', '', `<div class="sws">${['#7a5cff', '#e0457b', '#19b37a', '#2f8cff', '#ffa94d', '#ffd43b', '#f2f2f5'].map(c => `<div class="sw8 ${P.petColor === c ? 'on' : ''}" data-setc="petColor" data-c="${c}" style="background:${c}"></div>`).join('')}<input type="color" data-cp="petColor" value="${P.petColor || '#7a5cff'}"></div>`),
           row('Kläder och kompisar', 'Tillbehör och kompisar (katt på nivå 4, spöke på nivå 8, pingvin i lucka 20) låses upp efter hand. Välj i ön: Glimt-fliken → Kläder.', ''),
     ]) + grp('PRATBUBBLOR', [
