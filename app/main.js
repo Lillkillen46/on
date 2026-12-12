@@ -568,6 +568,16 @@ ipcMain.handle('diag:open', () => shell.openPath(app.getPath('userData')));
 const fivemPwFile = () => path.join(app.getPath('userData'), 'fivem-rcon.json');
 const fxClean = t => String(t || '').replace(/\^\d/g, '').replace(/~[a-zA-Z]~/g, '').trim();
 let fivemState = { set: false }, fivemInfo = { t: 0, v: null };
+// senast sedda spelare (bara namn och tid, sparas lokalt i 7 dagar) så att fliken kan visa vem som var inne nyss
+const fxSeenFile = () => path.join(app.getPath('userData'), 'fivem-seen.json');
+let fxSeen = null;
+function fxSeenUpdate(names) {
+  if (!fxSeen) { try { fxSeen = JSON.parse(fs.readFileSync(fxSeenFile(), 'utf8')); } catch { fxSeen = {}; } }
+  const now = Date.now(); for (const n of names) if (n) fxSeen[n.slice(0, 40)] = now;
+  const keep = Object.entries(fxSeen).filter(([, t]) => now - t < 7 * 864e5).sort((a, b) => b[1] - a[1]).slice(0, 40); fxSeen = Object.fromEntries(keep);
+  if (names.length) try { fs.writeFileSync(fxSeenFile(), JSON.stringify(fxSeen)); } catch {}
+  const on = new Set(names); return keep.filter(([n]) => !on.has(n)).slice(0, 12).map(([name, at]) => ({ name, at }));
+}
 async function fxGet(base, p, ms = 5000) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms), t0 = Date.now();
   try { const r = await net.fetch(base + p, { signal: ac.signal, cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return { j: await r.json(), ms: Date.now() - t0 }; } finally { clearTimeout(t); }
@@ -579,8 +589,8 @@ async function fivemPoll() {
     const d = await fxGet(base, '/dynamic.json'); let players = [];
     try { players = (await fxGet(base, '/players.json')).j.map(p => ({ id: p.id, name: fxClean(p.name), ping: p.ping })).sort((x, y) => x.name.localeCompare(y.name, 'sv')); } catch {}
     if (Date.now() - fivemInfo.t > 300000) { try { fivemInfo = { t: Date.now(), v: (await fxGet(base, '/info.json')).j }; } catch {} }
-    const i = fivemInfo.v || {};
-    fivemState = { set: true, online: true, addr: a, ms: d.ms, clients: +d.j.clients || players.length, max: +d.j.sv_maxclients || +i.vars?.sv_maxClients || 0, name: fxClean(d.j.hostname || i.vars?.sv_projectName || a),
+    const i = fivemInfo.v || {}, recent = fxSeenUpdate(players.map(p => p.name)), cl = +d.j.clients || players.length;
+    fivemState = { recent, hidden: cl > 0 && !players.length, set: true, online: true, addr: a, ms: d.ms, clients: +d.j.clients || players.length, max: +d.j.sv_maxclients || +i.vars?.sv_maxClients || 0, name: fxClean(d.j.hostname || i.vars?.sv_projectName || a),
       map: d.j.mapname || '', game: d.j.gametype || '', players, resources: (i.resources || []).length, version: String(i.server || '').split(' ')[0], tx: getPrefs().fivemTx, rcon: fs.existsSync(fivemPwFile()), at: Date.now() };
   } catch (e) { fivemState = { set: true, online: false, addr: a, error: e.name === 'AbortError' ? 'Svarar inte' : e.message, tx: getPrefs().fivemTx, rcon: fs.existsSync(fivemPwFile()), at: Date.now() }; }
   if (prevOn !== undefined && prevOn !== fivemState.online) send('fivem-change', fivemState);

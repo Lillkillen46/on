@@ -309,3 +309,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v94 – Större Servrar-flik
 - Ön växer när du öppnar Servrar så att hela korten syns (höjden anpassas efter hur många servrar du har). Korten fyller bredden. Går att stänga av under Inställningar → Servrar.
+
+## v95 – FiveM: senast inne
+- FiveM-fliken visar nu **Senast inne** när ingen är på servern: vilka som var inne de senaste 7 dagarna och hur länge sedan. Bara namn och tid sparas, lokalt på datorn.
+- Är det folk inne men servern döljer namnen (players.json avstängd) står det nu hur många som är inne i stället för "Ingen är inne".

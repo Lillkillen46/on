@@ -21,8 +21,10 @@ function drawFivem() {
       <div class="fxb"><button class="lbtn" data-fx="connect">▶ Anslut</button>${x.tx ? '<button class="lbtn" data-fx="tx">txAdmin</button>' : ''}</div>
       ${x.rcon && res.length ? `<div class="fxb" style="margin-top:6px"><select id="fxres">${res.map(r => `<option ${fxRes === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select><button class="lbtn" data-fx="restart">↻ Starta om</button></div>` : ''}
     </div><div class="fxr"><div class="k">SPELARE${x.online ? ' · ' + x.players.length : ''}</div><div class="fxlist">${x.online && x.players.length ? x.players.map(p => `<div class="fxpl"><span class="mono muted">${p.id}</span><span class="ell">${esc(p.name)}</span><span class="mono ${p.ping > 150 ? 'hotp' : 'muted'}">${p.ping} ms</span></div>`).join('')
-      : `<div class="muted" style="font-size:12px;padding:6px 0">${x.online ? 'Ingen är inne just nu.' : '–'}</div>`}</div></div></div>`;
+      : `<div class="muted" style="font-size:12px;padding:6px 0">${!x.online ? '–' : x.hidden ? `${x.clients} inne, men servern visar inte namnen (players.json är avstängd i server.cfg).` : 'Ingen är inne just nu.'}</div>`}
+      ${x.online && x.recent?.length ? `<div class="k" style="margin-top:8px">SENAST INNE</div>${x.recent.map(p => `<div class="fxrc"><span class="ell muted">${esc(p.name)}</span><span class="mono muted">${fxAgo(p.at)}</span></div>`).join('')}` : ''}</div></div></div>`;
 }
+function fxAgo(t) { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'nyss' : m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d'; }
 document.addEventListener('change', e => { if (e.target.id === 'fxres') fxRes = e.target.value; });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-fx]'); if (!b) return; const a = b.dataset.fx;
