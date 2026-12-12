@@ -322,3 +322,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v97 – Större Glimt-flik
 - Ön växer när du öppnar Glimt så att alla knappar (Prata, Kläder, Vänner) och hela texten syns. Går att stänga av under Inställningar → Glimt.
+
+## v98 – Ljudmixern lagad
+- Ljudmixern (högtalarikonen uppe till vänster) startas nu på samma sätt som Bluetooth- och layoutskripten, som en fil i stället för en lång kommandorad.
+- Varje fråga till mixern har ett eget nummer, så att ett sent svar aldrig kan hamna hos fel fråga och låsa mixern.
+- Om något går fel visar mixern nu vad som hände, och "Försök igen" startar om den på riktigt.

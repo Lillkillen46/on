@@ -1,6 +1,9 @@
 # Claude Island: ljudmixer. Läser och ändrar volymen per app i Windows (samma som Volymmixern i Windows).
 # Tar bara emot raderna: list / set PID 0-100 / mute PID 0|1 / master 0-100 / mmute 0|1. Inget annat körs.
-$ErrorActionPreference = 'SilentlyContinue'
+# Varje rad in börjar med ett nummer, och svaret börjar med samma nummer (då kan svar aldrig hamna fel).
+try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+$ErrorActionPreference = 'Stop'
+try {
 Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -94,20 +97,27 @@ namespace CIMix {
   }
 }
 '@
+} catch {
+  [Console]::Out.WriteLine('0 {"error":"Kunde inte starta ljudmixern: ' + (($_.Exception.Message) -replace '["\\\r\n]', ' ') + '"}')
+  [Console]::Out.Flush(); exit 3
+}
+$ErrorActionPreference = 'Continue'
+[Console]::Out.WriteLine('0 {"ready":true}'); [Console]::Out.Flush()
 while ($true) {
   $line = [Console]::In.ReadLine()
   if ($null -eq $line) { break }
   $a = $line.Trim().Split(' ')
+  $id = $a[0]
   try {
-    switch ($a[0]) {
-      'set'    { [CIMix.Mixer]::Set([uint32]$a[1], [single]([int]$a[2] / 100.0)) }
-      'mute'   { [CIMix.Mixer]::Mute([uint32]$a[1], $a[2] -eq '1') }
-      'master' { [CIMix.Mixer]::Master([single]([int]$a[1] / 100.0)) }
-      'mmute'  { [CIMix.Mixer]::MasterMute($a[1] -eq '1') }
+    switch ($a[1]) {
+      'set'    { [CIMix.Mixer]::Set([uint32]$a[2], [single]([int]$a[3] / 100.0)) }
+      'mute'   { [CIMix.Mixer]::Mute([uint32]$a[2], $a[3] -eq '1') }
+      'master' { [CIMix.Mixer]::Master([single]([int]$a[2] / 100.0)) }
+      'mmute'  { [CIMix.Mixer]::MasterMute($a[2] -eq '1') }
     }
-    [Console]::Out.WriteLine([CIMix.Mixer]::List())
+    [Console]::Out.WriteLine($id + ' ' + [CIMix.Mixer]::List())
   } catch {
-    [Console]::Out.WriteLine('{"error":"' + (($_.Exception.Message) -replace '["\\\r\n]', ' ') + '"}')
+    [Console]::Out.WriteLine($id + ' {"error":"' + (($_.Exception.Message) -replace '["\\\r\n]', ' ') + '"}')
   }
   [Console]::Out.Flush()
 }

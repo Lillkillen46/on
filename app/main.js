@@ -621,15 +621,24 @@ ipcMain.handle('fivem:restart', async (_e, res) => {
   });
 });
 // ================= ljudmixer: fast skript (mixer.ps1.txt), volym per app =================
-let xp = null, xpBuf = '', xpWait = [], xpFails = 0; const mixIcons = new Map();
+// Körs som fil (-File) och varje fråga har ett nummer, så att ett sent eller extra svar aldrig hamnar hos fel fråga.
+let xp = null, xpBuf = '', xpWait = new Map(), xpId = 0, xpFails = 0, xpReady = null, xpErr = ''; const mixIcons = new Map();
 function mixProc() {
-  if (process.platform !== 'win32' || xpFails > 3) return null; if (xp && !xp.killed) return xp;
-  const script = fs.readFileSync(path.join(__dirname, 'mixer.ps1.txt'), 'utf8');
-  xp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
-  let xerr = ''; xp.stderr.on('data', d => { if (xerr.length < 3000) { xerr += d; if (/error|fel|exception/i.test(xerr)) logw('mixer', xerr.slice(0, 1500).replace(/\s+/g, ' ')); } });
-  xp.stdout.on('data', d => { xpBuf += d; let i; while ((i = xpBuf.indexOf('\n')) >= 0) { const l = xpBuf.slice(0, i).trim(); xpBuf = xpBuf.slice(i + 1); const r = xpWait.shift(); try { r?.(JSON.parse(l)); } catch { r?.(null); } } });
-  xp.on('exit', (code) => { logw('skript', 'mixer.ps1 avslutades med kod ' + code); xp = null; xpFails++; for (const r of xpWait.splice(0)) r(null); });
-  return xp;
+  if (process.platform !== 'win32') return null; if (xp && !xp.killed) return xp;
+  if (xpFails > 4) return null;
+  const file = path.join(app.getPath('userData'), 'mixer.ps1');
+  try { fs.writeFileSync(file, '\ufeff' + fs.readFileSync(path.join(__dirname, 'mixer.ps1.txt'), 'utf8')); } catch (e) { xpErr = e.message; return null; }
+  xpErr = ''; xpBuf = '';
+  const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', file], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+  xp = p;
+  xpReady = new Promise(res => { xpWait.set('0', v => res(v)); setTimeout(() => res(null), 20000); });
+  p.on('error', e => { xpErr = e.message; logw('mixer', 'kunde inte starta: ' + e.message); });
+  p.stderr.on('data', d => { if (xpErr.length < 2000) xpErr += String(d); });
+  p.stdout.setEncoding('utf8');
+  p.stdout.on('data', d => { xpBuf += d; let i; while ((i = xpBuf.indexOf('\n')) >= 0) { const l = xpBuf.slice(0, i).replace(/^\ufeff/, '').trim(); xpBuf = xpBuf.slice(i + 1); const sp = l.indexOf(' '); if (sp < 0) continue;
+    const id = l.slice(0, sp), r = xpWait.get(id); if (!r) continue; xpWait.delete(id); let v = null; try { v = JSON.parse(l.slice(sp + 1)); } catch {} r(v); if (v && !v.error) xpFails = 0; } });
+  p.on('exit', code => { if (xp === p) xp = null; xpFails++; if (code) logw('mixer', `mixer.ps1 avslutades (${code}): ` + xpErr.slice(0, 800).replace(/\s+/g, ' ')); for (const r of xpWait.values()) r(null); xpWait.clear(); });
+  return p;
 }
 async function iconOf(file) {
   if (!file) return ''; if (mixIcons.has(file)) return mixIcons.get(file);
@@ -637,11 +646,15 @@ async function iconOf(file) {
 }
 ipcMain.handle('mix', async (_e, cmd, a, b) => {
   const pid = Math.max(0, Math.floor(+a || 0)), v = Math.max(0, Math.min(100, Math.round(+b || 0)));
+  if (cmd === 'retry') { xpFails = 0; try { xp?.kill(); } catch {} xp = null; cmd = 'list'; }
   const line = cmd === 'set' ? `set ${pid} ${v}` : cmd === 'mute' ? `mute ${pid} ${b ? 1 : 0}` : cmd === 'master' ? `master ${Math.max(0, Math.min(100, Math.round(+a || 0)))}` : cmd === 'mmute' ? `mmute ${a ? 1 : 0}` : 'list';
-  const p = mixProc(); if (!p) return { error: process.platform === 'win32' ? 'Ljudmixern kunde inte starta.' : 'Bara på Windows.' };
-  const r = await new Promise(res => { const t = setTimeout(() => res(null), 8000); xpWait.push(v => { clearTimeout(t); res(v); }); p.stdin.write(line + '\n'); });
+  const p = mixProc();
+  if (!p) return { error: process.platform !== 'win32' ? 'Bara på Windows.' : 'Ljudmixern kunde inte starta' + (xpErr ? ': ' + xpErr.replace(/\s+/g, ' ').slice(0, 300) : '.') };
+  const ready = await xpReady; if (!ready || ready.error) return { error: ready?.error || 'Ljudmixern startade inte' + (xpErr ? ': ' + xpErr.replace(/\s+/g, ' ').slice(0, 300) : ' (inget svar från PowerShell).') };
+  const id = String(++xpId);
+  const r = await new Promise(res => { const t = setTimeout(() => { xpWait.delete(id); res(null); }, 6000); xpWait.set(id, v => { clearTimeout(t); res(v); }); try { p.stdin.write(id + ' ' + line + '\n'); } catch { clearTimeout(t); xpWait.delete(id); res(null); } });
   if (r?.apps) for (const x of r.apps) x.icon = await iconOf(x.path);
-  return r || { error: 'Inget svar från ljudmixern.' };
+  return r || { error: 'Inget svar från ljudmixern' + (xpErr ? ': ' + xpErr.replace(/\s+/g, ' ').slice(0, 300) : '.') };
 });
 
 // ================= tidslinje och filer till chatten =================

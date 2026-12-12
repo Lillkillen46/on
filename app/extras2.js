@@ -77,7 +77,7 @@ document.addEventListener('input', e => { const id = e.target.dataset?.mxv; if (
 document.addEventListener('change', e => { const id = e.target.dataset?.mxv; if (id == null) return; e.target.blur(); setTimeout(() => pollMix('list'), 150); });
 document.addEventListener('click', e => {
   const m = e.target.closest('[data-mxm]'); if (m) { const id = m.dataset.mxm; if (id === 'm') pollMix('mmute', !MIX.master.mute); else { const a = mixApps().find(x => String(x.sys ? 'sys' : x.pid) === id); pollMix('mute', pidOf(id), !a?.mute); } return; }
-  if (e.target.closest('[data-mxretry]')) { MIX = null; $('mixp').dataset.keys = ''; drawMix(); }
+  if (e.target.closest('[data-mxretry]')) { MIX = null; $('mixp').dataset.keys = ''; $('mixp').innerHTML = '<div class="chint"><b>Startar ljudmixern…</b></div>'; pollMix('retry'); }
 });
 
 // ================= Glimts kompis =================
