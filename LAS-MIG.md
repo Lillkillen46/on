@@ -358,3 +358,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Lilla equalizern** följer nu musiken på riktigt (fyra band: bas till diskant). Ön analyserar datorns ljud lokalt när musikfliken är öppen, även om Musikpuls är av. Inget spelas in eller sparas.
 - **Snön** är mer naturlig: tre lager på olika djup (små och suddiga långt bort, större nära), flingor som svajar i sidled, och mycket fler.
 - **Större hemvy:** ön växer på startsidan så att widgetarna får plats (kan stängas av under Inställningar → Glimt).
+
+## v104 – Större musikvy
+- Ön växer när musikfliken är öppen. Omslaget, låttiteln och knapparna är större och det finns mer luft runt dem. Kan stängas av under Inställningar → Glimt → "Större musikvy".
