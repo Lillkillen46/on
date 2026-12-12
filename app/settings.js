@@ -332,6 +332,9 @@ function draw0() {
       row('Färg', 'Omslag: färgen tas från skivomslaget.', seg('pulseColor', [['cover', 'Från omslaget'], ['theme', 'Temafärgen']])),
       row('Styrka', '', sl('pulseStrength', 10, 100, 5, '%')),
     ]));
+    $('p-music').insertAdjacentHTML('beforeend', grp('PREMIUMVY', [
+      row('Effekter i musikfliken', 'Suddigt omslag i bakgrunden, färger från omslaget, omslaget rör sig i takt (med Musikpuls på), mjuka låtbyten, equalizer, snö i jullåtar och sol i sommarlåtar.', sw(P.musicFx !== false, 'data-tg2="musicFx"')),
+    ]));
     $('p-music').insertAdjacentHTML('beforeend', grp('OMSLAG FRÅN SPOTIFY (VALFRITT)', [
       row('Så gör du', 'Gå till <b>developer.spotify.com/dashboard</b>, logga in och tryck <b>Create app</b>. Skriv valfritt namn, och som Redirect URI <span class="mono">http://127.0.0.1:8888/callback</span> (används inte). Bocka i <b>Web API</b> och spara. Öppna appen → <b>Settings</b> och kopiera Client ID och Client Secret hit. Spotify kräver Premium för egna utvecklarappar.', '<button class="btn" data-act="spopen">Öppna Spotify för utvecklare</button>'),
       row('Client ID', SPHAS ? '<span style="color:#3ddc97">Sparad ✓</span> Ön söker omslag i Spotify först.' : '', `<input type="text" id="spId" placeholder="${SPHAS ? 'Sparad' : '32 tecken'}" style="width:230px" autocomplete="off">`),

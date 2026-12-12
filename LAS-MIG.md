@@ -343,3 +343,11 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Låtnamn, artister och album med å, ä, ö (och andra tecken) visas nu rätt. Musikskriptet skickar texten på ett sätt som inte kan bli fel på vägen, och ön läser den som UTF-8.
 - Därför hittas också omslag för svenska låtar, eftersom sökningen nu får rätt namn.
 - Samma skydd i ljudmixern för appnamn med å, ä och ö.
+
+## v102 – Premiumvy för musik
+- Omslaget lägger sig suddigt och långsamt rörligt bakom hela ön, och ön färgas av omslagets två starkaste färger.
+- Omslaget "andas" i takt med musiken (med Musikpuls på) och krymper lite när du pausar. Ny låt glider in med en glans över omslaget.
+- Förloppsmätaren lyser i omslagets färger med en knopp, spela-knappen pulserar i takt, och en liten equalizer rör sig medan musiken spelas.
+- Långa låttitlar rullar långsamt fram och tillbaka. Låttextraderna tonar in.
+- Jullåtar får snö över ön och sommarlåtar en varm sol.
+- Vyn byggs bara om vid låtbyte, så effekterna hackar inte. Av/på under Inställningar → Musik → Premiumvy (stängs av automatiskt i lättviktsläge).
