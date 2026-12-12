@@ -163,11 +163,11 @@
     for (let i = 0; i < N; i++) {
       // spegla så att basen ligger i mitten (snyggare i en bred ö)
       const k = Math.abs(i - (N - 1) / 2) / (N / 2); let a;
-      if (spec) { const x = i / (N - 1) * 31, j = Math.floor(x), f = x - j; a = ((spec[j] || 0) * (1 - f) + (spec[Math.min(31, j + 1)] || 0) * f) / 99; } // bas till vänster, diskant till höger
+      if (spec) { const x = i / (N - 1) * 31, j = Math.floor(x), f = x - j; a = Math.min(1, Math.pow(((spec[j] || 0) * (1 - f) + (spec[Math.min(31, j + 1)] || 0) * f) / 99, .85) * 1.12); } // bas till vänster, diskant till höger
       else if (data) { const bin = Math.min(data.length - 1, Math.floor(Math.pow(k, 1.6) * data.length * .7) + 1); a = data[bin] / 255; }
       else if (lvl != null) a = Math.min(1, lvl * 1.05 * (1 - k * .5) * (.6 + .4 * Math.abs(Math.sin(t * 5.1 + i * 1.7) * Math.cos(t * 2.3 - i * .9))) + v * (1 - k) * .35);
       else a = (.25 + .2 * Math.sin(t * 2.2 + i * .55) + .15 * Math.sin(t * 3.7 - i * .3)) * (1 - k * .5) * (.6 + v);
-      const h = Math.max(2, a * H * .9); g.globalAlpha = .55; g.beginPath(); g.roundRect ? g.roundRect(i * bw + bw * .2, H - h, bw * .6, h, 2) : g.rect(i * bw + bw * .2, H - h, bw * .6, h); g.fill();
+      const h = Math.max(2, a * H * .98); g.globalAlpha = .55; g.beginPath(); g.roundRect ? g.roundRect(i * bw + bw * .2, H - h, bw * .6, h, 2) : g.rect(i * bw + bw * .2, H - h, bw * .6, h); g.fill();
     }
   }
   // musikappens egen ljudnivå (från Windows mätare för just den appen, på den enhet den spelar på).
@@ -194,7 +194,7 @@
           const bass = avg(1, 4); MT.bs = (MT.bs || 0) * .95 + bass * .05; const bh = bass > MT.bs * 1.12 + .03 ? Math.min(1, (bass - MT.bs) * 4) : 0;
           MT.pv = Math.max(MT.pv * .84, bh, bass * .35); v = MT.pv;
         }
-        const eq = el.querySelector('.meq'); if (eq) { eq.classList.add('live'); eq.querySelectorAll('i').forEach((b, i) => { b.style.height = Math.max(12, Math.min(100, bands[i] * 105)) + '%'; }); }
+        const eq = el.querySelector('.meq'); if (eq) { eq.classList.add('live'); eq.querySelectorAll('i').forEach((b, i) => { b.style.height = Math.max(12, Math.min(100, bands[i] * 125)) + '%'; }); }
         v = Math.max(0, Math.min(1, v)); const s = v.toFixed(3); el.style.setProperty('--beat', s); BG.style.setProperty('--beat', s); viz(v, L2); raf = requestAnimationFrame(beatLoop); return;
       }
       if (an?.context?.state === 'suspended') an.context.resume().catch(() => {});

@@ -398,3 +398,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Fler genrer med egna stilar:** Emo/alternativt (lila rök och fallande kronblad), Metal (blixtar i takt och röd glöd), House/disco (discokulans ljusprickar), K-pop/J-pop/anime (körsbärsblommor), Country/folk (eldflugor) och Jazz/blues (rökig lounge med strålkastare), utöver de tidigare.
 - **Rätt genre:** har du lagt in Spotify-nycklar hämtas artistens genrer från Spotify (de mest detaljerade, t.ex. "emo rap" eller "hardstyle"), annars från Apple och Deezer. Låtar vars genre inte passar någon stil får inte längre "Pop" som reserv.
 - **Etiketten** visar den riktiga genren (t.ex. "Emo rap"); håll muspekaren över den för att se vilka effekter den gav.
+
+## v110 – Högre staplar
+- Ljudstaplarna i musikvyn kan gå nästan hela vägen upp (förut ungefär halva höjden) och har lite extra förstärkning, så hög musik syns ordentligt. Lilla equalizern slår också högre.
