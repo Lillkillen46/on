@@ -63,6 +63,21 @@ function vivid(c) {
   return `hsl(${Math.round(h * 60 + 360) % 360} ${d < .08 ? 10 : 85}% 62%)`;
 }
 const pfx = document.createElement('div'); pfx.id = 'pulsefx'; document.querySelector('.island').appendChild(pfx);
+// ljudnivå från Windows mätare: musikappen (automatiskt) eller en vald ljudenhet (t.ex. SteelSeries Sonar - Media).
+// Används av musikpulsen och musikvyn i stället för att lyssna på hela standardenheten.
+const METER = { v: -1, at: 0, users: new Set(), name: null, since: 0, win: null };
+island.meter?.on(v => { METER.v = v; METER.at = performance.now(); });
+const meterOk = () => METER.v >= 0 && performance.now() - METER.at < 600;
+// mätaren ger rå amplitud (0–1); örat hör i decibel, så -42 dB → 0 och 0 dB → 1 (annars ser högt ljud lågt ut)
+const meterLvl = () => METER.v > 0.0001 ? Math.max(0, Math.min(1, (20 * Math.log10(METER.v) + 42) / 40)) : 0;
+const meterTarget = () => P.meterSrc ? 'dev:' + P.meterSrc : String(music?.app || '').split('!').pop().replace(/\.exe$/i, '').trim();
+// har mätaren fått en chans (ett par sekunder) utan att hitta något? då får den gamla ljudanalysen ta över
+const meterGaveUp = () => METER.win === false || (!meterOk() && performance.now() - METER.since > 6000);
+function meterUse(who, on) {
+  if (on) METER.users.add(who); else METER.users.delete(who);
+  const n = METER.users.size && music?.playing ? meterTarget() : '';
+  if (n !== METER.name) { METER.name = n; METER.v = -1; METER.since = performance.now(); island.meter?.watch(n).then(w => { METER.win = w; }).catch(() => {}); }
+}
 const wantPulse = () => P.pulse !== 'off' && !document.body.classList.contains('lite') && music?.playing && !document.body.classList.contains('ghost') && !document.hidden;
 async function startBeat() {
   if (PL.stream || PL.fails > 2) return Boolean(PL.stream);
@@ -78,7 +93,10 @@ function stopBeat() { try { PL.stream?.getTracks().forEach(t => t.stop()); PL.ct
 function pulseFrame(t) {
   PL.raf = 0; if (!wantPulse()) return endPulse();
   const k = P.pulseStrength / 100;
-  if (P.pulse === 'beat' && PL.an) {
+  if (P.pulse === 'beat' && meterOk()) {
+    const l = meterLvl(); PL.mavg = (PL.mavg || 0) * .94 + l * .06;
+    const hit = l > PL.mavg * 1.08 + .02 ? Math.min(1, (l - PL.mavg) * 5) : 0; PL.pv = Math.max(PL.pv * .85, hit, l * .3);
+  } else if (P.pulse === 'beat' && PL.an) {
     PL.an.getByteFrequencyData(PL.buf); let bass = 0; for (let i = 1; i <= 4; i++) bass += PL.buf[i]; bass /= 4;
     PL.avg = PL.avg ? PL.avg * .96 + bass * .04 : bass;
     const hit = bass > PL.avg * 1.12 + 6 ? Math.min(1, (bass - PL.avg) / 60) : 0;
@@ -89,9 +107,11 @@ function pulseFrame(t) {
 }
 function endPulse() { document.body.classList.remove('pulsing'); pfx.style.opacity = 0; PL.last = 0; if (PL.raf) cancelAnimationFrame(PL.raf); PL.raf = 0; }
 setInterval(async () => {
+  meterUse('pulse', wantPulse() && P.pulse === 'beat');
   if (!wantPulse()) { if (PL.stream && !PL.stopT) PL.stopT = setTimeout(() => { stopBeat(); PL.stopT = 0; }, 8000); return; }
   clearTimeout(PL.stopT); PL.stopT = 0;
-  if (P.pulse === 'beat' && !PL.stream) await startBeat();
+  if (P.pulse === 'beat' && meterOk() && PL.stream) stopBeat(); // mätaren fungerar: ingen skärmfångst behövs
+  if (P.pulse === 'beat' && !PL.stream && meterGaveUp()) await startBeat();
   if (P.pulse !== 'beat' && PL.stream) stopBeat();
   artColor?.();
   const col = P.pulseColor === 'cover' && ARTC ? vivid(ARTC) : getComputedStyle(document.documentElement).getPropertyValue('--glow').trim() || '#7a5cff';

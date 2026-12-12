@@ -276,6 +276,7 @@ function draw0() {
     ]);
   }
   if (page === 'music') {
+    if (!window.MIXDEVS && !window.MIXDEVS_ASK) { window.MIXDEVS_ASK = true; island.mix('list').then(r => { if (r?.devices) { window.MIXDEVS = r.devices.map(d => ({ id: d.id, name: d.name })); draw(); } }).catch(() => {}); }
     $('p-music').innerHTML = grp('MUSIK', [
       row('Det som spelas', 'Ön läser det Windows visar i volymrutan (Spotify, webbläsare med mera) med ett fast skript: media.ps1.txt. Det kan bara spela/pausa, nästa och föregående.', ''),
       row('Omslag från internet', 'Om Windows inte ger någon bild letar ön i Spotify (om du lagt in nycklar nedan), Apples och Deezers kataloger. Bara låtnamn och artist skickas.', sw(P.webArt, 'data-tg="webArt"')),
@@ -331,6 +332,7 @@ function draw0() {
     const err = (() => { try { return JSON.parse(localStorage.getItem('pulse-err') || '""'); } catch { return ''; } })();
     $('p-music').insertAdjacentHTML('beforeend', grp('MUSIKPULS', [
       row('Ön pulserar till musiken', 'I takt: kanten slår i takt med basen. Ljudet analyseras bara i ön och spelas aldrig in. Lugn: mjuk andning.' + (err && P.pulse === 'beat' ? `<br><span style="color:#ff8a8a">Kunde inte lyssna på ljudet (${esc(err)}). Ön använder Lugn i stället.</span>` : ''), seg('pulse', [['off', 'Av'], ['calm', 'Lugn'], ['beat', 'I takt']])),
+      row('Lyssna på', 'Vad pulsen och musikvyn följer. Musikappen: bara appen som spelar (t.ex. Spotify), på vilken ljudenhet den än spelar. Välj en ljudenhet (t.ex. SteelSeries Sonar - Media) för att följa allt som spelar där och inget annat.', `<select data-sel="meterSrc" style="max-width:260px"><option value="">Musikappen (automatiskt)</option>${(window.MIXDEVS || []).map(d => `<option value="${esc(d.id)}" ${P.meterSrc === d.id ? 'selected' : ''}>${esc(String(d.name).replace(/\s*\([^)]*\)\s*$/, ''))}</option>`).join('')}${P.meterSrc && !(window.MIXDEVS || []).some(d => d.id === P.meterSrc) ? `<option selected value="${esc(P.meterSrc)}">${window.MIXDEVS ? 'Vald enhet (inte ansluten nu)' : 'Vald ljudenhet'}</option>` : ''}</select>`),
       row('Färg', 'Omslag: färgen tas från skivomslaget.', seg('pulseColor', [['cover', 'Från omslaget'], ['theme', 'Temafärgen']])),
       row('Styrka', '', sl('pulseStrength', 10, 100, 5, '%')),
     ]));

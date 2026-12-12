@@ -67,7 +67,15 @@ function mixRouteMenu(btn) {
 function mixModel() {
   // nyckel: d|<enhet> för en enhet, a|<enhet>|<pid> för en app på en enhet
   const devs = (MIX?.devices || []).slice().sort((a, b) => (b.def - a.def) || (b.apps.some(x => x.active) - a.apps.some(x => x.active)) || a.name.localeCompare(b.name, 'sv'));
-  return devs.map(d => ({ ...d, list: mixGroup(d.apps) }));
+  const out = devs.map(d => ({ ...d, list: mixGroup(d.apps) }));
+  // en app som har en vald enhet visas bara där (Windows behåller ofta en gammal tyst koppling på standardenheten)
+  for (const d of out) d.list = d.list.filter(a => {
+    if (a.sys || !a.route || a.route === d.id) return true;
+    const T = out.find(x => x.id === a.route); if (!T) return true;
+    if (!T.list.some(x => !x.sys && x.pid === a.pid) && !T.apps.some(x => !x.sys && x.pid === a.pid)) T.list.push({ ...a, keyDev: d.id });
+    return false;
+  });
+  return out;
 }
 function mixFind(key) {
   const [t, id, pid] = key.split('|'); const d = (MIX?.devices || []).find(x => x.id === id); if (!d) return null;
@@ -96,7 +104,7 @@ function drawMix() {
   el.innerHTML = `<div class="mix"><div class="mixh"><span>LJUDMIXER</span><span style="flex:1"></span><button class="lbtn mxq ${MIX_SHOWQUIET ? 'on' : ''}" data-mxquiet title="Visa även appar som är tysta just nu">Visa tysta</button></div><div class="mxl">${devs.map(d => {
     const apps = d.list.filter(a => MIX_SHOWQUIET || a.active || a.sys === false && a.peak > 0), hidden = d.list.length - apps.length;
     return `<div class="mxdev ${d.def ? 'def' : ''}">${mxRow("d|" + d.id, mixDevIcon(d.name), d.name || 'Ljudenhet', d.vol, d.mute, d.peak, d.def ? '<small class="mxdef">★ Standard</small>' : `<small><button class="mxmk" data-mxdef="${esc(d.id)}">Gör till standard</button></small>`, true)}
-      <div class="mxapps">${apps.length ? apps.map(a => mxRow(`a|${d.id}|${a.sys ? 0 : a.pid}`, appIcon(a), a.name || 'Okänd app', a.vol, a.mute, a.peak, a.sys ? '' : `<small><button class="mxrt ${a.route ? 'set' : ''}" data-mxroute="${a.pid}" title="Välj vilken ljudenhet ${esc(a.name || 'appen')} ska spela på">🔀 ${esc(a.route ? mixShort(devs.find(x => x.id === a.route)?.name || 'Annan enhet') : 'Följer standard')} ▾</button></small>`, false).replace('class="mxr ', `class="mxr ${a.active ? '' : 'quiet'} `)).join('')
+      <div class="mxapps">${apps.length ? apps.map(a => mxRow(`a|${a.keyDev || d.id}|${a.sys ? 0 : a.pid}`, appIcon(a), a.name || 'Okänd app', a.vol, a.mute, a.peak, a.sys ? '' : `<small><button class="mxrt ${a.route ? 'set' : ''}" data-mxroute="${a.pid}" title="Välj vilken ljudenhet ${esc(a.name || 'appen')} ska spela på">🔀 ${esc(a.route ? mixShort(devs.find(x => x.id === a.route)?.name || 'Annan enhet') : 'Följer standard')} ▾</button></small>`, false).replace('class="mxr ', `class="mxr ${a.active ? '' : 'quiet'} `)).join('')
         : `<div class="mxnone">${hidden ? `${hidden} tysta ${hidden === 1 ? 'app' : 'appar'}` : 'Inga appar spelar här'}</div>`}</div></div>`;
   }).join('') || '<div class="muted" style="padding:10px">Hittar inga ljudenheter.</div>'}</div></div>`;
   el.dataset.keys = keys; const nl = el.querySelector('.mxl'); if (nl) nl.scrollTop = st;

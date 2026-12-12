@@ -141,34 +141,31 @@
       // spegla så att basen ligger i mitten (snyggare i en bred ö)
       const k = Math.abs(i - (N - 1) / 2) / (N / 2); let a;
       if (data) { const bin = Math.min(data.length - 1, Math.floor(Math.pow(k, 1.6) * data.length * .7) + 1); a = data[bin] / 255; }
-      else if (lvl != null) a = Math.min(1, lvl * 1.25 * (1 - k * .55) * (.6 + .4 * Math.abs(Math.sin(t * 5.1 + i * 1.7) * Math.cos(t * 2.3 - i * .9))) + v * (1 - k) * .35);
+      else if (lvl != null) a = Math.min(1, lvl * 1.05 * (1 - k * .5) * (.6 + .4 * Math.abs(Math.sin(t * 5.1 + i * 1.7) * Math.cos(t * 2.3 - i * .9))) + v * (1 - k) * .35);
       else a = (.25 + .2 * Math.sin(t * 2.2 + i * .55) + .15 * Math.sin(t * 3.7 - i * .3)) * (1 - k * .5) * (.6 + v);
       const h = Math.max(2, a * H * .9); g.globalAlpha = .55; g.beginPath(); g.roundRect ? g.roundRect(i * bw + bw * .2, H - h, bw * .6, h, 2) : g.rect(i * bw + bw * .2, H - h, bw * .6, h); g.fill();
     }
   }
   // musikappens egen ljudnivå (från Windows mätare för just den appen, på den enhet den spelar på).
   // Följer både musiken och hur högt du har, oavsett om appen spelar på standardenheten eller inte (t.ex. Sonar Media).
-  const MT = { v: -1, at: 0, slow: 0, fast: 0, pv: 0, prev: 0, name: null };
-  island.meter?.on(v => { MT.v = v; MT.at = performance.now(); });
-  const meterName = m => String(m?.app || '').split('!').pop().replace(/\.exe$/i, '').trim();
-  const meterOk = () => MT.v >= 0 && performance.now() - MT.at < 600;
-  function meterSet(n) { if (MT.name === n) return; MT.name = n; MT.v = -1; island.meter?.watch(n); }
+  const MT = { slow: 0, fast: 0, pv: 0, prev: 0 };
   function beatLoop(t) {
     raf = 0; const el = $('t-music');
     if (!el || tab !== 'music' || small || !music?.playing || !on() || document.hidden) { el?.style.setProperty('--beat', '0'); BG.style.setProperty('--beat', '0');
-      if (AN.an && !AN.stopT) AN.stopT = setTimeout(() => { stopOwn(); AN.stopT = 0; }, 8000); meterSet(''); return; }
+      if (AN.an && !AN.stopT) AN.stopT = setTimeout(() => { stopOwn(); AN.stopT = 0; }, 8000); meterUse('fx', false); return; }
     clearTimeout(AN.stopT); AN.stopT = 0;
-    meterSet(meterName(music));
-    if (!analyser() && !meterOk()) ownAnalyser();
+    meterUse('fx', true);
+    if (!analyser() && !meterOk() && meterGaveUp()) ownAnalyser();
     if (t - lastBeatT > 33) { lastBeatT = t; const an = analyser(); let v;
       if (meterOk()) {
         // nivån direkt från musikappen: takt = topp jämfört med sitt eget snitt, staplarna följer volymen (ingen nivåanpassning)
-        const l = Math.min(1, MT.v); MT.slow = MT.slow * .96 + l * .04; MT.fast = Math.max(l, MT.fast * .82);
-        const hit = l > MT.slow * 1.18 + .015 ? Math.min(1, (l - MT.slow) * 4) : 0; MT.pv = Math.max(MT.pv * .84, hit, l * .3); v = MT.pv;
+        const l = meterLvl(); MT.slow = MT.slow * .96 + l * .04; MT.fast = Math.max(l, MT.fast * .82);
+        const hit = l > MT.slow * 1.08 + .02 ? Math.min(1, (l - MT.slow) * 5) : 0; MT.pv = Math.max(MT.pv * .84, hit, l * .3); v = MT.pv;
         const tr = Math.min(1, Math.abs(l - MT.prev) * 5); MT.prev = l;
-        const bands = [MT.slow * 1.5 + hit * .4, MT.fast, l * (.75 + .25 * Math.sin(t / 95)), tr * .8 + l * .25];
-        const eq = el.querySelector('.meq'); if (eq) { eq.classList.add('live'); eq.querySelectorAll('i').forEach((b, i) => { b.style.height = Math.max(12, Math.min(100, bands[i] * 115)) + '%'; }); }
-        v = Math.max(0, Math.min(1, v)); const s = v.toFixed(3); el.style.setProperty('--beat', s); BG.style.setProperty('--beat', s); viz(v, l); raf = requestAnimationFrame(beatLoop); return;
+        const L2 = l * l; // lite kontrast så att staplarna inte bara ligger i taket
+        const bands = [MT.slow * MT.slow * .95 + hit * .5, MT.fast * MT.fast, L2 * (.7 + .3 * Math.sin(t / 95)), tr * 1.2 + L2 * .35];
+        const eq = el.querySelector('.meq'); if (eq) { eq.classList.add('live'); eq.querySelectorAll('i').forEach((b, i) => { b.style.height = Math.max(12, Math.min(100, bands[i] * 105)) + '%'; }); }
+        v = Math.max(0, Math.min(1, v)); const s = v.toFixed(3); el.style.setProperty('--beat', s); BG.style.setProperty('--beat', s); viz(v, L2); raf = requestAnimationFrame(beatLoop); return;
       }
       if (an?.context?.state === 'suspended') an.context.resume().catch(() => {});
       let silent = true;

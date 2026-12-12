@@ -386,3 +386,9 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Musikvyn lyssnar på musikappen själv** (t.ex. Spotify) i stället för på hela datorns ljud. Förut lyssnade den bara på standardenheten. Om Spotify spelade på en annan enhet (till exempel "SteelSeries Sonar - Media" när "Sonar - Chat" är standard) hörde ön fel ljud, och staplarna rörde sig inte i takt.
 - Ljudstaplarna, lilla equalizern, blixtarna och omslagets puls följer nu låten och hur högt du har: lägre volym ger lägre staplar och tyst ger stilla.
 - Ön läser bara ljudnivån från Windows mätare (samma som ljudmixern visar). Inget ljud spelas in.
+
+## v108 – Välj vad ön lyssnar på, staplar som följer volymen, renare mixer
+- **Lyssna på** (Inställningar → Musik → Musikpuls): "Musikappen (automatiskt)" följer bara appen som spelar (t.ex. Spotify). Välj en ljudenhet, till exempel "SteelSeries Sonar - Media", för att följa allt som spelar där och inget annat. Gäller både pulsen runt ön och musikvyn.
+- **Musikpulsen** runt ön använder också detta, och behöver inte längre fånga skärmen för att höra musiken på Windows.
+- **Staplarna** räknar nu ljudnivån i decibel, som örat hör: hög volym ger höga staplar, sänkt volym ger lägre.
+- **Ljudmixern:** en app som du har valt en ljudenhet för visas bara under den enheten. Windows behåller ofta en gammal tyst koppling på standardenheten, och därför syntes t.ex. Discord även under Media.
