@@ -295,6 +295,7 @@ function draw0() {
     ]) + grp('HUSDJUR', [
       row('Visa husdjuret', 'Ett litet djur i ön som jobbar när Claude jobbar, hoppar av glädje när något blir klart, dansar till musik och sover på natten. Klicka på det för att klappa.', sw(P.pet, 'data-tg="pet"')),
       row('Namn', '', `<input type="text" id="petname" value="${esc(P.petName || 'Glimt')}" maxlength="20" style="width:160px">`),
+      row('Större hemvy', 'Ön växer på startsidan så att widgetarna får mer plats.', sw(P.homeBig !== false, 'data-tg2="homeBig"')),
       row('Större Glimt-flik', 'Ön växer när du öppnar Glimt så att alla knappar syns.', sw(P.petBig !== false, 'data-tg2="petBig"')),
       row('Färg', '', `<div class="sws">${['#7a5cff', '#e0457b', '#19b37a', '#2f8cff', '#ffa94d', '#ffd43b', '#f2f2f5'].map(c => `<div class="sw8 ${P.petColor === c ? 'on' : ''}" data-setc="petColor" data-c="${c}" style="background:${c}"></div>`).join('')}<input type="color" data-cp="petColor" value="${P.petColor || '#7a5cff'}"></div>`),
           row('Kläder och kompisar', 'Tillbehör och kompisar (katt på nivå 4, spöke på nivå 8, pingvin i lucka 20) låses upp efter hand. Välj i ön: Glimt-fliken → Kläder.', ''),
@@ -333,7 +334,8 @@ function draw0() {
       row('Styrka', '', sl('pulseStrength', 10, 100, 5, '%')),
     ]));
     $('p-music').insertAdjacentHTML('beforeend', grp('PREMIUMVY', [
-      row('Effekter i musikfliken', 'Suddigt omslag i bakgrunden, färger från omslaget, omslaget rör sig i takt (med Musikpuls på), mjuka låtbyten, equalizer, snö i jullåtar och sol i sommarlåtar.', sw(P.musicFx !== false, 'data-tg2="musicFx"')),
+      row('Effekter i musikfliken', 'Suddigt omslag i bakgrunden, färger från omslaget, svävande ljus, blixtar i takt, stjärnor på mörka omslag, laserstrålar i klubb- och festlåtar, snö i jullåtar och sol i sommarlåtar.', sw(P.musicFx !== false, 'data-tg2="musicFx"')),
+      row('Ljudstaplar', 'Staplar längst ner som rör sig med musiken (riktiga frekvenser när Musikpuls är på "I takt").', sw(P.musicViz !== false, 'data-tg2="musicViz"')),
     ]));
     $('p-music').insertAdjacentHTML('beforeend', grp('OMSLAG FRÅN SPOTIFY (VALFRITT)', [
       row('Så gör du', 'Gå till <b>developer.spotify.com/dashboard</b>, logga in och tryck <b>Create app</b>. Skriv valfritt namn, och som Redirect URI <span class="mono">http://127.0.0.1:8888/callback</span> (används inte). Bocka i <b>Web API</b> och spara. Öppna appen → <b>Settings</b> och kopiera Client ID och Client Secret hit. Spotify kräver Premium för egna utvecklarappar.', '<button class="btn" data-act="spopen">Öppna Spotify för utvecklare</button>'),

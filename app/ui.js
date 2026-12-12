@@ -672,6 +672,8 @@ function updateTall() {
   if (!small && tab === 'phone' && P.phoneBig !== false) v = { w: 820, h: 470 };
   if (!small && tab === 'pet' && P.petBig !== false) v = { w: 880, h: 400 };
   if (!small && tab === 'servers' && P.srvBig !== false) { const n = window.SRV?.servers?.length || 1, rows = Math.ceil(n / 3); v = { w: 820, h: Math.min(720, 170 + rows * 210) }; }
+  if (!small && tab === 'home' && P.homeBig !== false && !v) v = { w: 820, h: 330 };
+  if (document.body.classList.contains('mixopen')) v = { w: Math.max(v?.w || 0, 760), h: Math.max(v?.h || 0, 560) };
   if (document.body.classList.contains('qsopen')) v = { w: Math.max(v?.w || 0, 640), h: Math.max(v?.h || 0, 460) }; // snabbsöket behöver plats för listan
   document.body.classList.toggle('phbig', Boolean(v && tab === 'phone'));
   document.body.classList.toggle('calbig', Boolean(v && tab === 'cal'));

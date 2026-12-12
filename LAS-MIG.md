@@ -351,3 +351,10 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Långa låttitlar rullar långsamt fram och tillbaka. Låttextraderna tonar in.
 - Jullåtar får snö över ön och sommarlåtar en varm sol.
 - Vyn byggs bara om vid låtbyte, så effekterna hackar inte. Av/på under Inställningar → Musik → Premiumvy (stängs av automatiskt i lättviktsläge).
+
+## v103 – Ny ljudmixer, fler musikeffekter, större hemvy
+- **Ljudmixer i stil med EarTrumpet:** en sektion per ljudenhet (högtalare, hörlurar, skärm) med enhetens egen volym och dess appar under. "Gör till standard" byter standardenhet direkt. Skrolla över ett reglage för att ändra 2 % i taget. Tysta appar döljs (knappen "Visa tysta" visar dem). Ön växer när mixern är öppen så att allt får plats.
+- **Fler musikeffekter för alla låtar:** ljudstaplar längst ner som följer musiken, svävande ljus i omslagets färger, blixtar i takt med basen, stjärnor på mörka omslag och laserstrålar i klubb-/festlåtar.
+- **Lilla equalizern** följer nu musiken på riktigt (fyra band: bas till diskant). Ön analyserar datorns ljud lokalt när musikfliken är öppen, även om Musikpuls är av. Inget spelas in eller sparas.
+- **Snön** är mer naturlig: tre lager på olika djup (små och suddiga långt bort, större nära), flingor som svajar i sidled, och mycket fler.
+- **Större hemvy:** ön växer på startsidan så att widgetarna får plats (kan stängas av under Inställningar → Glimt).

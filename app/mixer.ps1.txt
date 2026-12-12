@@ -1,5 +1,5 @@
 # Claude Island: ljudmixer. Läser och ändrar volymen per app i Windows (samma som Volymmixern i Windows).
-# Tar bara emot raderna: list / set PID 0-100 / mute PID 0|1 / master 0-100 / mmute 0|1. Inget annat körs.
+# Tar bara emot raderna: list / set PID 0-100 / mute PID 0|1 / master 0-100 / mmute 0|1 / dset ENHET 0-100 / dmute ENHET 0|1 / default ENHET / aset ENHET PID 0-100 / amute ENHET PID 0|1. Inget annat körs.
 # Varje rad in börjar med ett nummer, och svaret börjar med samma nummer (då kan svar aldrig hamna fel).
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
 $ErrorActionPreference = 'Stop'
@@ -17,6 +17,11 @@ namespace CIMix {
   interface IMMDeviceEnumerator { [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IMMDeviceCollection devices); [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppDevice); }
   [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IMMDeviceCollection { [PreserveSig] int GetCount(out uint count); [PreserveSig] int Item(uint index, out IMMDevice device); }
+  // odokumenterat men stabilt sedan Windows 7 (samma som EarTrumpet och AudioDeviceCmdlets använder): byt standardenhet
+  [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")] class PolicyConfigCo { }
+  [ComImport, Guid("f8679f50-850a-41cf-9c72-430f290290c8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IPolicyConfig { int a1(); int a2(); int a3(); int a4(); int a5(); int a6(); int a7(); int a8(); int a9(); int a10();
+    [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string id, int role); }
   [StructLayout(LayoutKind.Sequential)] struct PropKey { public Guid fmtid; public int pid; }
   [StructLayout(LayoutKind.Explicit)] struct PropVar { [FieldOffset(0)] public short vt; [FieldOffset(8)] public IntPtr p; [FieldOffset(16)] public IntPtr p2; }
   [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -93,32 +98,46 @@ namespace CIMix {
         try { file = p.MainModule.FileName; var desc = p.MainModule.FileVersionInfo.FileDescription; if (!String.IsNullOrWhiteSpace(desc)) name = desc.Trim(); } catch { } } catch { }
       r = new string[] { name, file }; names[pid] = r; return r;
     }
+    static string AppJson(IAudioSessionControl2 s, string devName, bool isDef) {
+      int st; s.GetState(out st); if (st == 2) return null;
+      uint pid; s.GetProcessId(out pid); bool sys = s.IsSystemSoundsSession() == 0;
+      var v = (ISimpleAudioVolume)s; float vol; bool mute; v.GetMasterVolume(out vol); v.GetMute(out mute);
+      float pk = 0; try { ((IAudioMeterInformation)s).GetPeakValue(out pk); } catch { }
+      string dn; s.GetDisplayName(out dn); string[] nf = sys ? new string[] { "Systemljud", "" } : NameOf(pid);
+      string name = !sys && !String.IsNullOrWhiteSpace(dn) && !dn.StartsWith("@") ? dn : nf[0];
+      var sb = new StringBuilder();
+      sb.Append("{\"pid\":").Append(sys ? 0 : pid).Append(",\"sys\":").Append(sys ? "true" : "false").Append(",\"name\":\"").Append(Esc(name)).Append("\",\"path\":\"").Append(Esc(nf[1]))
+        .Append("\",\"vol\":").Append(F(vol)).Append(",\"mute\":").Append(mute ? "true" : "false").Append(",\"peak\":").Append(F(pk))
+        .Append(",\"active\":").Append(st == 1 || pk > 0.0005f ? "true" : "false").Append(",\"dev\":\"").Append(Esc(devName)).Append("\",\"def\":").Append(isDef ? "true" : "false").Append('}');
+      return sb.ToString();
+    }
     public static string List() {
       var d = Dev(); var ep = Ep(d); float mv; bool mm; float mp = 0; ep.GetMasterVolumeLevelScalar(out mv); ep.GetMute(out mm);
       try { var mi = (IAudioMeterInformation)Act(d, typeof(IAudioMeterInformation).GUID); mi.GetPeakValue(out mp); } catch { }
       string defId = IdOf(d);
-      var sb = new StringBuilder(); sb.Append("{\"master\":{\"vol\":").Append(F(mv)).Append(",\"mute\":").Append(mm ? "true" : "false").Append(",\"peak\":").Append(F(mp)).Append(",\"dev\":\"").Append(Esc(NameOfDev(d))).Append("\"},\"apps\":[");
-      bool first = true;
+      var sb = new StringBuilder(); sb.Append("{\"master\":{\"vol\":").Append(F(mv)).Append(",\"mute\":").Append(mm ? "true" : "false").Append(",\"peak\":").Append(F(mp)).Append(",\"dev\":\"").Append(Esc(NameOfDev(d))).Append("\"}");
+      var apps = new List<string>(); var devs = new List<string>();
       foreach (var dev in Devs()) {
-        string devName = NameOfDev(dev); bool isDef = IdOf(dev) == defId;
-        List<IAudioSessionControl2> ss; try { ss = Sessions(dev); } catch { continue; }
-        foreach (var s in ss) {
-          try {
-            int st; s.GetState(out st); if (st == 2) continue;
-            uint pid; s.GetProcessId(out pid); bool sys = s.IsSystemSoundsSession() == 0;
-            var v = (ISimpleAudioVolume)s; float vol; bool mute; v.GetMasterVolume(out vol); v.GetMute(out mute);
-            float pk = 0; try { ((IAudioMeterInformation)s).GetPeakValue(out pk); } catch { }
-            string dn; s.GetDisplayName(out dn); string[] nf = sys ? new string[] { "Systemljud", "" } : NameOf(pid);
-            string name = !sys && !String.IsNullOrWhiteSpace(dn) && !dn.StartsWith("@") ? dn : nf[0];
-            if (!first) sb.Append(','); first = false;
-            sb.Append("{\"pid\":").Append(sys ? 0 : pid).Append(",\"sys\":").Append(sys ? "true" : "false").Append(",\"name\":\"").Append(Esc(name)).Append("\",\"path\":\"").Append(Esc(nf[1]))
-              .Append("\",\"vol\":").Append(F(vol)).Append(",\"mute\":").Append(mute ? "true" : "false").Append(",\"peak\":").Append(F(pk))
-              .Append(",\"active\":").Append(st == 1 || pk > 0.0005f ? "true" : "false").Append(",\"dev\":\"").Append(Esc(devName)).Append("\",\"def\":").Append(isDef ? "true" : "false").Append('}');
-          } catch { }
-        }
+        string devName = NameOfDev(dev), id = IdOf(dev); bool isDef = id == defId;
+        float dv = 0, dp = 0; bool dm = false; try { var e = Ep(dev); e.GetMasterVolumeLevelScalar(out dv); e.GetMute(out dm); } catch { }
+        try { ((IAudioMeterInformation)Act(dev, typeof(IAudioMeterInformation).GUID)).GetPeakValue(out dp); } catch { }
+        var da = new List<string>();
+        List<IAudioSessionControl2> ss; try { ss = Sessions(dev); } catch { ss = new List<IAudioSessionControl2>(); }
+        foreach (var s in ss) { try { var j = AppJson(s, devName, isDef); if (j != null) { apps.Add(j); da.Add(j); } } catch { } }
+        devs.Add("{\"id\":\"" + Esc(id) + "\",\"name\":\"" + Esc(devName) + "\",\"def\":" + (isDef ? "true" : "false") + ",\"vol\":" + F(dv) + ",\"mute\":" + (dm ? "true" : "false") + ",\"peak\":" + F(dp) + ",\"apps\":[" + String.Join(",", da) + "]}");
       }
-      return sb.Append("]}").ToString();
+      sb.Append(",\"apps\":[").Append(String.Join(",", apps)).Append("],\"devices\":[").Append(String.Join(",", devs)).Append("]}");
+      return sb.ToString();
     }
+    static IMMDevice ById(string id) { foreach (var d in Devs()) if (IdOf(d) == id) return d; return null; }
+    public static void DevSet(string id, float v) { var d = ById(id); if (d != null) Ep(d).SetMasterVolumeLevelScalar(Math.Max(0f, Math.Min(1f, v)), ref ctx); }
+    public static void DevMute(string id, bool m) { var d = ById(id); if (d != null) Ep(d).SetMute(m, ref ctx); }
+    public static void SetDefault(string id) { if (ById(id) == null) return; var pc = (IPolicyConfig)(new PolicyConfigCo()); for (int r = 0; r < 3; r++) pc.SetDefaultEndpoint(id, r); }
+    // volym för en app på en viss enhet (samma app kan spela på flera)
+    public static void AppDevSet(string id, uint pid, float v) { var d = ById(id); if (d == null) return; v = Math.Max(0f, Math.Min(1f, v));
+      foreach (var s in Sessions(d)) { try { uint p; s.GetProcessId(out p); bool sys = s.IsSystemSoundsSession() == 0; if ((pid == 0 && sys) || (pid != 0 && !sys && p == pid)) ((ISimpleAudioVolume)s).SetMasterVolume(v, ref ctx); } catch { } } }
+    public static void AppDevMute(string id, uint pid, bool m) { var d = ById(id); if (d == null) return;
+      foreach (var s in Sessions(d)) { try { uint p; s.GetProcessId(out p); bool sys = s.IsSystemSoundsSession() == 0; if ((pid == 0 && sys) || (pid != 0 && !sys && p == pid)) ((ISimpleAudioVolume)s).SetMute(m, ref ctx); } catch { } } }
     static void Each(uint pid, Action<ISimpleAudioVolume> f) {
       foreach (var dev in Devs()) { List<IAudioSessionControl2> ss; try { ss = Sessions(dev); } catch { continue; }
         foreach (var s in ss) { try { uint p; s.GetProcessId(out p); bool sys = s.IsSystemSoundsSession() == 0; if ((pid == 0 && sys) || (pid != 0 && !sys && p == pid)) f((ISimpleAudioVolume)s); } catch { } } }
@@ -147,6 +166,11 @@ while ($true) {
       'mute'   { [CIMix.Mixer]::Mute([uint32]$a[2], $a[3] -eq '1') }
       'master' { [CIMix.Mixer]::Master([single]([int]$a[2] / 100.0)) }
       'mmute'  { [CIMix.Mixer]::MasterMute($a[2] -eq '1') }
+      'dset'   { [CIMix.Mixer]::DevSet($a[2], [single]([int]$a[3] / 100.0)) }
+      'dmute'  { [CIMix.Mixer]::DevMute($a[2], $a[3] -eq '1') }
+      'default'{ [CIMix.Mixer]::SetDefault($a[2]) }
+      'aset'   { [CIMix.Mixer]::AppDevSet($a[2], [uint32]$a[3], [single]([int]$a[4] / 100.0)) }
+      'amute'  { [CIMix.Mixer]::AppDevMute($a[2], [uint32]$a[3], $a[4] -eq '1') }
     }
     [Console]::Out.WriteLine($id + ' ' + [CIMix.Mixer]::List())
   } catch {

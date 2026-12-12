@@ -29,55 +29,80 @@ function timelineHtml() {
 }
 document.addEventListener('click', e => { const g = e.target.closest('[data-tlg]'); if (!g) return; const n = g.dataset.tlg; tlOpen[n] = !(tlOpen[n] ?? g === document.querySelector('[data-tlg]')); drawClaude(); });
 
-// ================= ljudmixer =================
+// ================= ljudmixer (i stil med EarTrumpet: en sektion per ljudenhet) =================
 let MIX = null, mixBusy = false, mixDrag = 0;
-async function pollMix(cmd, a, b) {
+async function pollMix(cmd, a, b, c) {
   if (!cmd && (mixBusy || !mixOpen() || small || Date.now() - mixDrag < 600)) return;
-  mixBusy = true; try { const r = await island.mix(cmd || 'list', a, b); if (r) MIX = r; } finally { mixBusy = false; } if (mixOpen()) drawMix();
+  mixBusy = true; try { const r = await island.mix(cmd || 'list', a, b, c); if (r) MIX = r; } finally { mixBusy = false; } if (mixOpen()) drawMix();
 }
 const mixOpen = () => $('mixp')?.classList.contains('on');
-setInterval(() => pollMix(), 700);
+setInterval(() => pollMix(), 500);
 $('mixb').onclick = e => { e.stopPropagation(); const on = mixOpen(); closePops(); if (on) return; $('mixp').classList.add('on'); drawMix(); pollMix('list'); };
-function mixApps() {
-  const by = new Map(); for (const x of MIX?.apps || []) { const k = x.sys ? 'sys' : x.pid; const o = by.get(k); const devs = !x.def && x.dev ? [x.dev] : [];
-    if (!o) by.set(k, { ...x, devs }); else { o.peak = Math.max(o.peak, x.peak); o.active = o.active || x.active; for (const d of devs) if (!o.devs.includes(d)) o.devs.push(d); if (x.active && !o.activeVol) { o.vol = x.vol; o.mute = x.mute; o.activeVol = true; } } }
-  return [...by.values()].sort((a, b) => (a.sys - b.sys) || a.name.localeCompare(b.name, 'sv')); // fast ordning så att listan inte hoppar
+// ön blir större när mixern är öppen, så att alla enheter och appar får plats
+new MutationObserver(() => { const o = mixOpen(); if (document.body.classList.contains('mixopen') !== o) { document.body.classList.toggle('mixopen', o); try { updateTall(); } catch {} } }).observe($('mixp'), { attributes: true, attributeFilter: ['class'] });
+const SPK = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const mixDevIcon = n => /head|hörlur|lur|buds|airpods|arctis|hyperx|kraken|steelseries|corsair|astro|logitech g|wh-|wf-/i.test(n) ? '🎧' : /tv|hdmi|display|monitor|skärm|nvidia|amd high|lg|samsung/i.test(n) ? '🖥️' : /bluetooth|bt|jbl|sonos|bose|speaker|högtal/i.test(n) ? '🔊' : SPK;
+function mixGroup(apps) { // samma app kan ha flera sessioner (t.ex. webbläsare): visa en rad per app
+  const by = new Map(); for (const x of apps || []) { const k = x.sys ? 'sys' : x.pid; const o = by.get(k); if (!o) by.set(k, { ...x }); else { o.peak = Math.max(o.peak, x.peak); o.active = o.active || x.active; } }
+  return [...by.values()].sort((a, b) => (a.sys - b.sys) || (b.active - a.active) || a.name.localeCompare(b.name, 'sv'));
 }
-const mixRow = (id, icon, name, vol, mute, peak, sub = '') => `<div class="mxr ${mute ? 'muted' : ''}" data-mxr="${id}"><div class="mxi">${icon}</div><div class="mxn"><b>${esc(name)}</b>${sub}</div>
-  <div class="mxs"><input type="range" min="0" max="100" value="${Math.round(vol * 100)}" data-mxv="${id}"><div class="mxp"><i style="width:${Math.round(Math.min(1, peak * 1.4) * 100)}%"></i></div></div>
-  <span class="mxv mono">${Math.round(vol * 100)}</span><button class="mxm" data-mxm="${id}" title="${mute ? 'Slå på ljudet' : 'Stäng av ljudet'}">${mute ? '🔇' : '🔊'}</button></div>`;
+const appIcon = a => a.icon ? `<img src="${a.icon}">` : a.sys ? '🔔' : `<span class="mxl1">${esc((a.name || '?')[0])}</span>`;
+const mxRow = (key, icon, name, vol, mute, peak, sub, big) => `<div class="mxr ${big ? 'dev' : ''} ${mute ? 'muted' : ''}" data-mxr="${esc(key)}"><div class="mxi">${icon}</div><div class="mxn"><b title="${esc(name)}">${esc(name)}</b>${sub || ''}</div>
+  <div class="mxs"><input type="range" min="0" max="100" value="${Math.round(vol * 100)}" data-mxv="${esc(key)}"><div class="mxp"><i style="width:${Math.round(Math.min(1, peak * 1.4) * 100)}%"></i></div></div>
+  <span class="mxv mono">${Math.round(vol * 100)}</span><button class="mxm" data-mxm="${esc(key)}" title="${mute ? 'Slå på ljudet' : 'Stäng av ljudet'}">${mute ? '🔇' : '🔊'}</button></div>`;
+function mixModel() {
+  // nyckel: d|<enhet> för en enhet, a|<enhet>|<pid> för en app på en enhet
+  const devs = (MIX?.devices || []).slice().sort((a, b) => (b.def - a.def) || (b.apps.some(x => x.active) - a.apps.some(x => x.active)) || a.name.localeCompare(b.name, 'sv'));
+  return devs.map(d => ({ ...d, list: mixGroup(d.apps) }));
+}
+function mixFind(key) {
+  const [t, id, pid] = key.split('|'); const d = (MIX?.devices || []).find(x => x.id === id); if (!d) return null;
+  if (t === 'd') return d; return mixGroup(d.apps).find(a => String(a.sys ? 0 : a.pid) === pid) || null;
+}
 function drawMix() {
   const el = $('mixp'); if (!el || !mixOpen()) return;
   if (!MIX || MIX.error) el.dataset.keys = '';
   if (!MIX) { el.innerHTML = '<div class="chint"><b>Startar ljudmixern…</b></div>'; pollMix('list'); return; }
   if (MIX.error) { el.innerHTML = `<div class="chint"><b>Ljudmixern fungerar inte</b><div class="muted">${esc(MIX.error)}</div><button class="lbtn" data-mxretry style="margin-top:8px">Försök igen</button></div>`; return; }
-  const apps = mixApps(), focused = document.activeElement?.dataset?.mxv;
-  const html = `<div class="mix"><div class="mixh">LJUDMIXER</div>${mixRow('m', '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>', 'Huvudvolym', MIX.master.vol, MIX.master.mute, MIX.master.peak)}
-    <div class="mxl">${apps.length ? apps.map(a => mixRow(a.sys ? 'sys' : a.pid, a.icon ? `<img src="${a.icon}">` : a.sys ? '🔔' : `<span class="mxl1">${esc((a.name || '?')[0])}</span>`, a.name || 'Okänd app', a.vol, a.mute, a.peak, (a.devs?.length ? `<small class="mxd">🎧 ${esc(a.devs.join(', ').slice(0, 40))}</small>` : '') + (a.active ? '' : '<small>tyst just nu</small>'))).join('')
-      : '<div class="muted" style="padding:10px">Inga appar spelar ljud just nu.</div>'}</div></div>`;
-  // samma appar som förut: uppdatera bara värdena på plats (då ligger scrollen kvar)
-  const keys = ['m', ...apps.map(a => String(a.sys ? 'sys' : a.pid))].join(','), list = el.querySelector('.mxl');
-  if (el.dataset.keys === keys && list) {
+  const devs = mixModel(), focused = document.activeElement?.dataset?.mxv;
+  const keys = devs.map(d => 'd|' + d.id + ':' + d.def + ':' + d.list.map(a => a.sys ? 0 : a.pid).join('.')).join(',') + '|' + (MIX_SHOWQUIET ? 1 : 0);
+  const list = el.querySelector('.mxl');
+  if (el.dataset.keys === keys && list) { // samma innehåll: uppdatera bara värden (då ligger skrollen kvar och reglaget du drar i hoppar inte)
     for (const r of el.querySelectorAll('[data-mxr]')) {
-      const id = r.dataset.mxr, x = id === 'm' ? MIX.master : apps.find(a => String(a.sys ? 'sys' : a.pid) === id); if (!x) continue;
+      const key = r.dataset.mxr, x = mixFind(key); if (!x) continue;
       r.querySelector('.mxp i').style.width = Math.round(Math.min(1, x.peak * 1.4) * 100) + '%';
-      if (focused === id) continue;
+      if (focused === key) continue;
       const v = Math.round(x.vol * 100), inp = r.querySelector('input'); if (+inp.value !== v) inp.value = v; r.querySelector('.mxv').textContent = v;
-      r.classList.toggle('muted', !!x.mute); const mb = r.querySelector('.mxm'); mb.textContent = x.mute ? '🔇' : '🔊'; mb.title = x.mute ? 'Slå på ljudet' : 'Stäng av ljudet';
-      const sm = r.querySelector('.mxn small:not(.mxd)'), quiet = id !== 'm' && !x.active;
-      if (quiet && !sm) r.querySelector('.mxn').insertAdjacentHTML('beforeend', '<small>tyst just nu</small>'); else if (!quiet && sm) sm.remove();
+      r.classList.toggle('muted', !!x.mute); const mb = r.querySelector('.mxm'); mb.textContent = x.mute ? '🔇' : '🔊';
+      r.classList.toggle('quiet', key[0] === 'a' && !x.active);
     }
     return;
   }
   const st = list ? list.scrollTop : 0;
-  el.innerHTML = html; el.dataset.keys = keys; const nl = el.querySelector('.mxl'); if (nl) nl.scrollTop = st;
+  el.innerHTML = `<div class="mix"><div class="mixh"><span>LJUDMIXER</span><span style="flex:1"></span><button class="lbtn mxq ${MIX_SHOWQUIET ? 'on' : ''}" data-mxquiet title="Visa även appar som är tysta just nu">Visa tysta</button></div><div class="mxl">${devs.map(d => {
+    const apps = d.list.filter(a => MIX_SHOWQUIET || a.active || a.sys === false && a.peak > 0), hidden = d.list.length - apps.length;
+    return `<div class="mxdev ${d.def ? 'def' : ''}">${mxRow("d|" + d.id, mixDevIcon(d.name), d.name || 'Ljudenhet', d.vol, d.mute, d.peak, d.def ? '<small class="mxdef">★ Standard</small>' : `<small><button class="mxmk" data-mxdef="${esc(d.id)}">Gör till standard</button></small>`, true)}
+      <div class="mxapps">${apps.length ? apps.map(a => mxRow(`a|${d.id}|${a.sys ? 0 : a.pid}`, appIcon(a), a.name || 'Okänd app', a.vol, a.mute, a.peak, '', false).replace('class="mxr ', `class="mxr ${a.active ? '' : 'quiet'} `)).join('')
+        : `<div class="mxnone">${hidden ? `${hidden} tysta ${hidden === 1 ? 'app' : 'appar'}` : 'Inga appar spelar här'}</div>`}</div></div>`;
+  }).join('') || '<div class="muted" style="padding:10px">Hittar inga ljudenheter.</div>'}</div></div>`;
+  el.dataset.keys = keys; const nl = el.querySelector('.mxl'); if (nl) nl.scrollTop = st;
 }
-const pidOf = id => id === 'sys' ? 0 : +id;
-document.addEventListener('input', e => { const id = e.target.dataset?.mxv; if (id == null) return; mixDrag = Date.now(); const v = +e.target.value; e.target.closest('.mxr').querySelector('.mxv').textContent = v;
-  clearTimeout(e.target._t); e.target._t = setTimeout(() => id === 'm' ? island.mix('master', v) : island.mix('set', pidOf(id), v), 60); });
-document.addEventListener('change', e => { const id = e.target.dataset?.mxv; if (id == null) return; e.target.blur(); setTimeout(() => pollMix('list'), 150); });
+let MIX_SHOWQUIET = false;
+function mixSend(key, kind, val) {
+  const [t, id, pid] = key.split('|');
+  if (t === 'd') return kind === 'vol' ? island.mix('dset', id, val) : pollMix('dmute', id, val);
+  return kind === 'vol' ? island.mix('aset', id, +pid, val) : pollMix('amute', id, +pid, val);
+}
+document.addEventListener('input', e => { const key = e.target.dataset?.mxv; if (key == null) return; mixDrag = Date.now(); const v = +e.target.value; e.target.closest('.mxr').querySelector('.mxv').textContent = v;
+  clearTimeout(e.target._t); e.target._t = setTimeout(() => mixSend(key, 'vol', v), 50); });
+document.addEventListener('change', e => { const key = e.target.dataset?.mxv; if (key == null) return; e.target.blur(); setTimeout(() => pollMix('list'), 150); });
+// skrolla över ett reglage för att ändra 2 % i taget (som i EarTrumpet)
+document.addEventListener('wheel', e => { const inp = e.target.closest?.('.mxr')?.querySelector('input[data-mxv]'); if (!inp || !mixOpen()) return; e.preventDefault();
+  inp.value = Math.max(0, Math.min(100, +inp.value + (e.deltaY < 0 ? 2 : -2))); inp.dispatchEvent(new Event('input', { bubbles: true })); }, { passive: false });
 document.addEventListener('click', e => {
-  const m = e.target.closest('[data-mxm]'); if (m) { const id = m.dataset.mxm; if (id === 'm') pollMix('mmute', !MIX.master.mute); else { const a = mixApps().find(x => String(x.sys ? 'sys' : x.pid) === id); pollMix('mute', pidOf(id), !a?.mute); } return; }
+  const m = e.target.closest('[data-mxm]'); if (m) { const key = m.dataset.mxm, x = mixFind(key); mixSend(key, 'mute', !x?.mute); return; }
+  const d = e.target.closest('[data-mxdef]'); if (d) { d.textContent = 'Byter…'; pollMix('default', d.dataset.mxdef); return; }
+  if (e.target.closest('[data-mxquiet]')) { MIX_SHOWQUIET = !MIX_SHOWQUIET; drawMix(); return; }
   if (e.target.closest('[data-mxretry]')) { MIX = null; $('mixp').dataset.keys = ''; $('mixp').innerHTML = '<div class="chint"><b>Startar ljudmixern…</b></div>'; pollMix('retry'); }
 });
 
