@@ -333,3 +333,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Smartare sökning: tar bort "(feat. …)", "- Remastered 2011", "(Official Video)" och liknande, söker på första artisten när flera är med, och klarar å/ä/ö och accenter.
 - YouTube i webbläsaren: "Artist - Låt" i titeln tolkas rätt även när artisten är kanalens namn.
 - Misslyckade sökningar provas igen efter 10 minuter i stället för aldrig, och pyttesmå "omslag" (oftast bara en appikon) ersätts.
+
+## v100 – Ljudmixern ser alla enheter, omslag från Spotify
+- **Ljudmixern** läser nu alla uppspelningsenheter (högtalare, hörlurar, skärm …), inte bara standardenheten. Appar som spelar på en annan enhet syns nu, med enhetens namn under, och "tyst just nu" bygger också på om ljud faktiskt hörs.
+- **Omslag från Spotify:** lägg in en egen Client ID och Client Secret under Inställningar → Musik så letar ön i Spotify först. Hemligheten sparas krypterad.
+- Ön väntar nu upp till en minut på att Windows ska skicka omslaget efter ett låtbyte (Spotify skickar det ibland sent).

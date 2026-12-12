@@ -25,7 +25,7 @@ while ($true) {
   $sendArt = $false
   if ($key -ne $lastKey) { $lastKey = $key; $art = ''; $tries = 0; $sendArt = $true }
   # Spotify m.fl. lägger ibland in omslaget en stund efter låtbytet: försök några gånger
-  if ($art -eq '' -and $tries -lt 8) {
+  if ($art -eq '' -and $tries -lt 24) {
     $tries++
     if ($p.Thumbnail) {
       try {

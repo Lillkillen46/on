@@ -14,9 +14,16 @@ using System.Text;
 namespace CIMix {
   [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumeratorCo { }
   [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-  interface IMMDeviceEnumerator { int NotImpl1(); [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppDevice); }
+  interface IMMDeviceEnumerator { [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IMMDeviceCollection devices); [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppDevice); }
+  [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceCollection { [PreserveSig] int GetCount(out uint count); [PreserveSig] int Item(uint index, out IMMDevice device); }
+  [StructLayout(LayoutKind.Sequential)] struct PropKey { public Guid fmtid; public int pid; }
+  [StructLayout(LayoutKind.Explicit)] struct PropVar { [FieldOffset(0)] public short vt; [FieldOffset(8)] public IntPtr p; [FieldOffset(16)] public IntPtr p2; }
+  [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IPropertyStore { int GetCount(); int GetAt(); [PreserveSig] int GetValue(ref PropKey key, out PropVar pv); }
   [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-  interface IMMDevice { [PreserveSig] int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface); }
+  interface IMMDevice { [PreserveSig] int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface);
+    [PreserveSig] int OpenPropertyStore(int access, out IPropertyStore store); [PreserveSig] int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id); }
   [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IAudioSessionManager2 { int NotImpl1(); int NotImpl2(); [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator sessionEnum); }
   [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -51,7 +58,24 @@ namespace CIMix {
   public static class Mixer {
     static Guid ctx = Guid.Empty;
     static Dictionary<uint, string[]> names = new Dictionary<uint, string[]>();
-    static IMMDevice Dev() { var en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCo()); IMMDevice d; Marshal.ThrowExceptionForHR(en.GetDefaultAudioEndpoint(0, 1, out d)); return d; }
+    [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVar pv);
+    static IMMDevice Dev() { var en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCo()); IMMDevice d; Marshal.ThrowExceptionForHR(en.GetDefaultAudioEndpoint(0, 0, out d)); return d; }
+    // alla aktiva uppspelningsenheter (högtalare, hörlurar, skärm …): appar kan spela på en annan enhet än standard
+    static List<IMMDevice> Devs() {
+      var list = new List<IMMDevice>(); var en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCo()); IMMDeviceCollection c;
+      if (en.EnumAudioEndpoints(0, 1, out c) == 0 && c != null) { uint n; c.GetCount(out n); for (uint i = 0; i < n; i++) { IMMDevice d; if (c.Item(i, out d) == 0 && d != null) list.Add(d); } }
+      if (list.Count == 0) list.Add(Dev());
+      return list;
+    }
+    static string IdOf(IMMDevice d) { string id = ""; try { d.GetId(out id); } catch { } return id ?? ""; }
+    static Dictionary<string, string> devNames = new Dictionary<string, string>();
+    static string NameOfDev(IMMDevice d) {
+      string id = IdOf(d), n; if (devNames.TryGetValue(id, out n)) return n; n = "";
+      try { IPropertyStore ps; if (d.OpenPropertyStore(0, out ps) == 0 && ps != null) {
+        var k = new PropKey { fmtid = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), pid = 14 }; PropVar v;
+        if (ps.GetValue(ref k, out v) == 0) { if (v.vt == 31 && v.p != IntPtr.Zero) n = Marshal.PtrToStringUni(v.p); PropVariantClear(ref v); } } } catch { }
+      devNames[id] = n ?? ""; return devNames[id];
+    }
     static object Act(IMMDevice d, Guid iid) { object o; Marshal.ThrowExceptionForHR(d.Activate(ref iid, 23, IntPtr.Zero, out o)); return o; }
     static IAudioEndpointVolume Ep(IMMDevice d) { return (IAudioEndpointVolume)Act(d, typeof(IAudioEndpointVolume).GUID); }
     static List<IAudioSessionControl2> Sessions(IMMDevice d) {
@@ -72,23 +96,32 @@ namespace CIMix {
     public static string List() {
       var d = Dev(); var ep = Ep(d); float mv; bool mm; float mp = 0; ep.GetMasterVolumeLevelScalar(out mv); ep.GetMute(out mm);
       try { var mi = (IAudioMeterInformation)Act(d, typeof(IAudioMeterInformation).GUID); mi.GetPeakValue(out mp); } catch { }
-      var sb = new StringBuilder(); sb.Append("{\"master\":{\"vol\":").Append(F(mv)).Append(",\"mute\":").Append(mm ? "true" : "false").Append(",\"peak\":").Append(F(mp)).Append("},\"apps\":[");
+      string defId = IdOf(d);
+      var sb = new StringBuilder(); sb.Append("{\"master\":{\"vol\":").Append(F(mv)).Append(",\"mute\":").Append(mm ? "true" : "false").Append(",\"peak\":").Append(F(mp)).Append(",\"dev\":\"").Append(Esc(NameOfDev(d))).Append("\"},\"apps\":[");
       bool first = true;
-      foreach (var s in Sessions(d)) {
-        int st; s.GetState(out st); if (st == 2) continue;
-        uint pid; s.GetProcessId(out pid); bool sys = s.IsSystemSoundsSession() == 0;
-        var v = (ISimpleAudioVolume)s; float vol; bool mute; v.GetMasterVolume(out vol); v.GetMute(out mute);
-        float pk = 0; try { ((IAudioMeterInformation)s).GetPeakValue(out pk); } catch { }
-        string dn; s.GetDisplayName(out dn); string[] nf = sys ? new string[] { "Systemljud", "" } : NameOf(pid);
-        string name = !sys && !String.IsNullOrWhiteSpace(dn) && !dn.StartsWith("@") ? dn : nf[0];
-        if (!first) sb.Append(','); first = false;
-        sb.Append("{\"pid\":").Append(sys ? 0 : pid).Append(",\"sys\":").Append(sys ? "true" : "false").Append(",\"name\":\"").Append(Esc(name)).Append("\",\"path\":\"").Append(Esc(nf[1]))
-          .Append("\",\"vol\":").Append(F(vol)).Append(",\"mute\":").Append(mute ? "true" : "false").Append(",\"peak\":").Append(F(pk)).Append(",\"active\":").Append(st == 1 ? "true" : "false").Append('}');
+      foreach (var dev in Devs()) {
+        string devName = NameOfDev(dev); bool isDef = IdOf(dev) == defId;
+        List<IAudioSessionControl2> ss; try { ss = Sessions(dev); } catch { continue; }
+        foreach (var s in ss) {
+          try {
+            int st; s.GetState(out st); if (st == 2) continue;
+            uint pid; s.GetProcessId(out pid); bool sys = s.IsSystemSoundsSession() == 0;
+            var v = (ISimpleAudioVolume)s; float vol; bool mute; v.GetMasterVolume(out vol); v.GetMute(out mute);
+            float pk = 0; try { ((IAudioMeterInformation)s).GetPeakValue(out pk); } catch { }
+            string dn; s.GetDisplayName(out dn); string[] nf = sys ? new string[] { "Systemljud", "" } : NameOf(pid);
+            string name = !sys && !String.IsNullOrWhiteSpace(dn) && !dn.StartsWith("@") ? dn : nf[0];
+            if (!first) sb.Append(','); first = false;
+            sb.Append("{\"pid\":").Append(sys ? 0 : pid).Append(",\"sys\":").Append(sys ? "true" : "false").Append(",\"name\":\"").Append(Esc(name)).Append("\",\"path\":\"").Append(Esc(nf[1]))
+              .Append("\",\"vol\":").Append(F(vol)).Append(",\"mute\":").Append(mute ? "true" : "false").Append(",\"peak\":").Append(F(pk))
+              .Append(",\"active\":").Append(st == 1 || pk > 0.0005f ? "true" : "false").Append(",\"dev\":\"").Append(Esc(devName)).Append("\",\"def\":").Append(isDef ? "true" : "false").Append('}');
+          } catch { }
+        }
       }
       return sb.Append("]}").ToString();
     }
     static void Each(uint pid, Action<ISimpleAudioVolume> f) {
-      foreach (var s in Sessions(Dev())) { uint p; s.GetProcessId(out p); bool sys = s.IsSystemSoundsSession() == 0; if ((pid == 0 && sys) || (pid != 0 && !sys && p == pid)) f((ISimpleAudioVolume)s); }
+      foreach (var dev in Devs()) { List<IAudioSessionControl2> ss; try { ss = Sessions(dev); } catch { continue; }
+        foreach (var s in ss) { try { uint p; s.GetProcessId(out p); bool sys = s.IsSystemSoundsSession() == 0; if ((pid == 0 && sys) || (pid != 0 && !sys && p == pid)) f((ISimpleAudioVolume)s); } catch { } } }
     }
     public static void Set(uint pid, float v) { v = Math.Max(0f, Math.Min(1f, v)); Each(pid, x => x.SetMasterVolume(v, ref ctx)); }
     public static void Mute(uint pid, bool m) { Each(pid, x => x.SetMute(m, ref ctx)); }

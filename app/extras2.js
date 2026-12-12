@@ -39,7 +39,8 @@ const mixOpen = () => $('mixp')?.classList.contains('on');
 setInterval(() => pollMix(), 700);
 $('mixb').onclick = e => { e.stopPropagation(); const on = mixOpen(); closePops(); if (on) return; $('mixp').classList.add('on'); drawMix(); pollMix('list'); };
 function mixApps() {
-  const by = new Map(); for (const x of MIX?.apps || []) { const k = x.sys ? 'sys' : x.pid; const o = by.get(k); if (!o) by.set(k, { ...x }); else { o.peak = Math.max(o.peak, x.peak); o.active = o.active || x.active; } }
+  const by = new Map(); for (const x of MIX?.apps || []) { const k = x.sys ? 'sys' : x.pid; const o = by.get(k); const devs = !x.def && x.dev ? [x.dev] : [];
+    if (!o) by.set(k, { ...x, devs }); else { o.peak = Math.max(o.peak, x.peak); o.active = o.active || x.active; for (const d of devs) if (!o.devs.includes(d)) o.devs.push(d); if (x.active && !o.activeVol) { o.vol = x.vol; o.mute = x.mute; o.activeVol = true; } } }
   return [...by.values()].sort((a, b) => (a.sys - b.sys) || a.name.localeCompare(b.name, 'sv')); // fast ordning så att listan inte hoppar
 }
 const mixRow = (id, icon, name, vol, mute, peak, sub = '') => `<div class="mxr ${mute ? 'muted' : ''}" data-mxr="${id}"><div class="mxi">${icon}</div><div class="mxn"><b>${esc(name)}</b>${sub}</div>
@@ -52,7 +53,7 @@ function drawMix() {
   if (MIX.error) { el.innerHTML = `<div class="chint"><b>Ljudmixern fungerar inte</b><div class="muted">${esc(MIX.error)}</div><button class="lbtn" data-mxretry style="margin-top:8px">Försök igen</button></div>`; return; }
   const apps = mixApps(), focused = document.activeElement?.dataset?.mxv;
   const html = `<div class="mix"><div class="mixh">LJUDMIXER</div>${mixRow('m', '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>', 'Huvudvolym', MIX.master.vol, MIX.master.mute, MIX.master.peak)}
-    <div class="mxl">${apps.length ? apps.map(a => mixRow(a.sys ? 'sys' : a.pid, a.icon ? `<img src="${a.icon}">` : a.sys ? '🔔' : `<span class="mxl1">${esc((a.name || '?')[0])}</span>`, a.name || 'Okänd app', a.vol, a.mute, a.peak, a.active ? '' : '<small>tyst just nu</small>')).join('')
+    <div class="mxl">${apps.length ? apps.map(a => mixRow(a.sys ? 'sys' : a.pid, a.icon ? `<img src="${a.icon}">` : a.sys ? '🔔' : `<span class="mxl1">${esc((a.name || '?')[0])}</span>`, a.name || 'Okänd app', a.vol, a.mute, a.peak, (a.devs?.length ? `<small class="mxd">🎧 ${esc(a.devs.join(', ').slice(0, 40))}</small>` : '') + (a.active ? '' : '<small>tyst just nu</small>'))).join('')
       : '<div class="muted" style="padding:10px">Inga appar spelar ljud just nu.</div>'}</div></div>`;
   // samma appar som förut: uppdatera bara värdena på plats (då ligger scrollen kvar)
   const keys = ['m', ...apps.map(a => String(a.sys ? 'sys' : a.pid))].join(','), list = el.querySelector('.mxl');
@@ -63,7 +64,7 @@ function drawMix() {
       if (focused === id) continue;
       const v = Math.round(x.vol * 100), inp = r.querySelector('input'); if (+inp.value !== v) inp.value = v; r.querySelector('.mxv').textContent = v;
       r.classList.toggle('muted', !!x.mute); const mb = r.querySelector('.mxm'); mb.textContent = x.mute ? '🔇' : '🔊'; mb.title = x.mute ? 'Slå på ljudet' : 'Stäng av ljudet';
-      const sm = r.querySelector('.mxn small'), quiet = id !== 'm' && !x.active;
+      const sm = r.querySelector('.mxn small:not(.mxd)'), quiet = id !== 'm' && !x.active;
       if (quiet && !sm) r.querySelector('.mxn').insertAdjacentHTML('beforeend', '<small>tyst just nu</small>'); else if (!quiet && sm) sm.remove();
     }
     return;

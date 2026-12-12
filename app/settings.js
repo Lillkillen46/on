@@ -278,7 +278,7 @@ function draw0() {
   if (page === 'music') {
     $('p-music').innerHTML = grp('MUSIK', [
       row('Det som spelas', 'Ön läser det Windows visar i volymrutan (Spotify, webbläsare med mera) med ett fast skript: media.ps1.txt. Det kan bara spela/pausa, nästa och föregående.', ''),
-      row('Omslag från internet', 'Om Windows inte ger någon bild hämtas omslaget från Apples öppna musikkatalog (itunes.apple.com). Bara låtnamn och artist skickas.', sw(P.webArt, 'data-tg="webArt"')),
+      row('Omslag från internet', 'Om Windows inte ger någon bild letar ön i Spotify (om du lagt in nycklar nedan), Apples och Deezers kataloger. Bara låtnamn och artist skickas.', sw(P.webArt, 'data-tg="webArt"')),
       row('Låttext', 'Raden som sjungs, i musikfliken och om du vill i den ihopfällda ön. Bara låtens namn, artist och längd skickas till lrclib.net.', sw(P.lyrics, 'data-tg="lyrics"')),
       row('Färg från musiken', 'Glöden tar färgen från skivomslaget.', sw(P.musicColor, 'data-tg="musicColor"')),
     ]);
@@ -331,6 +331,11 @@ function draw0() {
       row('Ön pulserar till musiken', 'I takt: kanten slår i takt med basen. Ljudet analyseras bara i ön och spelas aldrig in. Lugn: mjuk andning.' + (err && P.pulse === 'beat' ? `<br><span style="color:#ff8a8a">Kunde inte lyssna på ljudet (${esc(err)}). Ön använder Lugn i stället.</span>` : ''), seg('pulse', [['off', 'Av'], ['calm', 'Lugn'], ['beat', 'I takt']])),
       row('Färg', 'Omslag: färgen tas från skivomslaget.', seg('pulseColor', [['cover', 'Från omslaget'], ['theme', 'Temafärgen']])),
       row('Styrka', '', sl('pulseStrength', 10, 100, 5, '%')),
+    ]));
+    $('p-music').insertAdjacentHTML('beforeend', grp('OMSLAG FRÅN SPOTIFY (VALFRITT)', [
+      row('Så gör du', 'Gå till <b>developer.spotify.com/dashboard</b>, logga in och tryck <b>Create app</b>. Skriv valfritt namn, och som Redirect URI <span class="mono">http://127.0.0.1:8888/callback</span> (används inte). Bocka i <b>Web API</b> och spara. Öppna appen → <b>Settings</b> och kopiera Client ID och Client Secret hit. Spotify kräver Premium för egna utvecklarappar.', '<button class="btn" data-act="spopen">Öppna Spotify för utvecklare</button>'),
+      row('Client ID', SPHAS ? '<span style="color:#3ddc97">Sparad ✓</span> Ön söker omslag i Spotify först.' : '', `<input type="text" id="spId" placeholder="${SPHAS ? 'Sparad' : '32 tecken'}" style="width:230px" autocomplete="off">`),
+      row('Client Secret', SPMSG ? `<span style="color:#ff8a8a">${esc(SPMSG)}</span>` : 'Sparas krypterad på datorn och skickas bara till Spotify.', `<div class="sws"><input type="password" id="spSecret" placeholder="32 tecken" style="width:170px" autocomplete="off"><button class="btn" data-act="spsave">Spara</button>${SPHAS ? '<button class="btn g" data-act="spclear">Ta bort</button>' : ''}</div>`),
     ]));
     $('p-music').insertAdjacentHTML('beforeend', grp('VILKEN LÅT ÄR DET HÄR?', [
       row('Så gör du', `Tryck ${esc(pretty(P.keys?.recog || '')) || 'kortkommandot'} (eller sök "låt" i Snabbsök). Ön lyssnar på datorns ljud i 8 sekunder, bara då, och skickar klippet till AudD som känner igen låten. Inget sparas på datorn.`, ''),
@@ -560,6 +565,7 @@ document.addEventListener('change', e => { const d = e.target.dataset || {}; if 
 let LITEI = null; const loadLite = () => island.liteInfo().then(x => { LITEI = x; if (page === 'general') draw(); }); loadLite(); island.onPrefs?.(() => setTimeout(loadLite, 50));
 let FACES = null; const loadFacesS = () => island.faces.get().then(f => { FACES = f; if (page === 'general') draw(); }); loadFacesS(); island.faces.on(loadFacesS);
 const RTPL = [['🟤', 'Snus', 45], ['💊', 'Ta medicin', 480], ['🍎', 'Ät något', 180], ['🚶', 'Gå en sväng', 120], ['🪟', 'Vädra rummet', 120], ['🦷', 'Borsta tänderna', 720]];
+let SPHAS = false, SPMSG = ''; island.spotify?.has().then(h => { SPHAS = h; if (page === 'music') draw(); });
 let LAI = null; const laiLoad = async () => { LAI = await island.local.models($('laiUrl')?.value?.trim() || P.localUrl); if (page === 'localai') draw(); };
 let LPC = null, LPN = 0, LPMSG = '', SRVMSG = '', SRVI = null, SRVKEY = false, TEMPI = null; island.servers.state().then(x => { SRVI = x; if (page === 'servers') draw(); }); island.servers.on(x => { SRVI = x; if (page === 'servers') draw(); }); island.servers.hasKey().then(k => { SRVKEY = k; if (page === 'servers') draw(); });
 island.temps?.get().then(x => { TEMPI = x; if (page === 'temps') draw(); }); island.temps?.on(x => { TEMPI = x; if (page === 'temps') draw(); });
@@ -651,6 +657,9 @@ document.addEventListener('click', async e => {
     if (a === 'phclear') { await island.phone.clear(); return; }
     if (a === 'nick') return save({ nick: $('nick').value.trim() });
     if (a === 'audd') return save({ auddToken: $('auddToken').value.trim() });
+    if (a === 'spopen') return island.spotify.open();
+    if (a === 'spsave') { act.disabled = true; act.textContent = 'Kollar…'; const r = await island.spotify.save($('spId').value, $('spSecret').value); act.disabled = false; act.textContent = 'Spara'; SPMSG = r.ok ? '' : r.error; if (r.ok) { SPHAS = true; delete typed.spId; delete typed.spSecret; } return draw(); }
+    if (a === 'spclear') { await island.spotify.clear(); SPHAS = false; return draw(); }
     if (a === 'laitest') { const u = $('laiUrl').value.trim(); await save({ localUrl: u }); LAI = null; draw(); return laiLoad(); }
     if (a === 'laichat') return save({ chatModel: P.chatModel === 'local' ? 'default' : 'local' });
     if (a === 'lpcode') { LPC = await island.laptop.code(); LPN = (PHS?.laptops || []).length; LPMSG = ''; return draw(); }

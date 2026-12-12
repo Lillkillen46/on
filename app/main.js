@@ -382,6 +382,27 @@ function coverPick(list, title, artist, get) {
   const best = list.map(x => [score(x), x]).sort((p, q) => q[0] - p[0])[0];
   return best && best[0] >= (A ? 3 : 2) ? best[1] : null;
 }
+// Spotify (valfritt): egen Client ID + Secret från developer.spotify.com. Hemligheten sparas krypterad och skickas bara till Spotify.
+const spFile = () => path.join(app.getPath('userData'), 'spotify.json');
+let spTok = null;
+function spCreds() { try { const j = JSON.parse(fs.readFileSync(spFile(), 'utf8')); return { id: j.id, secret: safeStorage.decryptString(Buffer.from(j.sealed, 'base64')) }; } catch { return null; } }
+async function spToken(c = spCreds()) {
+  if (!c) return null; if (spTok && spTok.id === c.id && spTok.until > Date.now() + 30000) return spTok.token;
+  const r = await net.fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(c.id + ':' + c.secret).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials', signal: AbortSignal.timeout(8000) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || !j.access_token) throw new Error(j.error_description || j.error || 'Spotify svarade ' + r.status);
+  spTok = { id: c.id, token: j.access_token, until: Date.now() + (+j.expires_in || 3600) * 1000 }; return spTok.token;
+}
+ipcMain.handle('spotify:open', () => shell.openExternal('https://developer.spotify.com/dashboard'));
+ipcMain.handle('spotify:has', () => fs.existsSync(spFile()));
+ipcMain.handle('spotify:save', async (_e, id, secret) => {
+  id = String(id || '').trim(); secret = String(secret || '').trim();
+  if (!/^[a-f0-9]{32}$/i.test(id) || !/^[a-f0-9]{32}$/i.test(secret)) return { ok: false, error: 'Client ID och Client Secret är 32 tecken långa (siffror och a–f). Kopiera dem från din app på developer.spotify.com.' };
+  try { await spToken({ id, secret }); } catch (e) { return { ok: false, error: 'Spotify godkände inte nycklarna: ' + e.message }; }
+  if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Kan inte spara hemligheten säkert på den här datorn.' };
+  fs.writeFileSync(spFile(), JSON.stringify({ id, sealed: safeStorage.encryptString(secret).toString('base64') }), { mode: 0o600 });
+  coverCache.clear(); if (music && music.webArt) { music.art = ''; music.webArt = false; } return { ok: true };
+});
+ipcMain.handle('spotify:clear', () => { try { fs.rmSync(spFile(), { force: true }); } catch {} spTok = null; coverCache.clear(); return true; });
 async function coverFetch(url) { const r = await net.fetch(url, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r; }
 async function webCover(title, artist) {
   const key = `${title}|${artist}`, c = coverCache.get(key);
@@ -392,6 +413,12 @@ async function webCover(title, artist) {
   if (yt && (!artist || /vevo|topic|official|records|music|tv$/i.test(artist) || coverNorm(yt[1]).includes(coverNorm(artist)) || coverNorm(artist).includes(coverNorm(yt[1])))) { artist = yt[1]; title = yt[2]; }
   const t = coverTitle(title), a = coverArtist(artist);
   const tries = [
+    // 0) Spotify, om du har lagt in egna nycklar
+    async () => { const tok = spCreds() ? await spToken() : null; if (!tok) return null;
+      const q = a ? `track:${t} artist:${a}` : t;
+      const r = await net.fetch('https://api.spotify.com/v1/search?type=track&limit=10&q=' + encodeURIComponent(q.slice(0, 200)), { headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return null; const j = await r.json();
+      const hit = coverPick(j.tracks?.items || [], title, artist, x => [x.name, x.artists?.[0]?.name]); return hit?.album?.images?.[0]?.url; },
     // 1) Apples öppna katalog
     async () => { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=10&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
       const hit = coverPick(j.results || [], title, artist, x => [x.trackName, x.artistName]); return hit?.artworkUrl100?.replace('100x100bb', '600x600bb'); },
