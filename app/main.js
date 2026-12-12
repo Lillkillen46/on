@@ -722,7 +722,8 @@ ipcMain.handle('mix', async function (_e, cmd, a, b) {
   const pc = Math.max(0, Math.min(100, Math.round(+c || 0))), pid2 = Math.max(0, Math.floor(+b || 0));
   const line = cmd === 'set' ? `set ${pid} ${v}` : cmd === 'mute' ? `mute ${pid} ${b ? 1 : 0}` : cmd === 'master' ? `master ${Math.max(0, Math.min(100, Math.round(+a || 0)))}` : cmd === 'mmute' ? `mmute ${a ? 1 : 0}`
     : cmd === 'dset' && dev ? `dset ${dev} ${v}` : cmd === 'dmute' && dev ? `dmute ${dev} ${b ? 1 : 0}` : cmd === 'default' && dev ? `default ${dev}`
-    : cmd === 'aset' && dev ? `aset ${dev} ${pid2} ${pc}` : cmd === 'amute' && dev ? `amute ${dev} ${pid2} ${c ? 1 : 0}` : 'list';
+    : cmd === 'aset' && dev ? `aset ${dev} ${pid2} ${pc}` : cmd === 'amute' && dev ? `amute ${dev} ${pid2} ${c ? 1 : 0}`
+    : cmd === 'route' && pid ? `route ${pid} ${typeof b === 'string' && /^[\w{}.#\\-]{4,300}$/.test(b) ? b : '-'}` : 'list';
   const p = mixProc();
   if (!p) return { error: process.platform !== 'win32' ? 'Bara på Windows.' : 'Ljudmixern kunde inte starta' + (xpErr ? ': ' + xpErr.replace(/\s+/g, ' ').slice(0, 300) : '.') };
   const ready = await xpReady; if (!ready || ready.error) return { error: ready?.error || 'Ljudmixern startade inte' + (xpErr ? ': ' + xpErr.replace(/\s+/g, ' ').slice(0, 300) : ' (inget svar från PowerShell).') };
