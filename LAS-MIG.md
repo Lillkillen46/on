@@ -327,3 +327,9 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Ljudmixern (högtalarikonen uppe till vänster) startas nu på samma sätt som Bluetooth- och layoutskripten, som en fil i stället för en lång kommandorad.
 - Varje fråga till mixern har ett eget nummer, så att ett sent svar aldrig kan hamna hos fel fråga och låsa mixern.
 - Om något går fel visar mixern nu vad som hände, och "Försök igen" startar om den på riktigt.
+
+## v99 – Fler låtar får omslag
+- När Windows inte ger någon bild letar ön nu både i Apples och Deezers öppna musikkataloger (bara låtnamn och artist skickas).
+- Smartare sökning: tar bort "(feat. …)", "- Remastered 2011", "(Official Video)" och liknande, söker på första artisten när flera är med, och klarar å/ä/ö och accenter.
+- YouTube i webbläsaren: "Artist - Låt" i titeln tolkas rätt även när artisten är kanalens namn.
+- Misslyckade sökningar provas igen efter 10 minuter i stället för aldrig, och pyttesmå "omslag" (oftast bara en appikon) ersätts.

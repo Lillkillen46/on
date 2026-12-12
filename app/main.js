@@ -362,27 +362,53 @@ async function pollMusic(cmd = 'state') {
     if (r.art === undefined && same) r.art = music.art;
     if (!r.art && same && music.webArt) r.art = music.art, r.webArt = true;
     music = r;
-    if (!music.art && getPrefs().webArt && music.title) webCover(music.title, music.artist).then(a => { if (a && music && music.title === r.title && !music.art) { music.art = a; music.webArt = true; send('music', music); } });
+    if (music.art && music.art.length < 1100 && !music.webArt) music.art = ''; // pyttesmå "omslag" är oftast bara en appikon
+    if (!music.art && getPrefs().webArt !== false && music.title) webCover(music.title, music.artist).then(a => { if (a && music && music.title === r.title && !music.art) { music.art = a; music.webArt = true; send('music', music); } });
   }
   send('music', music); return music;
 }
 every(() => pollMusic(), 2500, 4000);
 // omslag från Apples öppna katalog (itunes.apple.com) när Windows inte ger någon bild. Bara låtnamn + artist skickas.
-const coverCache = new Map();
+const coverCache = new Map(); // nyckel -> { b64, at } (misslyckade försök glöms efter 10 min)
+const coverNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// "Låt (feat. X) - Remastered 2011" -> "Låt", "A, B & C" -> "A"
+const coverTitle = t => String(t || '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/\s+(feat|ft)\.?\s.*$/i, '').trim() || String(t || '').trim();
+const coverArtist = a => String(a || '').split(/\s*(?:,|&|;|\/|\sx\s|\sfeat\.?\s|\sft\.?\s|\soch\s|\sand\s)\s*/i)[0].trim();
+function coverPick(list, title, artist, get) {
+  const T = coverNorm(coverTitle(title)), A = coverNorm(coverArtist(artist));
+  const score = x => { const [tn, an] = get(x).map(coverNorm); let s = 0;
+    if (tn === T) s += 3; else if (tn.startsWith(T.slice(0, 10)) || T.startsWith(tn.slice(0, 10))) s += 2; else if (T.length > 3 && (tn.includes(T) || T.includes(tn))) s += 1;
+    if (A && (an === A || an.includes(A) || A.includes(an))) s += 2; return s; };
+  const best = list.map(x => [score(x), x]).sort((p, q) => q[0] - p[0])[0];
+  return best && best[0] >= (A ? 3 : 2) ? best[1] : null;
+}
+async function coverFetch(url) { const r = await net.fetch(url, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r; }
 async function webCover(title, artist) {
-  const key = `${title}|${artist}`; if (coverCache.has(key)) return coverCache.get(key);
-  coverCache.set(key, null);
-  try {
-    const term = `${artist || ''} ${title}`.replace(/\(.*?\)|\[.*?\]|feat\..*$/gi, '').trim().slice(0, 150);
-    const j = await (await net.fetch('https://itunes.apple.com/search?media=music&entity=song&limit=5&term=' + encodeURIComponent(term))).json();
-    const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9åäö]/g, '');
-    const hit = (j.results || []).find(x => norm(x.trackName).startsWith(norm(title).slice(0, 8)) && (!artist || norm(x.artistName).includes(norm(artist).slice(0, 6)) || norm(artist).includes(norm(x.artistName).slice(0, 6)))) || null;
-    if (!hit?.artworkUrl100) return null;
-    const img = await net.fetch(hit.artworkUrl100.replace('100x100bb', '400x400bb'));
-    if (!img.ok) return null;
-    const b64 = Buffer.from(await img.arrayBuffer()).toString('base64');
-    if (coverCache.size > 200) coverCache.clear(); coverCache.set(key, b64); return b64;
-  } catch { return null; }
+  const key = `${title}|${artist}`, c = coverCache.get(key);
+  if (c && (c.b64 || Date.now() - c.at < 10 * 60000)) return c.b64 || null;
+  coverCache.set(key, { b64: null, at: Date.now() });
+  // YouTube i webbläsaren: titeln är ofta "Artist - Låt (Official Video)" och artisten är kanalens namn
+  const yt = /^(.+?)\s+[-–—]\s+(.+)$/.exec(String(title || ''));
+  if (yt && (!artist || /vevo|topic|official|records|music|tv$/i.test(artist) || coverNorm(yt[1]).includes(coverNorm(artist)) || coverNorm(artist).includes(coverNorm(yt[1])))) { artist = yt[1]; title = yt[2]; }
+  const t = coverTitle(title), a = coverArtist(artist);
+  const tries = [
+    // 1) Apples öppna katalog
+    async () => { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=10&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
+      const hit = coverPick(j.results || [], title, artist, x => [x.trackName, x.artistName]); return hit?.artworkUrl100?.replace('100x100bb', '600x600bb'); },
+    // 2) Deezers öppna katalog (har ofta det som saknas hos Apple)
+    async () => { const q = a ? `artist:"${a}" track:"${t}"` : t; const j = await (await coverFetch('https://api.deezer.com/search?limit=10&q=' + encodeURIComponent(q.slice(0, 200)))).json();
+      const hit = coverPick(j.data || [], title, artist, x => [x.title, x.artist?.name]); return hit?.album?.cover_big || hit?.album?.cover_medium; },
+    // 3) Deezer med fri sökning, om låttiteln skrivs annorlunda där
+    async () => { const j = await (await coverFetch('https://api.deezer.com/search?limit=10&q=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 200)))).json();
+      const hit = coverPick(j.data || [], title, artist, x => [x.title, x.artist?.name]); return hit?.album?.cover_big || hit?.album?.cover_medium; },
+  ];
+  for (const f of tries) {
+    try { const url = await f(); if (!url || !/^https:\/\//.test(url)) continue;
+      const img = await coverFetch(url); const buf = Buffer.from(await img.arrayBuffer()); if (buf.length < 800 || buf.length > 3e6) continue;
+      const b64 = buf.toString('base64'); if (coverCache.size > 300) coverCache.clear(); coverCache.set(key, { b64, at: Date.now() }); return b64;
+    } catch {}
+  }
+  return null;
 }
 if (process.env.ISLAND_FAKE_MUSIC) music = JSON.parse(process.env.ISLAND_FAKE_MUSIC); // bara för test
 ipcMain.handle('music:get', () => music);
