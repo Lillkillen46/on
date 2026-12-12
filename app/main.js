@@ -27,7 +27,7 @@ const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'syste
 const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
 const WIDGET_TYPES = ['pet', 'fivem', 'servers', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
-  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, devBat: true, auddToken: '', pteroUrl: '', srvAlert: true, srvBig: true, tempOn: false, tempUrl: 'http://127.0.0.1:8085', tempCpuMax: 90, tempGpuMax: 95, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false, devbat: false, servers: false, temp: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
+  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, devBat: true, auddToken: '', pteroUrl: '', srvAlert: true, srvBig: true, localUrl: 'http://127.0.0.1:1234', localModel: '', localExplain: false, localThink: true, tempOn: false, tempUrl: 'http://127.0.0.1:8085', tempCpuMax: 90, tempGpuMax: 95, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false, devbat: false, servers: false, temp: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
   petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, lite: 'auto', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
@@ -57,7 +57,7 @@ function setPrefs(part) {
   if ('width' in part || 'height' in part || 'scale' in part) { const pr = Object.entries(PRESETS).find(([, v]) => v.width === +prefs.width && v.height === +prefs.height && v.scale === +prefs.scale); prefs.size = pr ? pr[0] : 'custom'; }
   const num = (k, lo, hi) => { prefs[k] = Math.min(hi, Math.max(lo, Math.round(+prefs[k] || DEFAULTS[k]))); };
   num('width', 380, 1000); num('height', 160, 420); num('scale', 70, 150); num('pillH', 22, 44); num('clockSize', 48, 150); num('cardRadius', 4, 28); num('glow', 0, 100);
-  pick('chatMode', ['chat', 'read', 'edit']); pick('chatModel', ['default', 'opus', 'sonnet', 'haiku', 'fable']); pick('chatEffort', ['auto', 'low', 'medium', 'high', 'xhigh', 'max']); pick('chatThinking', ['auto', 'on', 'off']);
+  pick('chatMode', ['chat', 'read', 'edit']); pick('chatModel', ['default', 'opus', 'sonnet', 'haiku', 'fable', 'local']); pick('chatEffort', ['auto', 'low', 'medium', 'high', 'xhigh', 'max']); pick('chatThinking', ['auto', 'on', 'off']);
   if (!prefs.chatV2) { prefs.chatTall = true; prefs.chatTallH = Math.max(+prefs.chatTallH || 0, 520); prefs.chatTallW = 760; prefs.chatV2 = true; } // större chatt som standard
   prefs.chatTallW = Math.min(1400, Math.max(0, Math.round(+prefs.chatTallW || 0)));
   prefs.chatTall = Boolean(prefs.chatTall); prefs.gameBig = prefs.gameBig !== false; prefs.gameW = Math.min(1400, Math.max(400, Math.round(+prefs.gameW || 760))); prefs.gameH = Math.min(900, Math.max(220, Math.round(+prefs.gameH || 440))); prefs.chatTallH = Math.min(900, Math.max(260, Math.round(+prefs.chatTallH || 520))); prefs.chatDir = prefs.chatDir && path.isAbsolute(String(prefs.chatDir)) ? String(prefs.chatDir).slice(0, 500) : '';
@@ -111,6 +111,7 @@ function setPrefs(part) {
   prefs.delay = Math.min(5000, Math.max(200, Number(prefs.delay) || 700));
   if (!/^#[0-9a-f]{6}$/i.test(prefs.accent)) prefs.accent = DEFAULTS.accent;
   prefs.name = String(prefs.name || '').slice(0, 40);
+  prefs.localUrl = /^https?:\/\/[^\s"'<>]{3,200}$/i.test(String(prefs.localUrl || '').trim()) ? String(prefs.localUrl).trim().replace(/\/+$/, '') : 'http://127.0.0.1:1234'; prefs.localModel = String(prefs.localModel || '').slice(0, 200); prefs.localExplain = Boolean(prefs.localExplain); prefs.localThink = prefs.localThink !== false;
   prefs.pteroUrl = /^https?:\/\/[^\s"'<>]{3,200}$/i.test(String(prefs.pteroUrl || '').trim()) ? String(prefs.pteroUrl).trim().replace(/\/+$/, '') : '';
   prefs.tempUrl = /^http:\/\/(127\.0\.0\.1|localhost|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+):\d{2,5}$/.test(String(prefs.tempUrl || '').trim()) ? String(prefs.tempUrl).trim() : 'http://127.0.0.1:8085';
   prefs.tempCpuMax = Math.min(110, Math.max(50, +prefs.tempCpuMax || 90)); prefs.tempGpuMax = Math.min(120, Math.max(50, +prefs.tempGpuMax || 95)); prefs.auddToken = /^[A-Za-z0-9]{0,64}$/.test(String(prefs.auddToken || '')) ? String(prefs.auddToken || '') : ''; prefs.nick = String(prefs.nick || '').slice(0, 24);
@@ -1311,6 +1312,50 @@ ipcMain.handle('chat:approve', async (_e, id, yes) => {
   chatSend({ type: 'done', msgs: chat.msgs }); return { ok: true, res };
 });
 let chat = { msgs: [], session: null, busy: false }, chatProc = null, claudeBin = null;
+// ---- lokal AI (local.cjs): samma chatt i ön, men svaret kommer från LM Studio/Ollama på datorn ----
+const LOCAL_SYS = 'Du är en hjälpsam AI-assistent som körs helt lokalt på användarens dator, inne i appen Claude Island. Svara på samma språk som användaren skriver på (oftast svenska). Du kan inte läsa eller ändra filer och inte söka på internet. Var tydlig och konkret, och säg ärligt när du är osäker.';
+async function localChat(text, shown) {
+  const P = getPrefs(), L = require('./local.cjs');
+  const img = pendingImage; pendingImage = null; if (img) send('chat', { type: 'attach', data: null });
+  let model = P.localModel;
+  if (!model) { try { model = (await L.models(P.localUrl))[0]; } catch {} }
+  const hist = chat.msgs.filter(m => m.text && !/^⚠/.test(m.text)).slice(-20).map(m => ({ role: m.role, content: m.text }));
+  let budget = 60000; for (let i = hist.length - 1; i >= 0; i--) { budget -= hist[i].content.length; if (budget < 0) { hist.splice(0, i + 1); break; } }
+  chat.msgs.push({ role: 'user', text: shown, img: img ? 'data:image/png;base64,' + img : undefined, at: Date.now() }, { role: 'assistant', text: '', tools: [], at: Date.now(), via: 'lokal' + (model ? ' · ' + model : '') });
+  const cur = chat.msgs[chat.msgs.length - 1];
+  chat.busy = true; chatSend({ type: 'start', msgs: chat.msgs });
+  if (!model) { cur.text = '⚠ Hittar ingen lokal modell. Starta LM Studio, ladda en modell och slå på servern (Developer → Start Server), eller kolla adressen under Inställningar → Lokal AI.'; chat.busy = false; chatSend({ type: 'done', msgs: chat.msgs }); return { ok: false }; }
+  const ac = new AbortController(); chatProc = { kill: () => ac.abort() };
+  const content = img ? [{ type: 'text', text }, { type: 'image_url', image_url: { url: 'data:image/png;base64,' + img } }] : text;
+  try {
+    await L.stream({ url: P.localUrl, model, signal: ac.signal, maxTokens: 8192, messages: [{ role: 'system', content: LOCAL_SYS + (!P.localThink && /qwen/i.test(model) ? ' /no_think' : '') }, ...hist, { role: 'user', content }],
+      onDelta: t => { cur.text += t; chatSend({ type: 'delta', text: t }); },
+      onThink: t => { cur.think = (cur.think || '') + t; chatSend({ type: 'think', text: t }); } });
+    if (!cur.text.trim()) cur.text = cur.think ? '(modellen tänkte men skrev inget svar, prova igen eller stäng av tänkandet)' : '(tomt svar)';
+  } catch (e) {
+    if (e.name === 'AbortError') cur.text += cur.text ? '\n\n(stoppad)' : '(stoppad)';
+    else cur.text += (cur.text ? '\n\n' : '') + '⚠ Den lokala modellen svarade inte: ' + (/fetch failed|ECONNREFUSED/i.test(e.message + (e.cause?.code || '')) ? 'kommer inte åt servern. Är LM Studio igång med servern påslagen (Developer → Start Server)?' : e.message);
+  }
+  chat.busy = false; chatProc = null; chatSend({ type: 'done', msgs: chat.msgs }); return { ok: true };
+}
+ipcMain.handle('local:models', async (_e, url) => { try { return { ok: true, models: await require('./local.cjs').models(url || getPrefs().localUrl) }; } catch (e) { return { ok: false, error: /fetch failed|ECONNREFUSED|timeout/i.test(e.message + (e.cause?.code || '') + e.name) ? 'Kommer inte åt servern. Starta LM Studio och slå på servern (Developer → Start Server).' : e.message }; } });
+// Glimt pratar: kort svar i Glimts stil från den lokala modellen (historiken finns bara i minnet)
+let petTalk = [], petAbort = null;
+ipcMain.handle('pet:talk', async (_e, text, info) => {
+  text = String(text || '').trim().slice(0, 1000); if (!text) return { ok: false };
+  const P = getPrefs(), L = require('./local.cjs'); let model = P.localModel;
+  if (!model) { try { model = (await L.models(P.localUrl))[0]; } catch {} }
+  if (!model) return { ok: false, error: 'Ingen lokal modell. Starta LM Studio och slå på servern.' };
+  const name = String(P.petName || 'Glimt').slice(0, 30), st = info && typeof info === 'object' ? info : {};
+  const sys = `Du är ${name}, ett litet lila glödande husdjur som bor i "ön" (Claude Island) längst upp på användarens skärm. Du är glad, nyfiken, lite busig och snäll. Svara ALLTID kort (1–3 meningar), på svenska, som ${name} själv i jag-form. Du får gärna använda en emoji ibland. Hur du mår just nu: mätt ${Math.round(+st.full || 50)}/100, glad ${Math.round(+st.happy || 50)}/100, energi ${Math.round(+st.energy || 50)}/100, nivå ${Math.round(+st.level || 1)}. Låt det märkas (hungrig, trött, pigg). Du är ingen assistent som skriver långa svar eller kod. Ber användaren om hjälp med något stort, säg glatt att Claude-fliken är bättre för det.`;
+  petTalk.push({ role: 'user', content: text }); petTalk = petTalk.slice(-12);
+  try { petAbort?.abort(); } catch {} petAbort = new AbortController();
+  try {
+    const r = await L.stream({ url: P.localUrl, model, signal: petAbort.signal, maxTokens: 1200, temperature: 0.8, messages: [{ role: 'system', content: sys + (/qwen/i.test(model) ? ' /no_think' : '') }, ...petTalk] });
+    const out = r.text.trim().slice(0, 600) || '…'; petTalk.push({ role: 'assistant', content: out }); return { ok: true, text: out };
+  } catch (e) { petTalk.pop(); return { ok: false, error: /fetch failed|ECONNREFUSED/i.test(e.message + (e.cause?.code || '')) ? 'Kommer inte åt LM Studio. Är servern igång?' : e.message }; }
+});
+ipcMain.handle('pet:forget', () => { petTalk = []; return true; });
 function findClaude() {
   return new Promise(res => {
     if (claudeBin && fs.existsSync(claudeBin)) return res(claudeBin);
@@ -1329,11 +1374,13 @@ const chatSend = (ev) => send('chat', ev);
 ipcMain.handle('chat:get', async () => ({ ...chat, bin: await findClaude(), mode: getPrefs().chatMode, dir: getPrefs().chatDir || os.homedir(), model: getPrefs().chatModel }));
 ipcMain.handle('chat:new', () => { if (chatProc) try { chatProc.kill(); } catch {} chat = { msgs: [], session: null, busy: false }; chatSend({ type: 'reset' }); return true; });
 ipcMain.handle('chat:stop', () => { if (chatProc) try { chatProc.kill(); } catch {} return true; });
-ipcMain.handle('chat:send', async (_e, text) => {
+ipcMain.handle('chat:send', async (_e, text, opt) => {
   text = String(text || '').trim().slice(0, 20000); if (!text || chat.busy) return { ok: false };
+  const useLocal = getPrefs().chatModel === 'local' || Boolean(opt?.local);
   let shown = text;
   if (pendingFile) { const f = pendingFile; pendingFile = null; send('chat', { type: 'file', data: null }); shown = `📄 ${f.name}\n${text}`;
     text = `${text}\n\nFilen "${f.name}"${f.cut ? ` (bara de sista ${Math.round(f.text.length / 1000)} 000 tecknen av ${Math.round(f.size / 1000)} kB)` : ''}:\n"""\n${f.text}\n"""`; }
+  if (useLocal) return localChat(text, shown);
   const bin = await findClaude(); if (!bin) { chatSend({ type: 'error', text: 'Hittar inte Claude Code. Installera det först (claude i terminalen ska fungera).' }); return { ok: false, error: 'no-claude' }; }
   const P = getPrefs(), mode = CHAT_TOOLS[P.chatMode] !== undefined ? P.chatMode : 'chat', dir = P.chatDir && fs.existsSync(P.chatDir) ? P.chatDir : os.homedir();
   const img = pendingImage; pendingImage = null; if (img) send('chat', { type: 'attach', data: null });

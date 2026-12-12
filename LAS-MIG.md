@@ -313,3 +313,9 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v95 – FiveM: senast inne
 - FiveM-fliken visar nu **Senast inne** när ingen är på servern: vilka som var inne de senaste 7 dagarna och hur länge sedan. Bara namn och tid sparas, lokalt på datorn.
 - Är det folk inne men servern döljer namnen (players.json avstängd) står det nu hur många som är inne i stället för "Ingen är inne".
+
+## v96 – Lokal AI (LM Studio)
+- **Lokal AI i chatten:** välj "💻 Lokal" som modell i Claude-flikens meny (▾). Svaren kommer från modellen i LM Studio (eller Ollama) på din dator, gratis och utan internet. Den kan bara chatta, inte röra filer. Tankarna visas som vanligt och Stopp funkar.
+- **Prata med Glimt:** tryck 💬 Prata i Glimt-fliken. Glimt svarar kort och i sin egen stil, och märker om den är hungrig eller trött.
+- **Förklara och översätt lokalt:** slå på under Inställningar → Lokal AI så använder Ctrl+Alt+F och Ctrl+Alt+Y den lokala AI:n i stället för Claude.
+- Ny inställningssida **Lokal AI**: serverns adress, välj modell, testa anslutningen och en kom-igång-guide.

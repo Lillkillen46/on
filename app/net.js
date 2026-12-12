@@ -112,7 +112,7 @@ const explainFn = async t => {
   if (!t) return say(`Kopiera texten först (Ctrl+C), tryck sedan ${key}.`, { id: 'expl', mood: 'wait', force: true, ms: 7000 });
   if (CH?.busy) return say('Claude svarar redan på något. Vänta en stund.', { id: 'expl', force: true, ms: 5000 });
   show('claude'); setSmall(false); pinned = 'chat';
-  await island.chat.send(`${EXPLAIN[style] || EXPLAIN.simple}\n\n"""\n${t}\n"""`);
+  await island.chat.send(`${EXPLAIN[style] || EXPLAIN.simple}\n\n"""\n${t}\n"""`, { local: Boolean(P.localExplain) });
 };
 island.onExplain(explainFn);
 window.addEventListener("ci-explain", e => explainFn(e.detail));

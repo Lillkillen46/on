@@ -26,9 +26,9 @@ const I = {
   vpn: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', go: '<path d="M9 6l6 6-6 6"/>',
 };
 const ic = k => `<svg class="i" viewBox="0 0 24 24">${I[k]}</svg>`;
-const PAGES = [['ÖVERSIKT', [['home', 'Översikt'], ['feat', 'Mina funktioner'], ['stats', 'Statistik']]], ['ANPASSA', [['island', 'Ön'], ['look', 'Utseende'], ['apps', 'Appar'], ['glimt', 'Glimt och påminnelser'], ['tabs', 'Flikar och ordning'], ['general', 'Allmänt'], ['keys', 'Kortkommandon']]], ['KOPPLINGAR', [['claude', 'Claude Code'], ['proton', 'Mail, lösenord och VPN'], ['cal', 'Kalender och väder'], ['phone', 'Telefon'], ['layouts', 'Fönsterlayouter'], ['disk', 'Diskstädning'], ['music', 'Musik'], ['net', 'Nätverk och VPN'], ['fivem', 'FiveM-server'], ['servers', 'Servrar'], ['temps', 'Temperaturer'], ['laptop', 'Laptop']]], ['ÖVRIGT', [['about', 'Om appen']]]];
-const TITLE = { laptop: 'Laptop', servers: 'Servrar', temps: 'Temperaturer', feat: 'Mina funktioner', setup: 'Välkommen till Claude Island', fivem: 'FiveM-server', net: 'Nätverk och VPN', glimt: 'Glimt och påminnelser', stats: 'Statistik', apps: 'Appar', look: 'Utseende', tabs: 'Flikar och ordning', home: 'Översikt', island: 'Ön', general: 'Allmänt', keys: 'Kortkommandon', claude: 'Claude Code', proton: 'Mail, lösenord och VPN', cal: 'Kalender och väder', phone: 'Telefon', layouts: 'Fönsterlayouter', disk: 'Diskstädning', music: 'Musik', about: 'Om appen' };
-const SUB = { servers: 'Pterodactyl-servrar: status, spelare och omstart', temps: 'CPU, GPU och fläktar', laptop: 'Skicka filer, länkar och text till och från laptopen', feat: 'Bocka i det du vill ha', setup: 'Bocka i det du vill ha. Allt går att ändra sen.', fivem: 'Status, spelare och omstart av resurser', net: 'VPN-vakt, ping och hastighetstest', glimt: 'Husdjuret, pratbubblor, påminnelser och kläder', stats: 'Claude, fokus och spel dag för dag', apps: 'Appar på Hem och appar som startar automatiskt', look: 'Hemvy, klocka, färger och former', tabs: 'Välj vad som syns och i vilken ordning', home: 'Allt Claude Code gör, på ett ställe', island: 'Hur ön ser ut och vad den visar', general: 'Beteende, ljud och själva appen', keys: 'Snabbtangenter som fungerar överallt', claude: 'Kopplingen till Claude Code', proton: 'Välj vilket program varje ruta öppnar', cal: 'Proton- och Google-kalender och vädret', phone: 'Notiser från din Android-telefon, krypterade', disk: 'Se vad som tar plats och töm skräp', layouts: 'Spara hur fönstren ligger och växla med ett tryck', music: 'Det som spelas och låttext', about: 'Vad appen gör och inte gör' };
+const PAGES = [['ÖVERSIKT', [['home', 'Översikt'], ['feat', 'Mina funktioner'], ['stats', 'Statistik']]], ['ANPASSA', [['island', 'Ön'], ['look', 'Utseende'], ['apps', 'Appar'], ['glimt', 'Glimt och påminnelser'], ['tabs', 'Flikar och ordning'], ['general', 'Allmänt'], ['keys', 'Kortkommandon']]], ['KOPPLINGAR', [['claude', 'Claude Code'], ['proton', 'Mail, lösenord och VPN'], ['cal', 'Kalender och väder'], ['phone', 'Telefon'], ['layouts', 'Fönsterlayouter'], ['disk', 'Diskstädning'], ['music', 'Musik'], ['net', 'Nätverk och VPN'], ['fivem', 'FiveM-server'], ['servers', 'Servrar'], ['temps', 'Temperaturer'], ['laptop', 'Laptop'], ['localai', 'Lokal AI']]], ['ÖVRIGT', [['about', 'Om appen']]]];
+const TITLE = { localai: 'Lokal AI', laptop: 'Laptop', servers: 'Servrar', temps: 'Temperaturer', feat: 'Mina funktioner', setup: 'Välkommen till Claude Island', fivem: 'FiveM-server', net: 'Nätverk och VPN', glimt: 'Glimt och påminnelser', stats: 'Statistik', apps: 'Appar', look: 'Utseende', tabs: 'Flikar och ordning', home: 'Översikt', island: 'Ön', general: 'Allmänt', keys: 'Kortkommandon', claude: 'Claude Code', proton: 'Mail, lösenord och VPN', cal: 'Kalender och väder', phone: 'Telefon', layouts: 'Fönsterlayouter', disk: 'Diskstädning', music: 'Musik', about: 'Om appen' };
+const SUB = { localai: 'Din egen AI i LM Studio: chatt, Glimt och översättning', servers: 'Pterodactyl-servrar: status, spelare och omstart', temps: 'CPU, GPU och fläktar', laptop: 'Skicka filer, länkar och text till och från laptopen', feat: 'Bocka i det du vill ha', setup: 'Bocka i det du vill ha. Allt går att ändra sen.', fivem: 'Status, spelare och omstart av resurser', net: 'VPN-vakt, ping och hastighetstest', glimt: 'Husdjuret, pratbubblor, påminnelser och kläder', stats: 'Claude, fokus och spel dag för dag', apps: 'Appar på Hem och appar som startar automatiskt', look: 'Hemvy, klocka, färger och former', tabs: 'Välj vad som syns och i vilken ordning', home: 'Allt Claude Code gör, på ett ställe', island: 'Hur ön ser ut och vad den visar', general: 'Beteende, ljud och själva appen', keys: 'Snabbtangenter som fungerar överallt', claude: 'Kopplingen till Claude Code', proton: 'Välj vilket program varje ruta öppnar', cal: 'Proton- och Google-kalender och vädret', phone: 'Notiser från din Android-telefon, krypterade', disk: 'Se vad som tar plats och töm skräp', layouts: 'Spara hur fönstren ligger och växla med ett tryck', music: 'Det som spelas och låttext', about: 'Vad appen gör och inte gör' };
 const LBL = { working: 'Jobbar', waiting: 'Väntar på dig', done: 'Klar', idle: 'Redo', ended: 'Avslutad' };
 const EV = { SessionStart: 'Session start', UserPromptSubmit: 'Din prompt', PreToolUse: 'Verktyg', PostToolUse: 'Verktyg klart', Notification: 'Behöver dig', Stop: 'Jobb klart', SessionEnd: 'Session slut' };
 const ACCENTS = ['#d4733a', '#e0457b', '#7a5cff', '#2f8cff', '#19b37a', '#e8b22d'];
@@ -121,7 +121,7 @@ function draw0() {
     <div class="gl">CHATT I ÖN</div><div class="box" style="margin-bottom:16px">
       ${row('Vad Claude får göra', 'Kommandon körs aldrig från ön. Bara chatt = inga verktyg alls.', seg('chatMode', [['chat', 'Bara chatt'], ['read', 'Läsa filer'], ['edit', 'Ändra filer']]))}
       ${row('Mapp', 'Där Claude får läsa/ändra filer (för Läsa och Ändra).', `<div class="sws"><span class="mono mut path">${esc(P.chatDir || 'Hemmappen')}</span><button class="btn g" data-act="chatdir">Välj…</button></div>`)}
-      ${row('Modell', '', seg('chatModel', [['default', 'Standard'], ['opus', 'Opus'], ['sonnet', 'Sonnet'], ['haiku', 'Haiku'], ['fable', 'Fable']]))}
+      ${row('Modell', '', seg('chatModel', [['default', 'Standard'], ['opus', 'Opus'], ['sonnet', 'Sonnet'], ['haiku', 'Haiku'], ['fable', 'Fable'], ['local', 'Lokal']]))}
       ${row('Ansträngning', 'Hur mycket Claude anstränger sig. Högre = noggrannare men långsammare. Auto = modellens standard.', seg('chatEffort', [['auto', 'Auto'], ['low', 'Låg'], ['medium', 'Medel'], ['high', 'Hög'], ['xhigh', 'X-hög'], ['max', 'Max']]))}
       ${row('Utökat tänkande', 'Av fungerar inte på Opus 5.5, Sonnet 5.5, Haiku 5.5 och Fable – där tänker Claude alltid.', seg('chatThinking', [['auto', 'Standard'], ['on', 'På'], ['off', 'Av']]))}
       ${row('Stor chatt', 'Gör ön högre när du chattar (knappen ⤢ i chatten).', sw(P.chatTall, 'data-tg="chatTall"'))}
@@ -361,6 +361,25 @@ function draw0() {
     ]);
   }
 
+  if (page === 'localai') {
+    if (!LAI && !window._laiL) { window._laiL = 1; laiLoad().finally(() => { window._laiL = 0; }); }
+    const L = LAI, list = L?.models || [], cur = P.localModel || '';
+    $('p-localai').innerHTML = grp('ANSLUTNING', [
+      row('Serverns adress', 'LM Studio: http://127.0.0.1:1234 · Ollama: http://127.0.0.1:11434', `<div class="sws"><input type="text" id="laiUrl" value="${esc(P.localUrl || 'http://127.0.0.1:1234')}" style="width:210px"><button class="btn" data-act="laitest">Testa</button></div>`),
+      row('Status', !L ? 'Kollar…' : L.ok ? `<span style="color:#3ddc97">Ansluten</span> · ${list.length} ${list.length === 1 ? 'modell' : 'modeller'} laddade/tillgängliga` : `<span style="color:#ff8a8a">${esc(L.error)}</span>`, ''),
+      row('Modell', list.length ? 'Den som används i chatten, av Glimt och för översättning. "Första tillgängliga" tar den som är laddad i LM Studio.' : 'Starta LM Studio, ladda en modell och tryck Testa.',
+        list.length ? `<select id="laiModel" style="max-width:240px"><option value="" ${!cur ? 'selected' : ''}>Första tillgängliga</option>${list.map(m => `<option ${m === cur ? 'selected' : ''} value="${esc(m)}">${esc(m)}</option>`).join('')}${cur && !list.includes(cur) ? `<option selected value="${esc(cur)}">${esc(cur)} (inte laddad)</option>` : ''}</select>` : ''),
+    ]) + grp('ANVÄND DEN TILL', [
+      row('Chatten i ön', 'Välj "💻 Lokal" som modell i Claude-flikens meny (▾), eller här. Bara chatt: den lokala AI:n kan inte läsa eller ändra filer.', `<button class="btn ${P.chatModel === 'local' ? 'g' : ''}" data-act="laichat">${P.chatModel === 'local' ? 'Byt tillbaka till Claude' : 'Använd lokal AI i chatten'}</button>`),
+      row('Låt den tänka', 'Mer genomtänkta svar men långsammare. Gäller chatten.', sw(P.localThink !== false, 'data-tg2="localThink"')),
+      row('Prata med ' + esc(P.petName || 'Glimt'), 'Tryck 💬 Prata i Glimt-fliken. Korta svar i Glimts stil, historiken sparas inte.', ''),
+      row('Förklara och översätt urklipp', `${esc(pretty(P.keys?.explain || ''))} och ${esc(pretty(P.keys?.translate || ''))} använder den lokala AI:n i stället för Claude, så att din Claude-gräns räcker längre.`, sw(P.localExplain, 'data-tg="localExplain"')),
+    ]) + grp('KOM IGÅNG', [
+      row('1. Ladda en modell', 'I LM Studio: ladda till exempel Qwen4 35B A3B eller Qwen3.8 27B.', ''),
+      row('2. Starta servern', 'I LM Studio: fliken <b>Developer</b> → <b>Start Server</b> (port 1234). Bocka gärna i att den startar automatiskt.', ''),
+      row('3. Testa', 'Tryck Testa ovan. Sedan funkar chatten, Glimt och översättningen direkt.', ''),
+    ]) + `<p class="sub" style="margin-top:10px">Allt går mellan ön och LM Studio på din egen dator. Inget skickas till Anthropic eller internet när du använder den lokala AI:n.</p>`;
+  }
   if (page === 'laptop') {
     const L = PHS?.laptops || [], ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'nyss' : m < 60 ? m + ' min sedan' : m < 1440 ? Math.round(m / 60) + ' h sedan' : Math.round(m / 1440) + ' d sedan'; };
     $('p-laptop').innerHTML = grp('LAPTOPEN', [
@@ -540,6 +559,7 @@ document.addEventListener('change', e => { const d = e.target.dataset || {}; if 
 let LITEI = null; const loadLite = () => island.liteInfo().then(x => { LITEI = x; if (page === 'general') draw(); }); loadLite(); island.onPrefs?.(() => setTimeout(loadLite, 50));
 let FACES = null; const loadFacesS = () => island.faces.get().then(f => { FACES = f; if (page === 'general') draw(); }); loadFacesS(); island.faces.on(loadFacesS);
 const RTPL = [['🟤', 'Snus', 45], ['💊', 'Ta medicin', 480], ['🍎', 'Ät något', 180], ['🚶', 'Gå en sväng', 120], ['🪟', 'Vädra rummet', 120], ['🦷', 'Borsta tänderna', 720]];
+let LAI = null; const laiLoad = async () => { LAI = await island.local.models($('laiUrl')?.value?.trim() || P.localUrl); if (page === 'localai') draw(); };
 let LPC = null, LPN = 0, LPMSG = '', SRVMSG = '', SRVI = null, SRVKEY = false, TEMPI = null; island.servers.state().then(x => { SRVI = x; if (page === 'servers') draw(); }); island.servers.on(x => { SRVI = x; if (page === 'servers') draw(); }); island.servers.hasKey().then(k => { SRVKEY = k; if (page === 'servers') draw(); });
 island.temps?.get().then(x => { TEMPI = x; if (page === 'temps') draw(); }); island.temps?.on(x => { TEMPI = x; if (page === 'temps') draw(); });
 let FXI = null; island.fivem.status().then(x => { FXI = x; if (page === 'fivem') draw(); });
@@ -558,6 +578,8 @@ document.addEventListener('change', e => { const t = e.target, d = t.dataset || 
   if (d.rsl) return saveR({ [d.rsl]: +t.value });
   if (t.id === 'rfrom' || t.id === 'rto') { delete typed[t.id]; return saveR({ [t.id === 'rfrom' ? 'from' : 'to']: t.value }); }
   if (t.id === 'petname') return save({ petName: t.value.trim() || 'Glimt' });
+  if (t.id === 'laiModel') return save({ localModel: t.value });
+  if (t.id === 'laiUrl') return save({ localUrl: t.value.trim() }).then(laiLoad);
   if (t.id === 'tempUrl') return save({ tempUrl: t.value.trim() }).then(async () => { TEMPI = await island.temps.poll(); draw(); });
   if (t.id === 'fxaddr') { delete typed.fxaddr; return save({ fivemAddr: t.value.trim() }).then(async () => { FXI = null; draw(); FXI = await island.fivem.status(); draw(); }); }
   if (t.id === 'fxtx') { delete typed.fxtx; return save({ fivemTx: t.value.trim() }); }
@@ -628,6 +650,8 @@ document.addEventListener('click', async e => {
     if (a === 'phclear') { await island.phone.clear(); return; }
     if (a === 'nick') return save({ nick: $('nick').value.trim() });
     if (a === 'audd') return save({ auddToken: $('auddToken').value.trim() });
+    if (a === 'laitest') { const u = $('laiUrl').value.trim(); await save({ localUrl: u }); LAI = null; draw(); return laiLoad(); }
+    if (a === 'laichat') return save({ chatModel: P.chatModel === 'local' ? 'default' : 'local' });
     if (a === 'lpcode') { LPC = await island.laptop.code(); LPN = (PHS?.laptops || []).length; LPMSG = ''; return draw(); }
     if (a === 'lpcopy') { await island.copyText?.(LPC?.cmd || ''); LPMSG = 'Kopierat ✓ Klistra in i laptopens terminal (Ctrl+Shift+V).'; return draw(); }
     if (a === 'lprm') { if (!confirm('Ta bort laptopen? Den måste kopplas igen för att kunna skicka.')) return; await island.phone.remove(act.dataset.id); return; }
