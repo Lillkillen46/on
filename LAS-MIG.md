@@ -338,3 +338,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Ljudmixern** läser nu alla uppspelningsenheter (högtalare, hörlurar, skärm …), inte bara standardenheten. Appar som spelar på en annan enhet syns nu, med enhetens namn under, och "tyst just nu" bygger också på om ljud faktiskt hörs.
 - **Omslag från Spotify:** lägg in en egen Client ID och Client Secret under Inställningar → Musik så letar ön i Spotify först. Hemligheten sparas krypterad.
 - Ön väntar nu upp till en minut på att Windows ska skicka omslaget efter ett låtbyte (Spotify skickar det ibland sent).
+
+## v101 – Å, ä och ö i låtnamn
+- Låtnamn, artister och album med å, ä, ö (och andra tecken) visas nu rätt. Musikskriptet skickar texten på ett sätt som inte kan bli fel på vägen, och ön läser den som UTF-8.
+- Därför hittas också omslag för svenska låtar, eftersom sökningen nu får rätt namn.
+- Samma skydd i ljudmixern för appnamn med å, ä och ö.

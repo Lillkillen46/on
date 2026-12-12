@@ -1,6 +1,9 @@
 # Claude Island: läser vad Windows spelar (samma info som volymrutan visar) och kan bara spela/pausa, nästa och föregående.
 # Tar emot EXAKT ett av orden state / toggle / next / prev per rad. Inget annat körs.
 $ErrorActionPreference = 'SilentlyContinue'
+# å/ä/ö: skriv svaret som ren ASCII (\u00e5 osv.) så att inga tecken kan bli fel på vägen till ön
+try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+function Ascii([string]$s) { [regex]::Replace($s, '[^\x00-\x7E]', [System.Text.RegularExpressions.MatchEvaluator]{ param($m) '\u' + ([int][char]$m.Value).ToString('x4') }) }
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
 function Await($op, [Type]$type) { $t = $asTask.MakeGenericMethod($type).Invoke($null, @($op)); $null = $t.Wait(5000); $t.Result }
@@ -51,5 +54,5 @@ while ($true) {
   $o = [ordered]@{ title = "$($p.Title)"; artist = "$($p.Artist)"; album = "$($p.AlbumTitle)"; app = "$($s.SourceAppUserModelId)"
     playing = ($pb.PlaybackStatus -eq 'Playing'); pos = $tl.Position.TotalSeconds; dur = $tl.EndTime.TotalSeconds; at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds(); upd = $tl.LastUpdatedTime.ToUnixTimeMilliseconds() }
   if ($sendArt) { $o.art = $art }
-  [Console]::Out.WriteLine(($o | ConvertTo-Json -Compress)); [Console]::Out.Flush()
+  [Console]::Out.WriteLine((Ascii ($o | ConvertTo-Json -Compress))); [Console]::Out.Flush()
 }

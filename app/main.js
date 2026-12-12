@@ -346,6 +346,7 @@ function mediaProc() {
   if (mp && !mp.killed) return mp;
   const script = fs.readFileSync(path.join(__dirname, 'media.ps1.txt'), 'utf8');
   mp = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  mp.stdout.setEncoding('utf8');
   mp.stdout.on('data', d => { mpBuf += d; let i; while ((i = mpBuf.indexOf('\n')) >= 0) { const l = mpBuf.slice(0, i).trim(); mpBuf = mpBuf.slice(i + 1); const r = mpWait.shift(); try { r?.(JSON.parse(l)); } catch { r?.(null); } } });
   mp.on('exit', (code) => { logw('skript', 'media.ps1 avslutades med kod ' + code); mp = null; mpFails++; for (const r of mpWait.splice(0)) r(null); });
   return mp;

@@ -84,7 +84,7 @@ namespace CIMix {
       for (int i = 0; i < n; i++) { IAudioSessionControl2 s; if (en.GetSession(i, out s) == 0 && s != null) list.Add(s); }
       return list;
     }
-    static string Esc(string s) { if (s == null) return ""; var b = new StringBuilder(); foreach (char c in s) { if (c == '"' || c == '\\') b.Append('\\').Append(c); else if (c < ' ') b.Append(' '); else b.Append(c); } return b.ToString(); }
+    static string Esc(string s) { if (s == null) return ""; var b = new StringBuilder(); foreach (char c in s) { if (c == '"' || c == '\\') b.Append('\\').Append(c); else if (c < ' ') b.Append(' '); else if (c > '~') b.Append("\\u").Append(((int)c).ToString("x4")); else b.Append(c); } return b.ToString(); }
     static string F(float v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
     static string[] NameOf(uint pid) {
       string[] r; if (names.TryGetValue(pid, out r)) return r;
