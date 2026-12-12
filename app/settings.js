@@ -380,6 +380,7 @@ function draw0() {
       row('Client API-nyckel', `I panelen: klicka på ditt konto uppe till höger → <b>API Credentials</b> → skapa en nyckel (börjar med ptlc_). Nyckeln sparas krypterad på datorn och skickas bara till din panel.${SRVKEY ? ' <span style="color:#3ddc97">Sparad ✓</span>' : ''}`, `<div class="sws"><input type="password" id="ptKey" placeholder="${SRVKEY ? 'Sparad (lämna tomt)' : 'ptlc_…'}" style="width:200px" autocomplete="off"><button class="btn" data-act="ptsave">Koppla</button></div>`),
       row('Status', SRVMSG ? `<span style="color:#ff8a8a">${esc(SRVMSG)}</span>` : !P.pteroUrl ? 'Inte kopplad' : !S ? 'Hämtar…' : S.error ? `<span style="color:#ff8a8a">${esc(S.error)}</span>` : `<span style="color:#3ddc97">Kopplad</span> · ${S.servers.length} ${S.servers.length === 1 ? 'server' : 'servrar'}${S.servers.length ? ': ' + S.servers.map(x => esc(x.name)).join(', ') : ''}`, P.pteroUrl ? '<button class="btn g" data-act="ptclear">Koppla bort</button>' : ''),
       row('Säg till när en server går ner eller kommer upp', 'Glimt säger till i ön.', sw(P.srvAlert !== false, 'data-tg2="srvAlert"')),
+      row('Större servrar-flik', 'Ön växer när du öppnar Servrar så att hela korten syns.', sw(P.srvBig !== false, 'data-tg2="srvBig"')),
     ]) + `<p class="sub" style="margin-top:10px">Ön frågar panelen var 30:e sekund. Spelare räknas med samma ping som Minecrafts serverlista (FiveM-servrar i panelen funkar också). Stoppa och starta om kräver två klick.</p>`;
   }
   if (page === 'temps') {

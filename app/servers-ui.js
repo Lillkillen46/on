@@ -3,7 +3,7 @@
   if (!window.island?.servers) return;
   window.SRV = { set: false, servers: [] };
   const confirmAt = new Map(); // dubbelklick för att stoppa/starta om
-  const take = s => { window.SRV = s || { set: false, servers: [] }; if (tab === 'servers') drawServers(); };
+  const take = s => { const n = window.SRV?.servers?.length; window.SRV = s || { set: false, servers: [] }; if (tab === 'servers') { drawServers(); if (n !== SRV.servers.length) try { updateTall(); } catch {} } };
   island.servers.state().then(take); island.servers.on(take);
   island.servers.onAlert(a => say(a.state === 'offline' ? `🖥 ${a.name} har gått ner` : `🖥 ${a.name} är igång igen`, { id: 'srv-' + a.name, force: true, ms: 9000, mood: a.state === 'offline' ? 'wait' : 'happy' }));
 
@@ -19,7 +19,7 @@
     if (!S.set && !S.servers?.length) { el.innerHTML = '<div class="chint"><b>Hämtar servrarna…</b></div>'; island.servers.poll(); return; }
     const head = `<div class="svhd"><b style="flex:1">Servrar</b>${S.error ? `<span class="muted" style="color:#ff8a8a;font-size:11.5px">${esc(S.error)}</span>` : `<span class="muted" style="font-size:11px">uppdaterad ${new Date(S.at).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}</span>`}<button class="lbtn" data-sv="poll">↻</button><button class="lbtn" data-sv="panel">Panelen</button></div>`;
     if (!S.servers.length) { el.innerHTML = head + '<div class="muted">Inga servrar på det här kontot.</div>'; return; }
-    el.innerHTML = head + `<div class="svl">${S.servers.map(s => {
+    el.innerHTML = head + `<div class="svl" style="grid-template-columns:repeat(${Math.min(3, S.servers.length)},minmax(0,1fr))">${S.servers.map(s => {
       const on = s.state === 'running', pl = s.players, c = confirmAt.get(s.id), want = c && Date.now() - c.at < 4000 ? c.sig : '';
       return `<div class="svc"><div class="svh"><span class="svdot ${s.state}"></span><b title="${esc(s.name)}">${esc(s.name)}</b><span class="muted" style="font-weight:500;font-size:11px">${ST[s.state] || esc(s.state)}</span></div>
         <div class="svm muted ell">${pl ? `<b style="color:inherit">${pl.online}</b> / ${pl.max} spelare${pl.ms != null ? ` · ${pl.ms} ms` : ''}${pl.version ? ' · ' + esc(pl.version) : ''}` : on ? 'Spelare: –' : s.addr ? esc(s.addr) : ''}</div>

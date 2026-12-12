@@ -306,3 +306,6 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v93 – Pingis i stället för Airhockey
 - Airhockey är borttaget. I stället finns **Pingis**: klassiskt retrotennis i svartvitt med klossiga siffror och streckad mittlinje. Du mot Glimt (W/S, pilarna eller musen) eller två spelare (W/S mot ↑/↓). Först till 11. Bollen blir snabbare för varje träff, och var på racketen den träffar styr vinkeln. Glimt blir svårare ju fler matcher du vinner i rad.
+
+## v94 – Större Servrar-flik
+- Ön växer när du öppnar Servrar så att hela korten syns (höjden anpassas efter hur många servrar du har). Korten fyller bredden. Går att stänga av under Inställningar → Servrar.
