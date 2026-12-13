@@ -26,30 +26,41 @@
   const isSummer = m => /\b(sommar|summer|sol|sun|beach|strand|tropical|ibiza|midsommar)\b/i.test(`${m.title} ${m.album}`);
 
   // en stil per låt: genren (från Apple/Deezer) först, sedan ord i titeln
-  const STYLES = { xmas: 'Jul', club: 'Klubb', house: 'House', rock: 'Rock', metal: 'Metal', emo: 'Emo', hiphop: 'Hiphop', phonk: 'Phonk', classical: 'Klassiskt', chill: 'Chill', jazz: 'Jazz', love: 'R&B', sad: 'Regn', summer: 'Sommar', country: 'Country', asia: 'K-pop/J-pop', pop: 'Pop', base: '' };
+  const STYLES = { xmas: 'Jul', club: 'Klubb', house: 'House', rock: 'Rock', metal: 'Metal', emo: 'Emo', hiphop: 'Hiphop', phonk: 'Phonk', classical: 'Klassiskt', chill: 'Chill', jazz: 'Jazz', love: 'R&B', sad: 'Regn', summer: 'Sommar', country: 'Country', asia: 'K-pop/J-pop', kids: 'Barn', pop: 'Pop', base: '' };
   // genren som etikett: "emo rap, alternative" -> "Emo rap"
   const genreLabel = g => { const x = String(g || '').split(',')[0].trim(); return x ? x[0].toUpperCase() + x.slice(1) : ''; };
+  // Genre -> stil. Täcker Apples, Spotifys och Deezers genrenamn (de första som passar vinner, så de mest specifika står först).
+  const GENRE_MAP = [
+    [/holiday|christmas|jul(musik|låt)?\b/, 'xmas'],
+    [/phonk/, 'phonk'],
+    [/emo|goth|screamo|post-hardcore|darkwave|dark trap|\brage\b|horrorcore/, 'emo'],
+    [/metal|metalcore|deathcore|djent|thrash|doom|black metal|industrial|nu metal|\bcore\b/, 'metal'],
+    [/hardstyle|techno|trance|edm|dubstep|drum and bass|drum & bass|dnb|bass music|\brave\b|hardcore|gabber|electro\b|electro house|brostep|riddim|big room|jumpstyle|happy hardcore/, 'club'],
+    [/house|disco|garage|eurodance|nu disco|dance pop|eurobeat/, 'house'],
+    [/hip.?hop|rap|trap|drill|grime|plugg|crunk|boom bap/, 'hiphop'],
+    [/k-pop|kpop|j-pop|jpop|anime|j-rock|vocaloid|city pop|c-pop|mandopop|cantopop|kayokyoku|asian|disney|soundtrack.*anime/, 'asia'],
+    [/punk|grunge|alternative|\balt\b|rock|indie rock|britpop|shoegaze|garage rock|permanent wave|post-punk|new wave/, 'rock'],
+    [/classical|klassisk|soundtrack|film|score|orchestr|piano|instrumental|video game|games|opera|musical|new age|epic|cinematic|gospel|christian|worship|choral|kör/, 'classical'],
+    [/lo.?fi|chill|ambient|downtempo|sleep|study|meditation|trip hop/, 'chill'],
+    [/jazz|blues|swing|lounge|bossa|big band|easy listening|vocal|crooner|standards/, 'jazz'],
+    [/r&b|rnb|soul|funk|neo soul|motown|quiet storm/, 'love'],
+    [/country|folk|americana|bluegrass|singer|songwriter|acoustic|visa|dansband|celtic/, 'country'],
+    [/reggae|latin|reggaeton|dancehall|afro|samba|salsa|tropical|bachata|cumbia|ska|world|brazil|flamenco|k-?ompa|amapiano/, 'summer'],
+    [/children|kids|barn/, 'kids'],
+    [/dance|electronic|elektronisk|electronica|idm|synth/, 'club'],
+    [/pop|schlager|indie|bubblegum/, 'pop'],
+  ];
   function pickStyle(m) {
     const g = String(m.genre || '').toLowerCase(), txt = `${m.title} ${m.album} ${m.artist}`, kw = re => re.test(txt);
     const sadKw = () => kw(/\b(sad|cry|crying|tears|tårar|alone|ensam|lonely|ledsen|broken|rain|regn|goodbye|hejdå|miss you|sorry|förlåt|lost)\b/i);
-    if (/holiday|christmas|jul/.test(g) || isXmas(m)) return 'xmas';
-    if (/phonk/.test(g) || kw(/\b(phonk|halloween|horror|demon|devil|skräck)\b/i)) return 'phonk';
-    if (/emo|\balt\b|alternative|goth|grunge|screamo|post-hardcore|dark|nu metal|\brage\b/.test(g)) return /metal|core/.test(g) ? 'metal' : 'emo';
-    if (/metal|metalcore|deathcore|djent|thrash/.test(g)) return 'metal';
-    if (/hardstyle|techno|trance|edm|dubstep|drum and bass|dnb|drum & bass|bass music|rave|hardcore|gabber|electro|brostep|riddim/.test(g)) return 'club';
-    if (/house|disco|garage|dance pop|eurodance|nu disco/.test(g)) return 'house';
-    if (/hip.?hop|rap|trap|drill|grime|plugg/.test(g)) return 'hiphop';
-    if (/rock|punk|indie rock/.test(g)) return 'rock';
-    if (/k-pop|kpop|j-pop|jpop|anime|j-rock|vocaloid|city pop|c-pop|asian/.test(g)) return 'asia';
-    if (/classical|klassisk|soundtrack|film|score|orchestr|piano|instrumental|video game|games|opera|new age|epic/.test(g)) return 'classical';
-    if (/lo.?fi|chill|ambient|downtempo|sleep|study/.test(g)) return sadKw() ? 'sad' : 'chill';
-    if (/jazz|blues|swing|lounge|bossa|soul jazz/.test(g)) return 'jazz';
-    if (/r&b|rnb|soul|funk|neo soul/.test(g)) return 'love';
-    if (/country|folk|americana|bluegrass|singer|acoustic|visa/.test(g)) return 'country';
-    if (/reggae|latin|reggaeton|dancehall|afro|samba|salsa|tropical|bachata|cumbia/.test(g)) return 'summer';
-    if (/dance|electronic|elektronisk/.test(g)) return 'club';
+    if (isXmas(m)) return 'xmas';
+    if (kw(/\b(phonk|halloween|horror|demon|devil|skräck)\b/i)) return 'phonk';
+    let st = null; for (const [re, s] of GENRE_MAP) if (re.test(g)) { st = s; break; }
+    if (st === 'chill' && sadKw()) return 'sad';
+    if (st === 'pop') return sadKw() ? 'sad' : kw(/\b(love|kärlek|heart|hjärta|kiss|kyss|älskar)\b/i) ? 'love' : 'pop';
+    if (st) return st;
+    // ingen genre hittades: ord i titeln avgör
     if (sadKw()) return 'sad';
-    if (/pop|schlager/.test(g)) return kw(/\b(love|kärlek|heart|hjärta|kiss|kyss|älskar)\b/i) ? 'love' : 'pop';
     if (kw(/\b(love|kärlek|heart|hjärta|baby|kiss|kyss|romance|älskar|darling)\b/i)) return 'love';
     if (isSummer(m)) return 'summer';
     if (isClub(m)) return 'club';
@@ -116,6 +127,8 @@
       house: () => `<div class="mdisco">${N(46, () => `<i style="left:${R(0, 100).toFixed(1)}%;top:${R(0, 100).toFixed(1)}%;--d:${R(6, 12).toFixed(1)}s;--dl:-${R(0, 12).toFixed(1)}s;--c:${['#fff', 'var(--m1)', 'var(--m2)'][Math.floor(R(0, 3))]}"></i>`)}</div>`,
       // k-pop/j-pop/anime: körsbärsblommor
       asia: () => `<div class="mpetal sakura">${N(30, () => `<i style="left:${R(-5, 100).toFixed(1)}%;--d:${R(7, 12).toFixed(1)}s;--dl:-${R(0, 12).toFixed(1)}s;--r:${R(180, 720).toFixed(0)}deg;--x:${R(-80, 80).toFixed(0)}px;--c:${['#ffc4dc', '#ffb0cf', '#ffe1ec'][Math.floor(R(0, 3))]};--s:${R(8, 14).toFixed(0)}px"></i>`)}</div>`,
+      // barnmusik: såpbubblor
+      kids: () => `<div class="mbub">${N(20, () => `<i style="left:${R(0, 100).toFixed(1)}%;--s:${R(10, 26).toFixed(0)}px;--d:${R(6, 11).toFixed(1)}s;--dl:-${R(0, 11).toFixed(1)}s;--x:${R(-40, 40).toFixed(0)}px"></i>`)}</div>`,
       // country/folk: eldflugor
       country: () => `<div class="mfly">${N(26, () => `<i style="left:${R(0, 100).toFixed(1)}%;top:${R(20, 100).toFixed(1)}%;--d:${R(5, 10).toFixed(1)}s;--dl:-${R(0, 10).toFixed(1)}s;--x:${R(-50, 50).toFixed(0)}px;--y:${R(-60, 10).toFixed(0)}px"></i>`)}</div>`,
       // jazz/blues: rökig lounge med en svepande strålkastare

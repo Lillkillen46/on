@@ -443,22 +443,36 @@ async function webCover(title, artist) {
 }
 // låtens genre (för musikvyns stil) från Apples och Deezers öppna kataloger. Bara låtnamn + artist skickas, som för omslagen.
 const genreCache = new Map();
+// Genrer som oftast betyder att fel version hittats (barn-/karaoke-/träningsversioner av en känd låt).
+const GENRE_BAD = /children|kids|barn|karaoke|fitness|workout|lullab|vaggvis|tribute|baby/i;
 async function webGenre(title, artist) {
   const key = `${title}|${artist}`; if (genreCache.has(key)) return genreCache.get(key);
   const yt = /^(.+?)\s+[-–—]\s+(.+)$/.exec(String(title || ''));
   if (yt && (!artist || /vevo|topic|official|records|music|tv$/i.test(artist) || coverNorm(yt[1]).includes(coverNorm(artist)) || coverNorm(artist).includes(coverNorm(yt[1])))) { artist = yt[1]; title = yt[2]; }
-  const t = coverTitle(title), a = coverArtist(artist); let g = '';
-  // Spotify (om du lagt in nycklar): artistens genrer är mest detaljerade, t.ex. "emo rap", "hardstyle", "phonk"
+  const t = coverTitle(title), a = coverArtist(artist), A = coverNorm(a), T = coverNorm(t); let g = '';
+  // bara träffar där artisten stämmer räknas (annars kan t.ex. en vaggvise-version av låten ge "Children's Music")
+  const artistOk = an => { an = coverNorm(an); return A.length > 1 && an.length > 1 && (an === A || an.includes(A) || A.includes(an)); };
+  const titleScore = tn => { tn = coverNorm(tn); return tn === T ? 3 : (tn.startsWith(T.slice(0, 10)) || T.startsWith(tn.slice(0, 10))) ? 2 : (T.length > 3 && (tn.includes(T) || T.includes(tn))) ? 1 : 0; };
+  const pick = (list, get) => list.map(x => { const [tn, an, gn] = get(x); return { gn, s: artistOk(an) && gn && !GENRE_BAD.test(gn) ? titleScore(tn) : 0 }; }).filter(x => x.s > 0).sort((p, q) => q.s - p.s)[0]?.gn || '';
+  // 1) Spotify (om du lagt in nycklar): artistens genrer är mest detaljerade, t.ex. "pop punk", "emo rap", "hardstyle"
   try { const tok = spCreds() ? await spToken() : null;
-    if (tok) { const H = { headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(8000) };
-      const r = await net.fetch('https://api.spotify.com/v1/search?type=track&limit=10&q=' + encodeURIComponent((a ? `track:${t} artist:${a}` : t).slice(0, 200)), H);
-      const hit = r.ok ? coverPick((await r.json()).tracks?.items || [], title, artist, x => [x.name, x.artists?.[0]?.name]) : null;
-      const id = hit?.artists?.[0]?.id; if (id && /^[A-Za-z0-9]{10,40}$/.test(id)) { const ar = await net.fetch('https://api.spotify.com/v1/artists/' + id, H); if (ar.ok) g = ((await ar.json()).genres || []).slice(0, 4).join(', '); } } } catch {}
-  if (!g) try { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=10&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
-    g = coverPick(j.results || [], title, artist, x => [x.trackName, x.artistName])?.primaryGenreName || ''; } catch {}
-  if (!g) try { const j = await (await coverFetch('https://api.deezer.com/search?limit=10&q=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 200)))).json();
-    const hit = coverPick(j.data || [], title, artist, x => [x.title, x.artist?.name]);
-    if (hit?.album?.id) { const al = await (await coverFetch('https://api.deezer.com/album/' + Number(hit.album.id))).json(); g = al?.genres?.data?.map(x => x.name).join(', ') || ''; } } catch {}
+    if (tok && A) { const H = { headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(8000) };
+      const r = await net.fetch('https://api.spotify.com/v1/search?type=track&limit=10&q=' + encodeURIComponent(`track:${t} artist:${a}`.slice(0, 200)), H);
+      const items = r.ok ? (await r.json()).tracks?.items || [] : [];
+      const hit = items.filter(x => (x.artists || []).some(y => artistOk(y.name))).sort((p, q) => titleScore(q.name) - titleScore(p.name))[0];
+      const id = (hit?.artists || []).find(y => artistOk(y.name))?.id;
+      if (id && /^[A-Za-z0-9]{10,40}$/.test(id)) { const ar = await net.fetch('https://api.spotify.com/v1/artists/' + id, H); if (ar.ok) g = ((await ar.json()).genres || []).filter(x => !GENRE_BAD.test(x)).slice(0, 4).join(', '); } } } catch {}
+  // 2) Apple: själva låten
+  if (!g && A) try { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=25&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
+    g = pick(j.results || [], x => [x.trackName, x.artistName, x.primaryGenreName]); } catch {}
+  // 3) Deezer: låtens album
+  if (!g && A) try { const j = await (await coverFetch('https://api.deezer.com/search?limit=25&q=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 200)))).json();
+    const hit = (j.data || []).filter(x => artistOk(x.artist?.name) && titleScore(x.title) > 0).sort((p, q) => titleScore(q.title) - titleScore(p.title))[0];
+    if (hit?.album?.id) { const al = await (await coverFetch('https://api.deezer.com/album/' + Number(hit.album.id))).json(); g = (al?.genres?.data || []).map(x => x.name).filter(x => !GENRE_BAD.test(x)).join(', '); } } catch {}
+  // 4) Apple: artistens huvudgenre (om låten inte hittades)
+  if (!g && A) try { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=musicArtist&limit=10&term=' + encodeURIComponent(a.slice(0, 100)))).json();
+    const hit = (j.results || []).find(x => coverNorm(x.artistName) === A) || (j.results || []).find(x => artistOk(x.artistName));
+    if (hit?.primaryGenreName && !GENRE_BAD.test(hit.primaryGenreName)) g = hit.primaryGenreName; } catch {}
   g = String(g).slice(0, 120); if (genreCache.size > 400) genreCache.clear(); if (g) genreCache.set(key, g); return g;
 }
 if (process.env.ISLAND_FAKE_MUSIC) music = JSON.parse(process.env.ISLAND_FAKE_MUSIC); // bara för test

@@ -401,3 +401,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 
 ## v110 – Högre staplar
 - Ljudstaplarna i musikvyn kan gå nästan hela vägen upp (förut ungefär halva höjden) och har lite extra förstärkning, så hög musik syns ordentligt. Lilla equalizern slår också högre.
+
+## v111 – Rätt genre på låtarna
+- **Genren hämtas från rätt låt:** bara träffar där artisten stämmer räknas. Förut kunde t.ex. en barn- eller vaggvise-version av "Boulevard of Broken Dreams" ge "Children's Music" i stället för Green Days rock. Barn-, karaoke- och träningsversioner hoppas över, och hittas inte låten används artistens egen genre.
+- **Alla vanliga genrer från Apple, Spotify och Deezer** har nu en stil. Några exempel: punk, alternativt och grunge ger rock; industrial ger metal; gospel och soundtrack ger klassiskt; easy listening och vocal ger jazz; singer/songwriter och dansband ger country; afrobeats, ska och world ger sommar; riktig barnmusik får såpbubblor.
