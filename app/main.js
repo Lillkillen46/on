@@ -357,8 +357,12 @@ function media(cmd) {
   const p = mediaProc(); if (!p) return Promise.resolve(null);
   return new Promise(r => { const t = setTimeout(() => r(null), 6000); mpWait.push(v => { clearTimeout(t); r(v); }); p.stdin.write(cmd + '\n'); });
 }
+let mpBusy = false;
 async function pollMusic(cmd = 'state') {
-  const r = await media(cmd); if (!r) return music;
+  if (cmd === 'state' && mpBusy) return music; // en fråga i taget (annars köas de upp när ön frågar oftare)
+  if (cmd === 'state') mpBusy = true;
+  let r; try { r = await media(cmd); } finally { if (cmd === 'state') mpBusy = false; }
+  if (!r) return music;
   if (r.none) music = null; else {
     const same = music && music.title === r.title && music.artist === r.artist;
     if (r.art === undefined && same) r.art = music.art;
@@ -372,6 +376,8 @@ async function pollMusic(cmd = 'state') {
   send('music', music); return music;
 }
 every(() => pollMusic(), 2500, 4000);
+// snabbare när något spelar, så att en ny låt syns direkt (1 s i stället för 2,5)
+every(() => music?.playing ? pollMusic() : null, 1000, 2500);
 // omslag från Apples öppna katalog (itunes.apple.com) när Windows inte ger någon bild. Bara låtnamn + artist skickas.
 const coverCache = new Map(); // nyckel -> { b64, at } (misslyckade försök glöms efter 10 min)
 const coverNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -477,7 +483,8 @@ async function webGenre(title, artist) {
 }
 if (process.env.ISLAND_FAKE_MUSIC) music = JSON.parse(process.env.ISLAND_FAKE_MUSIC); // bara för test
 ipcMain.handle('music:get', () => music);
-ipcMain.handle('music:cmd', (_e, c) => pollMusic(c));
+// efter nästa/föregående: kolla flera gånger strax efter, så att den nya låten dyker upp så fort Windows vet om den
+ipcMain.handle('music:cmd', async (_e, c) => { const r = await pollMusic(c); if (c === 'next' || c === 'prev') for (const ms of [150, 400, 800, 1400]) setTimeout(() => pollMusic(), ms); return r; });
 app.on('before-quit', () => { try { mp?.kill(); } catch {} });
 
 // ---- Proton Mail via Proton Mail Bridge: bara antal olästa, bara 127.0.0.1 ----

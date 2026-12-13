@@ -462,6 +462,10 @@ body.lite .mfire i,body.lite .mring i,body.lite .mconf i,body.lite .mheart i,bod
 @keyframes mspot{from{transform:rotate(-25deg)}to{transform:rotate(25deg)}}
 body.lite .mpetal i,body.lite .mbolt i,body.lite .mdisco,body.lite .mdisco i,body.lite .mfly i,body.lite .mspot{animation:none}
 .mbub{position:absolute;inset:0;overflow:hidden}.mbub i{position:absolute;bottom:-30px;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.7),rgba(255,255,255,.05) 40%,rgba(150,200,255,.2) 70%,rgba(255,150,220,.4));border:1px solid rgba(255,255,255,.35);animation:mheart var(--d) ease-in-out var(--dl) infinite}body.lite .mbub i{animation:none}
+.mlay{position:absolute;inset:0;transition:opacity .75s ease}.mlay.fadein,.mlay.out{opacity:0}
+.mfx .art .aold{position:absolute;inset:0;background-size:cover;background-position:center;border-radius:inherit;opacity:1;transition:opacity .55s ease,transform .55s ease;z-index:2}.mfx .art .aold.go{opacity:0;transform:scale(1.04)}
+.art.swap{animation:mswapart .5s cubic-bezier(.2,.9,.3,1)}@keyframes mswapart{from{transform:scale(.9)}}
+.mswap{animation:mswapin .42s cubic-bezier(.2,.8,.3,1)}@keyframes mswapin{from{opacity:0;transform:translateY(6px)}}
 .mbg{display:none}.island{isolation:isolate}#mfxbg{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:-1;opacity:0;transition:opacity .6s}body.mfxon #mfxbg{opacity:1}
 .mbgi{position:absolute;inset:-30%;background-size:cover;background-position:center;filter:blur(38px) saturate(1.5);opacity:.34;animation:mdrift 26s ease-in-out infinite alternate;transform-origin:40% 50%}
 .mbgg{position:absolute;inset:0;background:radial-gradient(60% 90% at 18% 50%,color-mix(in srgb,var(--m1) 38%,transparent),transparent 70%),radial-gradient(55% 80% at 85% 30%,color-mix(in srgb,var(--m2) 26%,transparent),transparent 70%),linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,.6)),linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.35));transition:background 1.2s}
@@ -500,11 +504,11 @@ body.lite .mpetal i,body.lite .mbolt i,body.lite .mdisco,body.lite .mdisco i,bod
 @keyframes msnow{to{transform:translateY(calc(100vh + 30px))}}
 @keyframes msway{from{transform:translateX(calc(var(--sw) * -1))}to{transform:translateX(var(--sw))}}
 .mflash{position:absolute;inset:0;background:radial-gradient(70% 120% at 50% 100%,color-mix(in srgb,var(--m1) 55%,transparent),transparent 70%);opacity:calc(var(--beat,0) * .55);mix-blend-mode:screen}
-#mfxbg.club .mflash{opacity:calc(var(--beat,0) * .95)}
+#mfxbg .mlay.club .mflash{opacity:calc(var(--beat,0) * .95)}
 .mviz{position:absolute;left:0;right:0;bottom:0;width:100%;height:78%;opacity:.55;mix-blend-mode:screen;-webkit-mask-image:linear-gradient(transparent,#000 25%);mask-image:linear-gradient(transparent,#000 25%)}
 .mbok i{position:absolute;bottom:-50px;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 90%,#fff),transparent 70%);opacity:var(--o);filter:blur(2px);animation:mbok var(--d) linear var(--dl) infinite}
 @keyframes mbok{0%{transform:translate(0,0) scale(.8)}50%{transform:translate(18px,-130px) scale(1.1)}100%{transform:translate(-10px,-280px) scale(.7);opacity:0}}
-.mstars{display:none}#mfxbg.dark .mstars{display:block}
+.mstars{display:none}#mfxbg .mlay.dark .mstars{display:block}
 .mstars i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;animation:mstar var(--d) ease-in-out var(--dl) infinite alternate}
 @keyframes mstar{from{opacity:.05}to{opacity:.9}}
 .mlaser{position:absolute;inset:0;mix-blend-mode:screen}
@@ -513,7 +517,7 @@ body.lite .mpetal i,body.lite .mbolt i,body.lite .mdisco,body.lite .mdisco i,bod
 .mlaser i:nth-child(3){right:30%;animation:mlas2 5.2s ease-in-out -2s infinite alternate}.mlaser i:nth-child(4){right:8%;background:linear-gradient(transparent,color-mix(in srgb,var(--m2) 85%,#fff) 60%,transparent);animation:mlas1 3.8s ease-in-out -1s infinite alternate}
 @keyframes mlas1{from{transform:rotate(-35deg)}to{transform:rotate(25deg)}}
 @keyframes mlas2{from{transform:rotate(30deg)}to{transform:rotate(-28deg)}}
-#mfxbg.club .mbgi{animation-duration:12s}
+#mfxbg .mlay.club .mbgi{animation-duration:12s}
 #mfxbg:not(.playing) .mbok i,#mfxbg:not(.playing) .mlaser i,#mfxbg:not(.playing) .msnow i,#mfxbg:not(.playing) .msnow b{animation-play-state:paused}
 #mfxbg:not(.playing) .mviz{opacity:.15}
 #mfxbg:not(.playing) .msnow i{animation-play-state:paused}

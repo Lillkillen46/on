@@ -405,3 +405,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v111 – Rätt genre på låtarna
 - **Genren hämtas från rätt låt:** bara träffar där artisten stämmer räknas. Förut kunde t.ex. en barn- eller vaggvise-version av "Boulevard of Broken Dreams" ge "Children's Music" i stället för Green Days rock. Barn-, karaoke- och träningsversioner hoppas över, och hittas inte låten används artistens egen genre.
 - **Alla vanliga genrer från Apple, Spotify och Deezer** har nu en stil. Några exempel: punk, alternativt och grunge ger rock; industrial ger metal; gospel och soundtrack ger klassiskt; easy listening och vocal ger jazz; singer/songwriter och dansband ger country; afrobeats, ska och world ger sommar; riktig barnmusik får såpbubblor.
+
+## v112 – Snabbare och mjukare låtbyten
+- **Ny låt syns snabbare:** ön kollar varje sekund medan musik spelar (förut var 2,5:e sekund). När du trycker nästa eller föregående kollar den flera gånger direkt efter, så att den nya låten dyker upp så fort Windows vet om den.
+- **Mjuka övergångar:** den nya bakgrunden tonas in medan den gamla tonas ut, det gamla omslaget tonas bort ovanpå det nya, och titel och artist glider in. Förut byggdes allt om på en gång.
+- **Inga extra omladdningar:** när omslaget eller genren kommer fram en stund efter låtbytet byts bara den delen (omslaget tonas över och bakgrunden byter stil mjukt), i stället för att hela vyn laddas om och blinkar.

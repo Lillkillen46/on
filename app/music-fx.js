@@ -16,7 +16,7 @@
   }
   function stopOwn() { try { AN.st?.getTracks().forEach(t => t.stop()); AN.ctx?.close(); } catch {} AN.an = AN.ctx = AN.st = null; }
   const analyser = () => (typeof PL === 'object' && PL?.an) || AN.an;
-  let built = '', colKey = '', M1 = '', M2 = '', LUM = .5, raf = 0, lastBeatT = 0, VZ = null, FQ = null;
+  const B = { fg: '', bg: '', art: 0, chip: '' }; let colKey = '', M1 = '', M2 = '', LUM = .5, raf = 0, lastBeatT = 0, VZ = null, FQ = null;
   const on = () => P.musicFx !== false && !document.body.classList.contains('lite');
   // bakgrunden ligger i hela ön (bakom allt innehåll), inte bara i fliken, så att inga kanter syns
   const BG = document.createElement('div'); BG.id = 'mfxbg'; document.querySelector('.island').prepend(BG);
@@ -87,7 +87,7 @@
       const a = top[0], b = top.find(k => Math.min(Math.abs(k.i - a.i), 12 - Math.abs(k.i - a.i)) >= 2) || top[1] || a;
       M1 = rgb(a); M2 = rgb(b);
       let L = 0, n = 0; for (let i = 0; i < d.length; i += 4) { L += (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255; n++; } LUM = L / n;
-      BG.classList.toggle('dark', LUM < .28); apply();
+      BG.querySelectorAll('.mlay:not(.out)').forEach(l => l.classList.toggle('dark', LUM < .28)); apply();
     };
     img.src = artUrl(m.art);
   }
@@ -98,12 +98,13 @@
     for (const x of [el, BG]) { x.style.setProperty('--m1', a); x.style.setProperty('--m2', b); }
   }
 
-  function build(m) {
+  // doBg: bygg om bakgrundslagret (tonas över), doFg: bygg om låtvyn (soft = tona/glid in i stället för att hoppa)
+  function build(m, doBg, doFg, soft) {
     const el = $('t-music'), st = pickStyle(m), xmas = st === 'xmas', summer = st === 'summer', club = st === 'club';
     el.classList.add('mfx'); el.classList.toggle('xmas', xmas); el.classList.toggle('summer', summer);
     const art = m.art ? `background-image:url(${artUrl(m.art)})` : '';
     const R = (a, b) => a + Math.random() * (b - a), N = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
-    BG.className = ['st-' + st, xmas && 'xmas', summer && 'summer', club && 'club', LUM < .28 && 'dark'].filter(Boolean).join(' ');
+    const layCls = ['mlay', 'st-' + st, xmas && 'xmas', summer && 'summer', club && 'club', LUM < .28 && 'dark'].filter(Boolean).join(' ');
     const extra = {
       // rock: glöd som stiger från botten
       rock: () => `<div class="mglow"></div><div class="mfire">${N(60, () => `<i style="left:${R(0, 100).toFixed(1)}%;--s:${R(2.5, 6).toFixed(1)}px;--d:${R(2.5, 5.5).toFixed(1)}s;--dl:-${R(0, 6).toFixed(1)}s;--x:${R(-40, 40).toFixed(0)}px"></i>`)}</div>`,
@@ -141,22 +142,39 @@
       return `<i class="z${z}" style="left:${R(-5, 100).toFixed(1)}%;--s:${s.toFixed(2)};--d:${(R(7, 11) * [1.8, 1.25, .85][z]).toFixed(1)}s;--dl:-${R(0, 14).toFixed(1)}s;--sw:${R(8, 26).toFixed(0)}px;--sd:${R(2.5, 5).toFixed(1)}s"><b></b></i>`; }).join('') : '';
     const bokeh = Array.from({ length: 16 }, (_, i) => `<i style="left:${R(0, 100).toFixed(1)}%;--s:${R(10, 46).toFixed(0)}px;--d:${R(9, 20).toFixed(1)}s;--dl:-${R(0, 20).toFixed(1)}s;--c:var(${i % 2 ? '--m1' : '--m2'});--o:${R(.15, .45).toFixed(2)}"></i>`).join('');
     const stars = Array.from({ length: 30 }, () => `<i style="left:${R(0, 100).toFixed(1)}%;top:${R(0, 85).toFixed(1)}%;--d:${R(1.5, 4).toFixed(1)}s;--dl:-${R(0, 4).toFixed(1)}s;--s:${R(1, 2.6).toFixed(1)}px"></i>`).join('');
-    BG.innerHTML = `${m.art ? `<div class="mbgi" style="${art}"></div>` : ''}<div class="mbgg"></div><div class="mflash"></div>
+    if (doBg) {
+      // nytt lager ovanpå det gamla som tonas in; det gamla tonas ut och tas bort (ingen blinkning vid låtbyte)
+      const lay = document.createElement('div'); lay.className = layCls + ' fadein';
+      lay.innerHTML = `${m.art ? `<div class="mbgi" style="${art}"></div>` : ''}<div class="mbgg"></div><div class="mflash"></div>
       ${club ? '<div class="mlaser"><i></i><i></i><i></i><i></i></div>' : ''}<div class="mstars">${stars}</div><div class="mbok">${bokeh}</div>
       ${extra}<canvas class="mviz"></canvas>${xmas ? `<div class="msnow">${snow}</div>` : ''}${summer ? '<div class="msun"></div>' : ''}`;
-    VZ = BG.querySelector('.mviz');
+      BG.querySelectorAll('.mlay').forEach(o => { o.classList.add('out'); setTimeout(() => o.remove(), 900); });
+      [...BG.children].forEach(c => { if (!c.classList.contains('mlay')) c.remove(); });
+      BG.appendChild(lay); requestAnimationFrame(() => requestAnimationFrame(() => lay.classList.remove('fadein')));
+      VZ = lay.querySelector('.mviz');
+    }
+    if (!doFg) { apply(); return; }
+    const oldArt = soft ? el.querySelector('.art')?.style.backgroundImage || '' : '';
     el.innerHTML = `<div class="mbg"></div>
-      <div class="art enter" style="${art}">${m.art ? '<i class="shine"></i>' : ic('music')}</div>
+      <div class="art ${soft ? 'swap' : 'enter'}" style="${art}">${m.art ? '<i class="shine"></i>' : ic('music')}</div>
       <div class="mus"><div class="ttw"><div class="tt" data-copysong title="Klicka för att kopiera artist och låt">${esc(m.title || 'Okänd låt')}</div></div>
         <div class="ar ell">${esc(m.artist || '')}${m.album && m.album !== m.title ? ` <span class="muted">· ${esc(m.album)}</span>` : ''}</div>
         ${P.lyrics ? '<div class="lyr ell dim"></div>' : ''}
         <div class="prog"><span class="pt0">0:00</span><div class="bar"><i></i><b class="knob"></b></div><span class="pt1"></span></div>
         <div class="ctl"><button data-mc="prev" title="Föregående">${SVG.prev}</button><button class="pp" data-mc="toggle" title="Spela/pausa"></button><button data-mc="next" title="Nästa">${SVG.next}</button>
-          <span class="meq"><i></i><i></i><i></i><i></i></span>${STYLES[st] || m.genre ? `<span class="mgen" title="${esc((m.genre ? 'Genre: ' + m.genre : 'Stil utifrån låtnamnet') + (STYLES[st] ? ' · effekter: ' + STYLES[st] : ''))}">${esc(genreLabel(m.genre) || STYLES[st])}</span>` : ''}<span class="muted mono" style="font-size:11px">${esc((m.app || '').split('!').pop().split('.')[0])}</span></div></div>`;
-    apply(); setTimeout(() => el.querySelector('.art')?.classList.remove('enter'), 700);
+          <span class="meq"><i></i><i></i><i></i><i></i></span>${chipHtml(m, st)}<span class="muted mono" style="font-size:11px">${esc((m.app || '').split('!').pop().split('.')[0])}</span></div></div>`;
+    apply(); setTimeout(() => el.querySelector('.art')?.classList.remove('enter', 'swap'), 700);
+    if (soft) { el.querySelector('.mus')?.classList.add('mswap'); if (oldArt && oldArt !== el.querySelector('.art')?.style.backgroundImage) artFade(oldArt); }
     // lång titel: rulla långsamt fram och tillbaka
     requestAnimationFrame(() => { const w = el.querySelector('.ttw'), t = el.querySelector('.tt'); if (w && t && t.scrollWidth > w.clientWidth + 4) { t.style.setProperty('--mq', `-${t.scrollWidth - w.clientWidth + 8}px`); t.classList.add('mq'); } });
   }
+  const chipHtml = (m, st) => STYLES[st] || m.genre ? `<span class="mgen" title="${esc((m.genre ? 'Genre: ' + m.genre : 'Stil utifrån låtnamnet') + (STYLES[st] ? ' · effekter: ' + STYLES[st] : ''))}">${esc(genreLabel(m.genre) || STYLES[st])}</span>` : '';
+  // gamla omslaget ligger kvar ovanpå en kort stund och tonas bort
+  function artFade(oldBg) { const a = $('t-music')?.querySelector('.art'); if (!a || !oldBg) return; const o = document.createElement('i'); o.className = 'aold'; o.style.backgroundImage = oldBg; a.appendChild(o); requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('go'))); setTimeout(() => o.remove(), 700); }
+  // bara omslaget kom fram/bytte (samma låt): tona över utan att bygga om vyn
+  function setArt(m) { const a = $('t-music')?.querySelector('.art'); if (!a) return; const old = a.style.backgroundImage;
+    a.style.backgroundImage = m.art ? `url(${artUrl(m.art)})` : ''; if (m.art && !a.querySelector('.shine')) a.innerHTML = '<i class="shine"></i>'; if (!m.art) a.innerHTML = ic('music'); artFade(old); }
+  function setChip(m, st) { const el = $('t-music'), c = el?.querySelector('.mgen'), h = chipHtml(m, st); if (c) { if (h) { c.outerHTML = h; el.querySelector('.mgen')?.classList.add('mswap'); } else c.remove(); } else if (h) el?.querySelector('.meq')?.insertAdjacentHTML('afterend', h); }
   function update(m) {
     const el = $('t-music'), pos = musicPos(), dur = m.dur || 0;
     el.classList.toggle('playing', !!m.playing); BG.classList.toggle('playing', !!m.playing);
@@ -233,15 +251,19 @@
   }
   drawMusic = function () {
     const el = $('t-music');
-    if (!on() || !music) { if (el) { el.classList.remove('mfx', 'xmas', 'summer', 'playing'); } showBg(false); built = ''; return old.apply(this, arguments); }
+    if (!on() || !music) { if (el) { el.classList.remove('mfx', 'xmas', 'summer', 'playing'); } showBg(false); B.fg = B.bg = ''; return old.apply(this, arguments); }
     showBg(true);
     colors(music);
-    const key = [music.title, music.artist, music.album, music.art ? music.art.length : 0, P.lyrics ? 1 : 0, music.genre || ''].join('|');
-    if (key !== built || !el.querySelector('.mbg')) { built = key; build(music); }
+    // tre delar byggs om var för sig: låtvyn (ny låt), omslaget (kom fram senare) och bakgrunden (stil/omslag)
+    const st = pickStyle(music), alen = music.art ? music.art.length : 0;
+    const fgKey = [music.title, music.artist, music.album, P.lyrics ? 1 : 0].join('|'), bgKey = st + '|' + alen, chipKey = st + '|' + (music.genre || '');
+    const fresh = !el.querySelector('.mbg') || fgKey !== B.fg, bgNew = bgKey !== B.bg || !BG.querySelector('.mlay');
+    if (fresh) { const soft = !!el.querySelector('.mus') && B.fg !== ''; B.fg = fgKey; B.art = alen; B.chip = chipKey; if (bgNew) B.bg = bgKey; build(music, bgNew, true, soft); }
+    else { if (bgNew) { B.bg = bgKey; build(music, true, false); } if (alen !== B.art) { B.art = alen; setArt(music); } if (chipKey !== B.chip) { B.chip = chipKey; setChip(music, st); } }
     update(music);
     if (!raf) raf = requestAnimationFrame(beatLoop);
   };
-  island.onPrefs?.(() => { built = ''; });
+  island.onPrefs?.(() => { B.fg = B.bg = ''; });
   // bakgrunden bara när musikfliken är öppen
   const _draw = draw; draw = function () { _draw.apply(this, arguments); if (tab !== 'music' || small || !music || !on()) showBg(false); };
 })();
