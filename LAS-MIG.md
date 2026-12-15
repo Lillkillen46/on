@@ -426,3 +426,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Rätt land hos Apple:** en japansk låt söks även i Apples japanska katalog, en koreansk i den koreanska och så vidare, om den inte finns i den vanliga.
 - **Bredd-varianter och japanska parenteser** hanteras: "Ｌｅｍｏｎ【MV】" matchar "Lemon", och artister som skrivs "A／B", "A、B" eller "A×B" delas upp rätt.
 - **Typsnitt och textriktning:** titel, artist och låttext använder Windows typsnitt för japanska, koreanska, kinesiska, thailändska, indiska skriftsystem och emoji. Arabiska och hebreiska skrivs från höger till vänster.
+
+## v116 – Välj varifrån låtinfo hämtas
+- Nytt val under Inställningar → Musik: **"Låtinfo från": Automatiskt, Spotify, Apple eller Deezer.** Den katalog du väljer frågas först om omslag och genre; de andra används bara om den inte hittar låten. Automatiskt är som förut (Spotify om nycklar finns, sedan Apple, sedan Deezer).
+- Spotify kräver att du har lagt in dina Spotify-nycklar längre ner på samma sida. Bara låtnamn och artist skickas, oavsett källa.

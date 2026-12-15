@@ -27,7 +27,7 @@ const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'syste
 const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
 const WIDGET_TYPES = ['pet', 'fivem', 'servers', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
-  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, devBat: true, auddToken: '', pteroUrl: '', srvAlert: true, srvBig: true, petBig: true, homeBig: true, musicBig: true, meterSrc: '', musicFx: true, musicViz: true, musicSmooth: true, musicFast: true, localUrl: 'http://127.0.0.1:1234', localModel: '', localExplain: false, localThink: true, tempOn: false, tempUrl: 'http://127.0.0.1:8085', tempCpuMax: 90, tempGpuMax: 95, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false, devbat: false, servers: false, temp: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
+  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, devBat: true, auddToken: '', pteroUrl: '', srvAlert: true, srvBig: true, petBig: true, homeBig: true, musicBig: true, meterSrc: '', musicFx: true, musicViz: true, musicSmooth: true, musicFast: true, musicSrc: 'auto', localUrl: 'http://127.0.0.1:1234', localModel: '', localExplain: false, localThink: true, tempOn: false, tempUrl: 'http://127.0.0.1:8085', tempCpuMax: 90, tempGpuMax: 95, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false, devbat: false, servers: false, temp: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
   petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, lite: 'auto', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
@@ -82,6 +82,7 @@ function setPrefs(part) {
   pick('buddy', ['', 'katt', 'spoke', 'pingvin']); pick('petVoice', ['off', 'chirp', 'soft']); prefs.petVoiceVol = Math.min(100, Math.max(5, Math.round(+prefs.petVoiceVol || 70)));
   pick('pulse', ['off', 'calm', 'beat']); pick('pulseColor', ['cover', 'theme']); pick('explainStyle', ['simple', 'tech', 'translate']);
   prefs.pulseStrength = Math.min(100, Math.max(10, Math.round(+prefs.pulseStrength || 60)));
+  prefs.musicSrc = ['auto', 'spotify', 'apple', 'deezer'].includes(prefs.musicSrc) ? prefs.musicSrc : 'auto';
   prefs.meterSrc = /^[\w{}.#\\-]{4,300}$/.test(String(prefs.meterSrc || '')) ? String(prefs.meterSrc) : '';
   prefs.vpnAdapter = String(prefs.vpnAdapter || '').slice(0, 120); prefs.netPing = Boolean(prefs.netPing); prefs.netAutoIp = Boolean(prefs.netAutoIp);
   prefs.pingHost = /^[A-Za-z0-9.:-]{1,253}$/.test(String(prefs.pingHost || '')) ? String(prefs.pingHost) : '1.1.1.1';
@@ -429,8 +430,10 @@ ipcMain.handle('spotify:save', async (_e, id, secret) => {
 });
 ipcMain.handle('spotify:clear', () => { try { fs.rmSync(spFile(), { force: true }); } catch {} spTok = null; coverCache.clear(); return true; });
 async function coverFetch(url) { const r = await net.fetch(url, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r; }
+// vilken katalog som frågas först om omslag och genre (Inställningar → Musik → "Låtinfo från"); de andra används bara som reserv
+function srcOrder() { const p = getPrefs().musicSrc; const base = ['spotify', 'apple', 'deezer']; return p && p !== 'auto' ? [p, ...base.filter(x => x !== p)] : base; }
 async function webCover(title, artist) {
-  const key = `${title}|${artist}`, c = coverCache.get(key);
+  const key = `${title}|${artist}|${getPrefs().musicSrc || 'auto'}`, c = coverCache.get(key);
   if (c && (c.b64 || Date.now() - c.at < 10 * 60000)) return c.b64 || null;
   coverCache.set(key, { b64: null, at: Date.now() });
   // YouTube i webbläsaren: titeln är ofta "Artist - Låt (Official Video)" och artisten är kanalens namn
@@ -439,22 +442,23 @@ async function webCover(title, artist) {
   const t = coverTitle(title), a = coverArtist(artist);
   const tries = [
     // 0) Spotify, om du har lagt in egna nycklar
-    async () => { const tok = spCreds() ? await spToken() : null; if (!tok) return null;
+    ['spotify', async () => { const tok = spCreds() ? await spToken() : null; if (!tok) return null;
       const q = a ? `track:${t} artist:${a}` : t;
       const r = await net.fetch('https://api.spotify.com/v1/search?type=track&limit=10&q=' + encodeURIComponent(q.slice(0, 200)), { headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(8000) });
       if (!r.ok) return null; const j = await r.json();
-      const hit = coverPick(j.tracks?.items || [], title, artist, x => [x.name, x.artists?.[0]?.name]); return hit?.album?.images?.[0]?.url; },
+      const hit = coverPick(j.tracks?.items || [], title, artist, x => [x.name, x.artists?.[0]?.name]); return hit?.album?.images?.[0]?.url; }],
     // 1) Apples öppna katalog
-    async () => { for (const cc of appleCountries(t + a)) { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=10' + cc + '&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
-        const hit = coverPick(j.results || [], title, artist, x => [x.trackName, x.artistName]); if (hit?.artworkUrl100) return hit.artworkUrl100.replace('100x100bb', '600x600bb'); } return null; },
+    ['apple', async () => { for (const cc of appleCountries(t + a)) { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=10' + cc + '&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
+        const hit = coverPick(j.results || [], title, artist, x => [x.trackName, x.artistName]); if (hit?.artworkUrl100) return hit.artworkUrl100.replace('100x100bb', '600x600bb'); } return null; }],
     // 2) Deezers öppna katalog (har ofta det som saknas hos Apple)
-    async () => { const q = a ? `artist:"${a}" track:"${t}"` : t; const j = await (await coverFetch('https://api.deezer.com/search?limit=10&q=' + encodeURIComponent(q.slice(0, 200)))).json();
-      const hit = coverPick(j.data || [], title, artist, x => [x.title, x.artist?.name]); return hit?.album?.cover_big || hit?.album?.cover_medium; },
+    ['deezer', async () => { const q = a ? `artist:"${a}" track:"${t}"` : t; const j = await (await coverFetch('https://api.deezer.com/search?limit=10&q=' + encodeURIComponent(q.slice(0, 200)))).json();
+      const hit = coverPick(j.data || [], title, artist, x => [x.title, x.artist?.name]); return hit?.album?.cover_big || hit?.album?.cover_medium; }],
     // 3) Deezer med fri sökning, om låttiteln skrivs annorlunda där
-    async () => { const j = await (await coverFetch('https://api.deezer.com/search?limit=10&q=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 200)))).json();
-      const hit = coverPick(j.data || [], title, artist, x => [x.title, x.artist?.name]); return hit?.album?.cover_big || hit?.album?.cover_medium; },
+    ['deezer', async () => { const j = await (await coverFetch('https://api.deezer.com/search?limit=10&q=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 200)))).json();
+      const hit = coverPick(j.data || [], title, artist, x => [x.title, x.artist?.name]); return hit?.album?.cover_big || hit?.album?.cover_medium; }],
   ];
-  for (const f of tries) {
+  const ord = srcOrder(); tries.sort((x, y) => ord.indexOf(x[0]) - ord.indexOf(y[0]));
+  for (const [, f] of tries) {
     try { const url = await f(); if (!url || !/^https:\/\//.test(url)) continue;
       const img = await coverFetch(url); const buf = Buffer.from(await img.arrayBuffer()); if (buf.length < 800 || buf.length > 3e6) continue;
       const b64 = buf.toString('base64'); if (coverCache.size > 300) coverCache.clear(); coverCache.set(key, { b64, at: Date.now() }); return b64;
@@ -467,7 +471,7 @@ const genreCache = new Map();
 // Genrer som oftast betyder att fel version hittats (barn-/karaoke-/träningsversioner av en känd låt).
 const GENRE_BAD = /children|kids|barn|karaoke|fitness|workout|lullab|vaggvis|tribute|baby/i;
 async function webGenre(title, artist) {
-  const key = `${title}|${artist}`; if (genreCache.has(key)) return genreCache.get(key);
+  const key = `${title}|${artist}|${getPrefs().musicSrc || 'auto'}`; if (genreCache.has(key)) return genreCache.get(key);
   const yt = /^(.+?)\s+[-–—]\s+(.+)$/.exec(String(title || ''));
   if (yt && (!artist || /vevo|topic|official|records|music|tv$/i.test(artist) || coverNorm(yt[1]).includes(coverNorm(artist)) || coverNorm(artist).includes(coverNorm(yt[1])))) { artist = yt[1]; title = yt[2]; }
   const t = coverTitle(title), a = coverArtist(artist), A = coverNorm(a), T = coverNorm(t); let g = '';
@@ -475,6 +479,7 @@ async function webGenre(title, artist) {
   const artistOk = an => { an = coverNorm(an); return A.length > 1 && an.length > 1 && (an === A || an.includes(A) || A.includes(an)); };
   const titleScore = tn => { tn = coverNorm(tn); return tn === T ? 3 : (tn.startsWith(T.slice(0, 10)) || T.startsWith(tn.slice(0, 10))) ? 2 : (T.length > 3 && (tn.includes(T) || T.includes(tn))) ? 1 : 0; };
   const pick = (list, get) => list.map(x => { const [tn, an, gn] = get(x); return { gn, s: artistOk(an) && gn && !GENRE_BAD.test(gn) ? titleScore(tn) : 0 }; }).filter(x => x.s > 0).sort((p, q) => q.s - p.s)[0]?.gn || '';
+  const steps = { spotify: [async () => {
   // 1) Spotify (om du lagt in nycklar): artistens genrer är mest detaljerade, t.ex. "pop punk", "emo rap", "hardstyle"
   try { const tok = spCreds() ? await spToken() : null;
     if (tok && A) { const H = { headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(8000) };
@@ -483,17 +488,22 @@ async function webGenre(title, artist) {
       const hit = items.filter(x => (x.artists || []).some(y => artistOk(y.name))).sort((p, q) => titleScore(q.name) - titleScore(p.name))[0];
       const id = (hit?.artists || []).find(y => artistOk(y.name))?.id;
       if (id && /^[A-Za-z0-9]{10,40}$/.test(id)) { const ar = await net.fetch('https://api.spotify.com/v1/artists/' + id, H); if (ar.ok) g = ((await ar.json()).genres || []).filter(x => !GENRE_BAD.test(x)).slice(0, 4).join(', '); } } } catch {}
+  }], apple: [async () => {
   // 2) Apple: själva låten
   if (!g && A) try { for (const cc of appleCountries(t + a)) { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=25' + cc + '&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
     g = pick(j.results || [], x => [x.trackName, x.artistName, x.primaryGenreName]); if (g) break; } } catch {}
-  // 3) Deezer: låtens album
-  if (!g && A) try { const j = await (await coverFetch('https://api.deezer.com/search?limit=25&q=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 200)))).json();
-    const hit = (j.data || []).filter(x => artistOk(x.artist?.name) && titleScore(x.title) > 0).sort((p, q) => titleScore(q.title) - titleScore(p.title))[0];
-    if (hit?.album?.id) { const al = await (await coverFetch('https://api.deezer.com/album/' + Number(hit.album.id))).json(); g = (al?.genres?.data || []).map(x => x.name).filter(x => !GENRE_BAD.test(x)).join(', '); } } catch {}
+  }, async () => {
   // 4) Apple: artistens huvudgenre (om låten inte hittades)
   if (!g && A) try { for (const cc of appleCountries(a)) { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=musicArtist&limit=10' + cc + '&term=' + encodeURIComponent(a.slice(0, 100)))).json();
     const hit = (j.results || []).find(x => coverNorm(x.artistName) === A) || (j.results || []).find(x => artistOk(x.artistName));
     if (hit?.primaryGenreName && !GENRE_BAD.test(hit.primaryGenreName)) { g = hit.primaryGenreName; break; } } } catch {}
+  }], deezer: [async () => {
+  // 3) Deezer: låtens album
+  if (!g && A) try { const j = await (await coverFetch('https://api.deezer.com/search?limit=25&q=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 200)))).json();
+    const hit = (j.data || []).filter(x => artistOk(x.artist?.name) && titleScore(x.title) > 0).sort((p, q) => titleScore(q.title) - titleScore(p.title))[0];
+    if (hit?.album?.id) { const al = await (await coverFetch('https://api.deezer.com/album/' + Number(hit.album.id))).json(); g = (al?.genres?.data || []).map(x => x.name).filter(x => !GENRE_BAD.test(x)).join(', '); } } catch {}
+  }] };
+  for (const k of srcOrder()) for (const f of steps[k]) { if (g) break; await f(); }
   g = String(g).slice(0, 120); if (genreCache.size > 400) genreCache.clear(); if (g) genreCache.set(key, g); return g;
 }
 if (process.env.ISLAND_FAKE_MUSIC) music = JSON.parse(process.env.ISLAND_FAKE_MUSIC); // bara för test

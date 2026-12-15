@@ -279,6 +279,7 @@ function draw0() {
     if (!window.MIXDEVS && !window.MIXDEVS_ASK) { window.MIXDEVS_ASK = true; island.mix('list').then(r => { if (r?.devices) { window.MIXDEVS = r.devices.map(d => ({ id: d.id, name: d.name })); draw(); } }).catch(() => {}); }
     $('p-music').innerHTML = grp('MUSIK', [
       row('Det som spelas', 'Ön läser det Windows visar i volymrutan (Spotify, webbläsare med mera) med ett fast skript: media.ps1.txt. Det kan bara spela/pausa, nästa och föregående.', ''),
+      row('Låtinfo från', 'Vilken katalog ön frågar först om omslag och genre. De andra används bara om den inte hittar låten. Spotify kräver att du lagt in dina Spotify-nycklar längre ner. Bara låtnamn och artist skickas.', seg('musicSrc', [['auto', 'Automatiskt'], ['spotify', 'Spotify'], ['apple', 'Apple'], ['deezer', 'Deezer']])),
       row('Omslag från internet', 'Om Windows inte ger någon bild letar ön i Spotify (om du lagt in nycklar nedan), Apples och Deezers kataloger. Bara låtnamn och artist skickas.', sw(P.webArt, 'data-tg="webArt"')),
       row('Låttext', 'Raden som sjungs, i musikfliken och om du vill i den ihopfällda ön. Bara låtens namn, artist och längd skickas till lrclib.net.', sw(P.lyrics, 'data-tg="lyrics"')),
       row('Färg från musiken', 'Glöden tar färgen från skivomslaget.', sw(P.musicColor, 'data-tg="musicColor"')),
