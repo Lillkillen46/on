@@ -410,3 +410,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Ny låt syns snabbare:** ön kollar varje sekund medan musik spelar (förut var 2,5:e sekund). När du trycker nästa eller föregående kollar den flera gånger direkt efter, så att den nya låten dyker upp så fort Windows vet om den.
 - **Mjuka övergångar:** den nya bakgrunden tonas in medan den gamla tonas ut, det gamla omslaget tonas bort ovanpå det nya, och titel och artist glider in. Förut byggdes allt om på en gång.
 - **Inga extra omladdningar:** när omslaget eller genren kommer fram en stund efter låtbytet byts bara den delen (omslaget tonas över och bakgrunden byter stil mjukt), i stället för att hela vyn laddas om och blinkar.
+
+## v113 – Stäng av mjuka låtbyten och snabb låtkoll
+- Två nya reglage under Inställningar → Musik:
+  - **Mjuka låtbyten:** av betyder att bakgrund, omslag och text byts direkt utan övertoning.
+  - **Snabb låtkoll:** av betyder att ön kollar efter ny låt var 2,5:e sekund i stället för varje sekund, och inte extra direkt efter nästa/föregående. Det blir lite mindre arbete för datorn.

@@ -462,7 +462,7 @@ body.lite .mfire i,body.lite .mring i,body.lite .mconf i,body.lite .mheart i,bod
 @keyframes mspot{from{transform:rotate(-25deg)}to{transform:rotate(25deg)}}
 body.lite .mpetal i,body.lite .mbolt i,body.lite .mdisco,body.lite .mdisco i,body.lite .mfly i,body.lite .mspot{animation:none}
 .mbub{position:absolute;inset:0;overflow:hidden}.mbub i{position:absolute;bottom:-30px;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.7),rgba(255,255,255,.05) 40%,rgba(150,200,255,.2) 70%,rgba(255,150,220,.4));border:1px solid rgba(255,255,255,.35);animation:mheart var(--d) ease-in-out var(--dl) infinite}body.lite .mbub i{animation:none}
-.mlay{position:absolute;inset:0;transition:opacity .75s ease}.mlay.fadein,.mlay.out{opacity:0}
+.mlay{position:absolute;inset:0;transition:opacity .75s ease}body.nosmooth .mlay{transition:none}body.nosmooth .art.enter,body.nosmooth .mswap{animation:none}.mlay.fadein,.mlay.out{opacity:0}
 .mfx .art .aold{position:absolute;inset:0;background-size:cover;background-position:center;border-radius:inherit;opacity:1;transition:opacity .55s ease,transform .55s ease;z-index:2}.mfx .art .aold.go{opacity:0;transform:scale(1.04)}
 .art.swap{animation:mswapart .5s cubic-bezier(.2,.9,.3,1)}@keyframes mswapart{from{transform:scale(.9)}}
 .mswap{animation:mswapin .42s cubic-bezier(.2,.8,.3,1)}@keyframes mswapin{from{opacity:0;transform:translateY(6px)}}

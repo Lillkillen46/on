@@ -170,7 +170,7 @@
   }
   const chipHtml = (m, st) => STYLES[st] || m.genre ? `<span class="mgen" title="${esc((m.genre ? 'Genre: ' + m.genre : 'Stil utifrån låtnamnet') + (STYLES[st] ? ' · effekter: ' + STYLES[st] : ''))}">${esc(genreLabel(m.genre) || STYLES[st])}</span>` : '';
   // gamla omslaget ligger kvar ovanpå en kort stund och tonas bort
-  function artFade(oldBg) { const a = $('t-music')?.querySelector('.art'); if (!a || !oldBg) return; const o = document.createElement('i'); o.className = 'aold'; o.style.backgroundImage = oldBg; a.appendChild(o); requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('go'))); setTimeout(() => o.remove(), 700); }
+  function artFade(oldBg) { if (P.musicSmooth === false) return; const a = $('t-music')?.querySelector('.art'); if (!a || !oldBg) return; const o = document.createElement('i'); o.className = 'aold'; o.style.backgroundImage = oldBg; a.appendChild(o); requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('go'))); setTimeout(() => o.remove(), 700); }
   // bara omslaget kom fram/bytte (samma låt): tona över utan att bygga om vyn
   function setArt(m) { const a = $('t-music')?.querySelector('.art'); if (!a) return; const old = a.style.backgroundImage;
     a.style.backgroundImage = m.art ? `url(${artUrl(m.art)})` : ''; if (m.art && !a.querySelector('.shine')) a.innerHTML = '<i class="shine"></i>'; if (!m.art) a.innerHTML = ic('music'); artFade(old); }
@@ -258,7 +258,8 @@
     const st = pickStyle(music), alen = music.art ? music.art.length : 0;
     const fgKey = [music.title, music.artist, music.album, P.lyrics ? 1 : 0].join('|'), bgKey = st + '|' + alen, chipKey = st + '|' + (music.genre || '');
     const fresh = !el.querySelector('.mbg') || fgKey !== B.fg, bgNew = bgKey !== B.bg || !BG.querySelector('.mlay');
-    if (fresh) { const soft = !!el.querySelector('.mus') && B.fg !== ''; B.fg = fgKey; B.art = alen; B.chip = chipKey; if (bgNew) B.bg = bgKey; build(music, bgNew, true, soft); }
+    document.body.classList.toggle('nosmooth', P.musicSmooth === false);
+    if (fresh) { const soft = P.musicSmooth !== false && !!el.querySelector('.mus') && B.fg !== ''; B.fg = fgKey; B.art = alen; B.chip = chipKey; if (bgNew) B.bg = bgKey; build(music, bgNew, true, soft); }
     else { if (bgNew) { B.bg = bgKey; build(music, true, false); } if (alen !== B.art) { B.art = alen; setArt(music); } if (chipKey !== B.chip) { B.chip = chipKey; setChip(music, st); } }
     update(music);
     if (!raf) raf = requestAnimationFrame(beatLoop);
