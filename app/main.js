@@ -387,10 +387,18 @@ every(() => pollMusic(), 2500, 4000);
 every(() => music?.playing && getPrefs().musicFast !== false ? pollMusic() : null, 400, 1000);
 // omslag från Apples öppna katalog (itunes.apple.com) när Windows inte ger någon bild. Bara låtnamn + artist skickas.
 const coverCache = new Map(); // nyckel -> { b64, at } (misslyckade försök glöms efter 10 min)
-const coverNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// jämför titlar/artister i alla skriftsystem (japanska, koreanska, kinesiska, arabiska, kyrilliska …): bokstäver och siffror behålls,
+// bredd-varianter (ＡＢＣ, ｶﾀｶﾅ) görs normala och accenter/tecken-tillägg tas bort på båda sidor
+const coverNorm = s => String(s || '').normalize('NFKC').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// vilket lands katalog hos Apple som har låten om titeln är skriven på ett annat skriftsystem (förvalet är USA:s)
+const appleCountries = s => { s = String(s || ''); const c = [];
+  if (/[぀-ヿㇰ-ㇿ]/.test(s)) c.push('jp'); if (/[가-힯ᄀ-ᇿ]/.test(s)) c.push('kr');
+  if (/[一-鿿]/.test(s) && !c.length) c.push('tw', 'jp'); if (/[฀-๿]/.test(s)) c.push('th'); if (/[Ѐ-ӿ]/.test(s)) c.push('ru');
+  if (/[؀-ۿ]/.test(s)) c.push('ae'); if (/[֐-׿]/.test(s)) c.push('il'); if (/[ऀ-ॿ]/.test(s)) c.push('in'); if (/[Ͱ-Ͽ]/.test(s)) c.push('gr');
+  return ['', ...c].map(x => x ? '&country=' + x : ''); };
 // "Låt (feat. X) - Remastered 2011" -> "Låt", "A, B & C" -> "A"
-const coverTitle = t => String(t || '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/\s+(feat|ft)\.?\s.*$/i, '').trim() || String(t || '').trim();
-const coverArtist = a => String(a || '').split(/\s*(?:,|&|;|\/|\sx\s|\sfeat\.?\s|\sft\.?\s|\soch\s|\sand\s)\s*/i)[0].trim();
+const coverTitle = t => String(t || '').replace(/\s*[【〔（［][^】〕）］]*[】〕）］]/g, '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/\s+(feat|ft)\.?\s.*$/i, '').trim() || String(t || '').trim();
+const coverArtist = a => String(a || '').split(/\s*(?:,|&|;|\/|／|、|，|＆|×|\sx\s|\sfeat\.?\s|\sft\.?\s|\soch\s|\sand\s)\s*/i)[0].trim();
 function coverPick(list, title, artist, get) {
   const T = coverNorm(coverTitle(title)), A = coverNorm(coverArtist(artist));
   const score = x => { const [tn, an] = get(x).map(coverNorm); let s = 0;
@@ -437,8 +445,8 @@ async function webCover(title, artist) {
       if (!r.ok) return null; const j = await r.json();
       const hit = coverPick(j.tracks?.items || [], title, artist, x => [x.name, x.artists?.[0]?.name]); return hit?.album?.images?.[0]?.url; },
     // 1) Apples öppna katalog
-    async () => { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=10&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
-      const hit = coverPick(j.results || [], title, artist, x => [x.trackName, x.artistName]); return hit?.artworkUrl100?.replace('100x100bb', '600x600bb'); },
+    async () => { for (const cc of appleCountries(t + a)) { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=10' + cc + '&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
+        const hit = coverPick(j.results || [], title, artist, x => [x.trackName, x.artistName]); if (hit?.artworkUrl100) return hit.artworkUrl100.replace('100x100bb', '600x600bb'); } return null; },
     // 2) Deezers öppna katalog (har ofta det som saknas hos Apple)
     async () => { const q = a ? `artist:"${a}" track:"${t}"` : t; const j = await (await coverFetch('https://api.deezer.com/search?limit=10&q=' + encodeURIComponent(q.slice(0, 200)))).json();
       const hit = coverPick(j.data || [], title, artist, x => [x.title, x.artist?.name]); return hit?.album?.cover_big || hit?.album?.cover_medium; },
@@ -476,16 +484,16 @@ async function webGenre(title, artist) {
       const id = (hit?.artists || []).find(y => artistOk(y.name))?.id;
       if (id && /^[A-Za-z0-9]{10,40}$/.test(id)) { const ar = await net.fetch('https://api.spotify.com/v1/artists/' + id, H); if (ar.ok) g = ((await ar.json()).genres || []).filter(x => !GENRE_BAD.test(x)).slice(0, 4).join(', '); } } } catch {}
   // 2) Apple: själva låten
-  if (!g && A) try { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=25&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
-    g = pick(j.results || [], x => [x.trackName, x.artistName, x.primaryGenreName]); } catch {}
+  if (!g && A) try { for (const cc of appleCountries(t + a)) { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=song&limit=25' + cc + '&term=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 150)))).json();
+    g = pick(j.results || [], x => [x.trackName, x.artistName, x.primaryGenreName]); if (g) break; } } catch {}
   // 3) Deezer: låtens album
   if (!g && A) try { const j = await (await coverFetch('https://api.deezer.com/search?limit=25&q=' + encodeURIComponent(`${a} ${t}`.trim().slice(0, 200)))).json();
     const hit = (j.data || []).filter(x => artistOk(x.artist?.name) && titleScore(x.title) > 0).sort((p, q) => titleScore(q.title) - titleScore(p.title))[0];
     if (hit?.album?.id) { const al = await (await coverFetch('https://api.deezer.com/album/' + Number(hit.album.id))).json(); g = (al?.genres?.data || []).map(x => x.name).filter(x => !GENRE_BAD.test(x)).join(', '); } } catch {}
   // 4) Apple: artistens huvudgenre (om låten inte hittades)
-  if (!g && A) try { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=musicArtist&limit=10&term=' + encodeURIComponent(a.slice(0, 100)))).json();
+  if (!g && A) try { for (const cc of appleCountries(a)) { const j = await (await coverFetch('https://itunes.apple.com/search?media=music&entity=musicArtist&limit=10' + cc + '&term=' + encodeURIComponent(a.slice(0, 100)))).json();
     const hit = (j.results || []).find(x => coverNorm(x.artistName) === A) || (j.results || []).find(x => artistOk(x.artistName));
-    if (hit?.primaryGenreName && !GENRE_BAD.test(hit.primaryGenreName)) g = hit.primaryGenreName; } catch {}
+    if (hit?.primaryGenreName && !GENRE_BAD.test(hit.primaryGenreName)) { g = hit.primaryGenreName; break; } } } catch {}
   g = String(g).slice(0, 120); if (genreCache.size > 400) genreCache.clear(); if (g) genreCache.set(key, g); return g;
 }
 if (process.env.ISLAND_FAKE_MUSIC) music = JSON.parse(process.env.ISLAND_FAKE_MUSIC); // bara för test

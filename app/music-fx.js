@@ -157,9 +157,9 @@
     const oldArt = soft ? el.querySelector('.art')?.style.backgroundImage || '' : '';
     el.innerHTML = `<div class="mbg"></div>
       <div class="art ${soft ? 'swap' : 'enter'}" style="${art}">${m.art ? '<i class="shine"></i>' : ic('music')}</div>
-      <div class="mus"><div class="ttw"><div class="tt" data-copysong title="Klicka för att kopiera artist och låt">${esc(m.title || 'Okänd låt')}</div></div>
-        <div class="ar ell">${esc(m.artist || '')}${m.album && m.album !== m.title ? ` <span class="muted">· ${esc(m.album)}</span>` : ''}</div>
-        ${P.lyrics ? '<div class="lyr ell dim"></div>' : ''}
+      <div class="mus"><div class="ttw"><div class="tt" dir="auto" data-copysong title="Klicka för att kopiera artist och låt">${esc(m.title || 'Okänd låt')}</div></div>
+        <div class="ar ell" dir="auto">${esc(m.artist || '')}${m.album && m.album !== m.title ? ` <span class="muted">· ${esc(m.album)}</span>` : ''}</div>
+        ${P.lyrics ? '<div class="lyr ell dim" dir="auto"></div>' : ''}
         <div class="prog"><span class="pt0">0:00</span><div class="bar"><i></i><b class="knob"></b></div><span class="pt1"></span></div>
         <div class="ctl"><button data-mc="prev" title="Föregående">${SVG.prev}</button><button class="pp" data-mc="toggle" title="Spela/pausa"></button><button data-mc="next" title="Nästa">${SVG.next}</button>
           <span class="meq"><i></i><i></i><i></i><i></i></span>${chipHtml(m, st)}<span class="muted mono" style="font-size:11px">${esc((m.app || '').split('!').pop().split('.')[0])}</span></div></div>`;

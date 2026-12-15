@@ -420,3 +420,9 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Medan musik spelar kollar ön efter ny låt ungefär 2,5 gånger i sekunden (förut en gång i sekunden; en gång i sekunden på svag dator). Varje koll är liten, och omslaget skickas bara när det ändras.
 - Ön ritas bara om när något faktiskt har ändrats (ny låt, paus, omslag, genre), så de tätare kollarna ger inte mer arbete för datorn.
 - Går att stänga av med "Snabb låtkoll" under Inställningar → Musik.
+
+## v115 – Alla språk i musikfliken
+- **Omslag och genre hittas för låtar på alla språk:** japanska, koreanska, kinesiska, ryska, arabiska, thailändska, hebreiska, hindi, grekiska och så vidare. Förut tog ön bort allt som inte var a–z när den jämförde titlar, så t.ex. "夜に駆ける" blev tom och matchade ingenting.
+- **Rätt land hos Apple:** en japansk låt söks även i Apples japanska katalog, en koreansk i den koreanska och så vidare, om den inte finns i den vanliga.
+- **Bredd-varianter och japanska parenteser** hanteras: "Ｌｅｍｏｎ【MV】" matchar "Lemon", och artister som skrivs "A／B", "A、B" eller "A×B" delas upp rätt.
+- **Typsnitt och textriktning:** titel, artist och låttext använder Windows typsnitt för japanska, koreanska, kinesiska, thailändska, indiska skriftsystem och emoji. Arabiska och hebreiska skrivs från höger till vänster.
