@@ -373,11 +373,18 @@ async function pollMusic(cmd = 'state') {
     if (!music.art && getPrefs().webArt !== false && music.title) webCover(music.title, music.artist).then(a => { if (a && music && music.title === r.title && !music.art) { music.art = a; music.webArt = true; send('music', music); } });
     if (music.genre === undefined && getPrefs().webArt !== false && getPrefs().musicFx !== false && music.title) { music.genre = ''; webGenre(music.title, music.artist).then(g => { if (g && music && music.title === r.title && music.artist === r.artist) { music.genre = g; send('music', music); } }); }
   }
-  send('music', music); return music;
+  // skicka bara vidare när något har ändrats (ny låt, paus, omslag, genre eller om tiden hoppat), annars ritas ön om i onödan
+  const sig = music ? [music.title, music.artist, music.album, music.app, music.playing, music.art ? music.art.length : 0, music.genre || ''].join('|') : 'none';
+  const exp = music && lastSent.m ? lastSent.pos + (music.playing ? (Date.now() - lastSent.t) / 1000 : 0) : 0;
+  if (cmd !== 'state' || sig !== lastSent.sig || !music || Math.abs((music.pos || 0) - exp) > 1.5 || Date.now() - lastSent.t > 5000) {
+    lastSent = { sig, pos: music?.pos || 0, t: Date.now(), m: !!music }; send('music', music);
+  }
+  return music;
 }
+let lastSent = { sig: '', pos: 0, t: 0, m: false };
 every(() => pollMusic(), 2500, 4000);
-// snabbare när något spelar, så att en ny låt syns direkt (1 s i stället för 2,5)
-every(() => music?.playing && getPrefs().musicFast !== false ? pollMusic() : null, 1000, 2500);
+// snabbare när något spelar, så att en ny låt syns nästan direkt (0,4 s; 1 s på svag dator). Varje koll är liten: omslaget skickas bara när det ändras.
+every(() => music?.playing && getPrefs().musicFast !== false ? pollMusic() : null, 400, 1000);
 // omslag från Apples öppna katalog (itunes.apple.com) när Windows inte ger någon bild. Bara låtnamn + artist skickas.
 const coverCache = new Map(); // nyckel -> { b64, at } (misslyckade försök glöms efter 10 min)
 const coverNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');

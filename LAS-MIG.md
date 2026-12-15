@@ -415,3 +415,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - Två nya reglage under Inställningar → Musik:
   - **Mjuka låtbyten:** av betyder att bakgrund, omslag och text byts direkt utan övertoning.
   - **Snabb låtkoll:** av betyder att ön kollar efter ny låt var 2,5:e sekund i stället för varje sekund, och inte extra direkt efter nästa/föregående. Det blir lite mindre arbete för datorn.
+
+## v114 – Ny låt syns nästan direkt
+- Medan musik spelar kollar ön efter ny låt ungefär 2,5 gånger i sekunden (förut en gång i sekunden; en gång i sekunden på svag dator). Varje koll är liten, och omslaget skickas bara när det ändras.
+- Ön ritas bara om när något faktiskt har ändrats (ny låt, paus, omslag, genre), så de tätare kollarna ger inte mer arbete för datorn.
+- Går att stänga av med "Snabb låtkoll" under Inställningar → Musik.

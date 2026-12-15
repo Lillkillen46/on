@@ -339,7 +339,7 @@ function draw0() {
     $('p-music').insertAdjacentHTML('beforeend', grp('PREMIUMVY', [
       row('Effekter i musikfliken', 'Suddigt omslag i bakgrunden, färger från omslaget, svävande ljus, blixtar i takt, stjärnor på mörka omslag, laserstrålar i klubb- och festlåtar, snö i jullåtar och sol i sommarlåtar.', sw(P.musicFx !== false, 'data-tg2="musicFx"')),
       row('Mjuka låtbyten', 'Bakgrund och omslag tonas över och texten glider in när låten byts. Av: allt byts direkt.', sw(P.musicSmooth !== false, 'data-tg2="musicSmooth"')),
-      row('Snabb låtkoll', 'Kollar efter ny låt varje sekund medan musik spelar (och direkt efter nästa/föregående). Av: var 2,5:e sekund, lite mindre arbete för datorn.', sw(P.musicFast !== false, 'data-tg2="musicFast"')),
+      row('Snabb låtkoll', 'Kollar efter ny låt flera gånger i sekunden medan musik spelar (och direkt efter nästa/föregående), så att ny låt syns nästan direkt. Av: var 2,5:e sekund, lite mindre arbete för datorn.', sw(P.musicFast !== false, 'data-tg2="musicFast"')),
       row('Ljudstaplar', 'Staplar längst ner som rör sig med musiken (riktiga frekvenser när Musikpuls är på "I takt").', sw(P.musicViz !== false, 'data-tg2="musicViz"')),
     ]));
     $('p-music').insertAdjacentHTML('beforeend', grp('OMSLAG FRÅN SPOTIFY (VALFRITT)', [
