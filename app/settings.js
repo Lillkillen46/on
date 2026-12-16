@@ -278,9 +278,9 @@ function draw0() {
   if (page === 'music') {
     if (!window.MIXDEVS && !window.MIXDEVS_ASK) { window.MIXDEVS_ASK = true; island.mix('list').then(r => { if (r?.devices) { window.MIXDEVS = r.devices.map(d => ({ id: d.id, name: d.name })); draw(); } }).catch(() => {}); }
     $('p-music').innerHTML = grp('MUSIK', [
-      row('Det som spelas', 'Ön läser det Windows visar i volymrutan (Spotify, webbläsare med mera) med ett fast skript: media.ps1.txt. Det kan bara spela/pausa, nästa och föregående.', ''),
-      row('Låtinfo från', 'Vilken katalog ön frågar först om omslag och genre. De andra används bara om den inte hittar låten. Spotify kräver att du lagt in dina Spotify-nycklar längre ner. Bara låtnamn och artist skickas.', seg('musicSrc', [['auto', 'Automatiskt'], ['spotify', 'Spotify'], ['apple', 'Apple'], ['deezer', 'Deezer']])),
-      row('Omslag från internet', 'Om Windows inte ger någon bild letar ön i Spotify (om du lagt in nycklar nedan), Apples och Deezers kataloger. Bara låtnamn och artist skickas.', sw(P.webArt, 'data-tg="webArt"')),
+      row('Det som spelas', 'Läses direkt från datorn, från det Windows visar i volymrutan (Spotify, webbläsare med mera): titel, artist, album, omslag och om det spelar. Inget konto eller några nycklar behövs. Skriptet media.ps1.txt kan bara läsa och spela/pausa, nästa och föregående.', ''),
+      row('Låtinfo från', 'Vilken katalog ön frågar först om omslag och genre. De andra används bara om den inte hittar låten. Spotify kräver nycklar (valfritt, under Avancerat längst ner); Apple och Deezer fungerar utan konto. Bara låtnamn och artist skickas.', seg('musicSrc', [['auto', 'Automatiskt'], ['spotify', 'Spotify'], ['apple', 'Apple'], ['deezer', 'Deezer']])),
+      row('Omslag från internet', 'Om Windows inte ger någon bild letar ön i Apples och Deezers öppna kataloger (inget konto behövs), och i Spotify om du lagt in nycklar under Avancerat. Genren till musikvyns effekter hämtas samma väg. Bara låtnamn och artist skickas.', sw(P.webArt, 'data-tg="webArt"')),
       row('Låttext', 'Raden som sjungs, i musikfliken och om du vill i den ihopfällda ön. Bara låtens namn, artist och längd skickas till lrclib.net.', sw(P.lyrics, 'data-tg="lyrics"')),
       row('Färg från musiken', 'Glöden tar färgen från skivomslaget.', sw(P.musicColor, 'data-tg="musicColor"')),
     ]);
@@ -343,7 +343,10 @@ function draw0() {
       row('Snabb låtkoll', 'Kollar efter ny låt flera gånger i sekunden medan musik spelar (och direkt efter nästa/föregående), så att ny låt syns nästan direkt. Av: var 2,5:e sekund, lite mindre arbete för datorn.', sw(P.musicFast !== false, 'data-tg2="musicFast"')),
       row('Ljudstaplar', 'Staplar längst ner som rör sig med musiken (riktiga frekvenser när Musikpuls är på "I takt").', sw(P.musicViz !== false, 'data-tg2="musicViz"')),
     ]));
-    $('p-music').insertAdjacentHTML('beforeend', grp('OMSLAG FRÅN SPOTIFY (VALFRITT)', [
+    // Spotify-nycklar ligger hopfällt: de behövs inte, allt det viktiga läses direkt från datorn
+    $('p-music').insertAdjacentHTML('beforeend', `<details class="adv" id="spAdv" ${window.SPOPEN || SPMSG ? 'open' : ''}><summary><b>Avancerat (valfritt): Spotify-nycklar</b>${SPHAS ? ' <span style="color:#3ddc97">· sparade ✓</span>' : ''}<span class="d">Behövs inte. Ger lite mer detaljerade genrer (t.ex. "emo rap" i stället för "Alternative") och fler omslag i ovanliga fall.</span></summary></details>`);
+    $('spAdv').addEventListener('toggle', e => { window.SPOPEN = e.target.open; });
+    $('spAdv').insertAdjacentHTML('beforeend', grp('SPOTIFY-NYCKLAR', [
       row('Så gör du', 'Gå till <b>developer.spotify.com/dashboard</b>, logga in och tryck <b>Create app</b>. Skriv valfritt namn, och som Redirect URI <span class="mono">http://127.0.0.1:8888/callback</span> (används inte). Bocka i <b>Web API</b> och spara. Öppna appen → <b>Settings</b> och kopiera Client ID och Client Secret hit. Spotify kräver Premium för egna utvecklarappar.', '<button class="btn" data-act="spopen">Öppna Spotify för utvecklare</button>'),
       row('Client ID', SPHAS ? '<span style="color:#3ddc97">Sparad ✓</span> Ön söker omslag i Spotify först.' : '', `<input type="text" id="spId" placeholder="${SPHAS ? 'Sparad' : '32 tecken'}" style="width:230px" autocomplete="off">`),
       row('Client Secret', SPMSG ? `<span style="color:#ff8a8a">${esc(SPMSG)}</span>` : 'Sparas krypterad på datorn och skickas bara till Spotify.', `<div class="sws"><input type="password" id="spSecret" placeholder="32 tecken" style="width:170px" autocomplete="off"><button class="btn" data-act="spsave">Spara</button>${SPHAS ? '<button class="btn g" data-act="spclear">Ta bort</button>' : ''}</div>`),

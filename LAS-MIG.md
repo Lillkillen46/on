@@ -430,3 +430,7 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v116 – Välj varifrån låtinfo hämtas
 - Nytt val under Inställningar → Musik: **"Låtinfo från": Automatiskt, Spotify, Apple eller Deezer.** Den katalog du väljer frågas först om omslag och genre; de andra används bara om den inte hittar låten. Automatiskt är som förut (Spotify om nycklar finns, sedan Apple, sedan Deezer).
 - Spotify kräver att du har lagt in dina Spotify-nycklar längre ner på samma sida. Bara låtnamn och artist skickas, oavsett källa.
+
+## v117 – Spotify-nycklarna är hopfällda och valfria
+- Spotify-nycklarna ligger nu i en hopfälld ruta längst ner under Inställningar → Musik: **"Avancerat (valfritt): Spotify-nycklar"**. De behövs inte: låten, artisten, omslaget och om det spelar läses direkt från datorn (från Windows), och omslag eller genre som saknas hämtas från Apple och Deezer utan konto.
+- Texterna på Musik-sidan säger nu tydligt vad som läses från datorn och vad som hämtas från nätet.
