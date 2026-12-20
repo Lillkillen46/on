@@ -243,7 +243,11 @@ function draw0() {
       <div class="sws"><button class="btn g" data-mv="pillOrder:${k}:-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn g" data-mv="pillOrder:${k}:1" ${i === P.pillOrder.length - 1 ? 'disabled' : ''}>↓</button></div></div>`).join('')}</div>`;
   }
   if (page === 'general') {
-    $('p-general').innerHTML = grp('BETEENDE', [
+    $('p-general').innerHTML = grp('LAPTOPLÄGE', [
+      row('Laptopläge', 'Stänger av det som drar mest ström och processor: alla animationer, musikvyns effekter och ljudstaplar, pulsen till musiken, mjuka låtbyten och den snabba låtkollen, väderanimationen, konfetti och temperaturkollen. Dina egna val ändras inte, de kommer tillbaka när läget är av. "Bara på batteri" slår på det automatiskt när laddaren dras ur.'
+        + (P.laptopActive ? '<br><span style="color:#3ddc97">● Laptopläget är aktivt just nu</span>' : P.laptop === 'battery' ? '<br><span class="d">Väntar: datorn går på laddaren</span>' : ''),
+        seg('laptop', [['off', 'Av'], ['on', 'På'], ['battery', 'Bara på batteri']])),
+    ]) + grp('BETEENDE', [
       row('Hastighet', 'Hur snabbt ön öppnas, stängs och animeras.', seg('speed', [['fast', 'Snabb'], ['normal', 'Normal']])),
       row('Konfetti', 'När Claude är klar med ett jobb och när fokustimern är slut.', sw(P.confetti, 'data-tg="confetti"')),
     ]) + grp('LJUD', [
@@ -278,7 +282,7 @@ function draw0() {
   }
   if (page === 'music') {
     if (!window.MIXDEVS && !window.MIXDEVS_ASK) { window.MIXDEVS_ASK = true; island.mix('list').then(r => { if (r?.devices) { window.MIXDEVS = r.devices.map(d => ({ id: d.id, name: d.name })); draw(); } }).catch(() => {}); }
-    $('p-music').innerHTML = grp('MUSIK', [
+    $('p-music').innerHTML = (P.laptopActive ? '<p class="sub" style="color:#f0b35a">Laptopläget är på: effekter, ljudstaplar, puls, mjuka låtbyten och snabb låtkoll är avstängda. Stäng av det under Allmänt för att ändra dem.</p>' : '') + grp('MUSIK', [
       row('Det som spelas', 'Läses direkt från datorn, från det Windows visar i volymrutan (Spotify, webbläsare med mera): titel, artist, album, omslag och om det spelar. Inget konto eller några nycklar behövs. Skriptet media.ps1.txt kan bara läsa och spela/pausa, nästa och föregående.', ''),
       row('Låtinfo från', 'Vilken katalog ön frågar först om omslag och genre. De andra används bara om den inte hittar låten. Spotify kräver nycklar (valfritt, under Avancerat längst ner); Apple och Deezer fungerar utan konto. Bara låtnamn och artist skickas.', seg('musicSrc', [['auto', 'Automatiskt'], ['spotify', 'Spotify'], ['apple', 'Apple'], ['deezer', 'Deezer']])),
       row('Omslag från internet', 'Om Windows inte ger någon bild letar ön i Apples och Deezers öppna kataloger (inget konto behövs), och i Spotify om du lagt in nycklar under Avancerat. Genren till musikvyns effekter hämtas samma väg. Bara låtnamn och artist skickas.', sw(P.webArt, 'data-tg="webArt"')),

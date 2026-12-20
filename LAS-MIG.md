@@ -448,3 +448,8 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 - **Fungerar inte (än) på Linux:** Bluetooth-koppling till telefonen (wifi fungerar), fönsterlayouter och diskstädning.
 - **KDE Plasma i Wayland:** för att kortkommandona ska fungera när andra program har fokus: Systeminställningar → Säkerhet och integritet → Stöd för äldre X11-program → Alltid.
 - Windows: inga ändringar i hur ön fungerar.
+
+## v119 – Laptopläge
+- Nytt under Inställningar → Allmänt: **Laptopläge** (Av / På / Bara på batteri), och som bock i ikonens meny i systemfältet.
+- Stänger av det som drar mest ström och processor: alla animationer (sparläge), musikvyns effekter och ljudstaplar, pulsen till musiken, mjuka låtbyten och snabb låtkoll, väderanimationen, konfetti och temperaturkollen. Ön kollar också saker mer sällan.
+- Dina egna inställningar ändras inte; allt kommer tillbaka när laptopläget stängs av eller laddaren kopplas i ("Bara på batteri").

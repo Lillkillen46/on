@@ -16,7 +16,7 @@ function logw(tag, msg) { try { const f = path.join(app.getPath('userData'), 'lo
   fs.appendFileSync(f, `${new Date().toISOString()} [${tag}] ${String(msg).replace(/rcon \S+/gi, 'rcon ***').slice(0, 2000)}\n`); } catch {} }
 // ---- sparläge: Auto slår på för datorer med få kärnor eller lite minne ----
 const WEAK = os.cpus().length <= 2 || os.totalmem() <= 4.6e9 || (os.cpus().length <= 4 && os.totalmem() <= 8.6e9);
-const lite = () => { const l = (prefs || {}).lite || 'auto'; return l === 'on' || (l === 'auto' && WEAK); };
+const lite = () => { if (prefs && laptopNow()) return true; const l = (prefs || {}).lite || 'auto'; return l === 'on' || (l === 'auto' && WEAK); };
 const every = (fn, ms, liteMs) => { const run = async () => { try { await fn(); } catch {} setTimeout(run, lite() ? liteMs : ms); }; setTimeout(run, ms); };
 process.on('uncaughtException', e => logw('fel', e.stack || e.message));
 process.on('unhandledRejection', e => logw('fel', (e && (e.stack || e.message)) || e));
@@ -34,7 +34,7 @@ const ALL_CARDS = ['claude', 'music', 'focus', 'mail', 'next', 'weather', 'syste
 const PRESETS = { compact: { width: 520, height: 205, scale: 87 }, normal: { width: 600, height: 236, scale: 100 }, large: { width: 700, height: 275, scale: 117 } };
 const WIDGET_TYPES = ['pet', 'fivem', 'servers', 'quote', 'stats', 'clock', 'music', 'claude', 'focus', 'mail', 'weather', 'next', 'system', 'note', 'apps'];
 const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w: 2 }, { t: 'claude', w: 1 }, { t: 'focus', w: 1 }], widgetRows: 1, width: 520, height: 205, scale: 87, pillH: 28, clockSize: 96, navSize: 'normal', cardRadius: 16, glow: 55, bgMode: 'solid', bg: '#000000', bg2: '#1a1030', textColor: '#f2f2f5', apps: [], homeDock: true, home: 'widgets', clockFont: 'display', clockWeight: 800, clockColor: '#ffffff', clockGrad: '', cards: ['claude', 'music', 'mail'], tabs: ALL_TABS, pillOrder: ALL_PILL, tabColors: {}, radius: 30, border: false, uiFont: 'segoe', size: 'compact', style: 'attached', glass: 0, musicColor: true, open: 'hover', display: 'main', clock: 'auto', speed: 'fast', sound: true, volume: 70, pack: 'classic', confetti: true, autostart: false,
-  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, devBat: true, auddToken: '', pteroUrl: '', srvAlert: true, srvBig: true, petBig: true, homeBig: true, musicBig: true, meterSrc: '', musicFx: true, musicViz: true, musicSmooth: true, musicFast: true, musicSrc: 'auto', localUrl: 'http://127.0.0.1:1234', localModel: '', localExplain: false, localThink: true, tempOn: false, tempUrl: 'http://127.0.0.1:8085', tempCpuMax: 90, tempGpuMax: 95, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false, devbat: false, servers: false, temp: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
+  lyrics: false, pet: true, petName: 'Glimt', petColor: '#7a5cff', chatMode: 'chat', chatDir: '', chatModel: 'default', chatEffort: 'auto', chatThinking: 'auto', chatTall: true, chatTallH: 520, chatTallW: 760, chatV2: false, gameBig: true, calBig: true, phoneBig: true, phoneInGame: true, devBat: true, auddToken: '', pteroUrl: '', srvAlert: true, srvBig: true, petBig: true, homeBig: true, musicBig: true, meterSrc: '', musicFx: true, musicViz: true, musicSmooth: true, musicFast: true, laptop: 'off', musicSrc: 'auto', localUrl: 'http://127.0.0.1:1234', localModel: '', localExplain: false, localThink: true, tempOn: false, tempUrl: 'http://127.0.0.1:8085', tempCpuMax: 90, tempGpuMax: 95, friendsOn: false, nick: '', phone: false, phoneBt: true, phoneRelay: false, gameW: 760, gameH: 440, askedHooks: false, autoHide: 'off', fsMode: 'ghost', ghostOpacity: 30, hideLine: true, showDelay: 250, askedAutostart: false, webArt: true, weatherOn: false, city: '', ics: '', icsG: '', keys: KEY_DEFAULTS, clips: false, pill: { status: true, fivem: false, vpn: false, music: true, lyrics: false, mail: false, clock: false, jobs: false, cpu: true, ram: true, gpu: false, battery: false, ping: false, phonebat: false, devbat: false, servers: false, temp: false }, pos: 'center', accent: '#d4733a', peek: true, delay: 700, name: '',
   petTalk: 'some', quiet: false, quietFocus: true, quietFull: true, quietKeep: true, vpnApp: 'proton', vpnAppPath: '', slotApps: { mail: 'proton', pass: 'proton', auth: 'proton' }, slotHide: { mail: false, pass: false, auth: false, vpn: false }, lite: 'auto', updAuto: true, fivemAddr: '', fivemTx: '', fivemRes: '', weatherFx: true, weatherFxStr: 60, celebrate: true, petBirthday: '', quoteKind: 'mix',
   buddy: '', petVoice: 'chirp', petVoiceVol: 70, petEvents: { claude: true, focus: true, level: true, needs: true, jul: true, update: true, vpn: true, fivem: true },
   pulse: 'beat', pulseColor: 'cover', pulseStrength: 60, vpnAdapter: '', netPing: false, pingHost: '1.1.1.1', netAutoIp: false, explainStyle: 'simple', acc: { head: '', face: '', neck: '', top: '' },
@@ -43,12 +43,22 @@ const DEFAULTS = { navV2: false, widgets: [{ t: 'clock', w: 2 }, { t: 'music', w
       { id: 'pause', name: 'Ta en kort paus från skärmen', icon: '☕', every: 90, on: false }, { id: 'eyes', name: 'Vila ögonen: titta långt bort i 20 sekunder', icon: '👀', every: 20, on: false }] } };
 const prefsFile = () => path.join(app.getPath('userData'), 'prefs.json');
 let prefs = null;
-function getPrefs() { if (!prefs) { let p = {}, existed = false; try { p = JSON.parse(fs.readFileSync(prefsFile(), 'utf8')); existed = true; } catch {} if (existed && p.askedSetup === undefined) p.askedSetup = true; if (existed && !p.chatV2) { p.chatTall = true; p.chatTallH = Math.max(+p.chatTallH || 0, 520); p.chatTallW = 760; p.chatV2 = true; } if (existed && !p.navV2 && Array.isArray(p.tabs)) { p.tabs = p.tabs.filter(t => t !== 'set'); p.navV2 = true; } prefs = { askedSetup: false, ...DEFAULTS, ...p, pill: { ...DEFAULTS.pill, ...(p.pill || {}) }, keys: { ...KEY_DEFAULTS, ...(p.keys || {}) } }; if (p.width === undefined && PRESETS[p.size]) Object.assign(prefs, PRESETS[p.size]); if (prefs.autoHide === true) prefs.autoHide = 'covered';
+function loadPrefs() { if (!prefs) { let p = {}, existed = false; try { p = JSON.parse(fs.readFileSync(prefsFile(), 'utf8')); existed = true; } catch {} if (existed && p.askedSetup === undefined) p.askedSetup = true; if (existed && !p.chatV2) { p.chatTall = true; p.chatTallH = Math.max(+p.chatTallH || 0, 520); p.chatTallW = 760; p.chatV2 = true; } if (existed && !p.navV2 && Array.isArray(p.tabs)) { p.tabs = p.tabs.filter(t => t !== 'set'); p.navV2 = true; } prefs = { askedSetup: false, ...DEFAULTS, ...p, pill: { ...DEFAULTS.pill, ...(p.pill || {}) }, keys: { ...KEY_DEFAULTS, ...(p.keys || {}) } }; if (p.width === undefined && PRESETS[p.size]) Object.assign(prefs, PRESETS[p.size]); if (prefs.autoHide === true) prefs.autoHide = 'covered';
     if (Array.isArray(p.tabs) && !Array.isArray(p.knownTabs)) { for (const t of ['pet', 'games']) if (!p.tabs.includes(t)) { const i = Math.max(0, prefs.tabs.indexOf('set')); prefs.tabs = [...prefs.tabs]; prefs.tabs.splice(i, 0, t); } }
     else if (Array.isArray(p.knownTabs)) { for (const t of ALL_TABS) if (!p.knownTabs.includes(t) && !prefs.tabs.includes(t)) { const after = t === 'jul' ? prefs.tabs.indexOf('pet') : t === 'phone' || t === 'servers' ? prefs.tabs.indexOf('fivem') : -1; const si = prefs.tabs.indexOf('set'); const i = after >= 0 ? after + 1 : si >= 0 ? si : prefs.tabs.length; prefs.tabs = [...prefs.tabs]; prefs.tabs.splice(i, 0, t); } }
     prefs.knownTabs = ALL_TABS; if (prefs.autoHide === false) prefs.autoHide = 'off'; } return prefs; }
+// ---- laptopläge: stänger av det som drar mest ström och processor. Av, på, eller bara när datorn går på batteri. ----
+// Dina egna val sparas oförändrade; laptopläget lägger sig bara ovanpå så länge det är aktivt.
+const LAPTOP_OFF = { lite: 'on', musicFx: false, musicViz: false, musicSmooth: false, musicFast: false, pulse: 'off', weatherFx: false, celebrate: false, tempOn: false };
+let onBattery = false, effCache = null, effKey = null;
+const laptopNow = () => { const m = (prefs || {}).laptop || 'off'; return m === 'on' || (m === 'battery' && onBattery); };
+function getPrefs() {
+  const raw = loadPrefs(); if (!laptopNow()) return raw;
+  if (effKey !== raw) { effKey = raw; effCache = { ...raw, ...LAPTOP_OFF, laptopActive: true }; }
+  return effCache;
+}
 function setPrefs(part) {
-  const p = getPrefs(); prefs = { ...p, ...part, pill: { ...p.pill, ...(part.pill || {}) }, keys: { ...p.keys, ...(part.keys || {}) }, tabColors: part.tabColors === null ? {} : { ...p.tabColors, ...(part.tabColors || {}) } };
+  const p = loadPrefs(); prefs = { ...p, ...part, pill: { ...p.pill, ...(part.pill || {}) }, keys: { ...p.keys, ...(part.keys || {}) }, tabColors: part.tabColors === null ? {} : { ...p.tabColors, ...(part.tabColors || {}) } };
   const pick = (k, list) => { if (!list.includes(prefs[k])) prefs[k] = DEFAULTS[k]; };
   pick('size', ['compact', 'normal', 'large', 'custom']); pick('style', ['attached', 'floating']); pick('open', ['hover', 'click']); pick('clock', ['auto', '12', '24']); pick('speed', ['fast', 'normal']); pick('pack', ['classic', '8bit', 'soft', 'bells']);
   prefs.glass = Math.min(80, Math.max(0, Math.round(+prefs.glass || 0))); prefs.volume = Math.min(100, Math.max(0, Math.round(+prefs.volume || 0)));
@@ -89,6 +99,7 @@ function setPrefs(part) {
   pick('buddy', ['', 'katt', 'spoke', 'pingvin']); pick('petVoice', ['off', 'chirp', 'soft']); prefs.petVoiceVol = Math.min(100, Math.max(5, Math.round(+prefs.petVoiceVol || 70)));
   pick('pulse', ['off', 'calm', 'beat']); pick('pulseColor', ['cover', 'theme']); pick('explainStyle', ['simple', 'tech', 'translate']);
   prefs.pulseStrength = Math.min(100, Math.max(10, Math.round(+prefs.pulseStrength || 60)));
+  prefs.laptop = ['off', 'on', 'battery'].includes(prefs.laptop) ? prefs.laptop : 'off';
   prefs.musicSrc = ['auto', 'spotify', 'apple', 'deezer'].includes(prefs.musicSrc) ? prefs.musicSrc : 'auto';
   prefs.meterSrc = /^[\w{}.#\\-]{4,300}$/.test(String(prefs.meterSrc || '')) ? String(prefs.meterSrc) : '';
   prefs.vpnAdapter = String(prefs.vpnAdapter || '').slice(0, 120); prefs.netPing = Boolean(prefs.netPing); prefs.netAutoIp = Boolean(prefs.netAutoIp);
@@ -125,7 +136,7 @@ function setPrefs(part) {
   prefs.tempUrl = /^http:\/\/(127\.0\.0\.1|localhost|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+):\d{2,5}$/.test(String(prefs.tempUrl || '').trim()) ? String(prefs.tempUrl).trim() : 'http://127.0.0.1:8085';
   prefs.tempCpuMax = Math.min(110, Math.max(50, +prefs.tempCpuMax || 90)); prefs.tempGpuMax = Math.min(120, Math.max(50, +prefs.tempGpuMax || 95)); prefs.auddToken = /^[A-Za-z0-9]{0,64}$/.test(String(prefs.auddToken || '')) ? String(prefs.auddToken || '') : ''; prefs.nick = String(prefs.nick || '').slice(0, 24);
   fs.writeFileSync(prefsFile(), JSON.stringify(prefs, null, 2));
-  for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('prefs', prefs);
+  for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('prefs', getPrefs());
   place(lastKind);
   if ('keys' in part) registerKeys();
   if ('autoHide' in part || 'fsMode' in part) setTimeout(() => pushLook(), 0);
@@ -298,6 +309,12 @@ ipcMain.handle('sys', () => {
 });
 
 // ---- inställningar ----
+// batteriläge (för laptopläget "bara på batteri"): skicka ut nya inställningar när strömmen kopplas i eller ur
+app.whenReady().then(() => {
+  const { powerMonitor } = require('electron');
+  const upd = () => { const was = laptopNow(); try { onBattery = powerMonitor.isOnBatteryPower(); } catch {} if (laptopNow() !== was) for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('prefs', getPrefs()); };
+  upd(); powerMonitor.on('on-battery', upd); powerMonitor.on('on-ac', upd); setInterval(upd, 60000);
+});
 ipcMain.handle('prefs:get', () => ({ ...getPrefs(), user: os.userInfo().username, version: app.getVersion() }));
 ipcMain.handle('prefs:set', (_e, part) => setPrefs(part && typeof part === 'object' ? part : {}));
 function openSettings(p) {
@@ -1295,7 +1312,8 @@ function trayMenu() {
     { label: 'Inställningar', click: () => openSettings() },
     { type: 'separator' },
     { label: 'Håll ön öppen', type: 'checkbox', checked: Boolean(trayPinned), click: i => { trayPinned = i.checked; win?.show(); win?.webContents.send('pin', trayPinned); } },
-    { label: 'Starta med Windows', type: 'checkbox', checked: Boolean(P.autostart), click: i => setPrefs({ autostart: i.checked, askedAutostart: true }) },
+    { label: LX ? 'Starta vid inloggning' : 'Starta med Windows', type: 'checkbox', checked: Boolean(P.autostart), click: i => setPrefs({ autostart: i.checked, askedAutostart: true }) },
+    { label: 'Laptopläge (sparar ström)', type: 'checkbox', checked: laptopNow(), click: i => { setPrefs({ laptop: i.checked ? 'on' : 'off' }); tray?.setContextMenu(trayMenu()); } },
     { label: 'Ljud', type: 'checkbox', checked: Boolean(P.sound), click: i => setPrefs({ sound: i.checked }) },
     { type: 'separator' },
     { label: 'Starta om', click: () => { relaunchApp(); app.exit(0); } },
