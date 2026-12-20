@@ -867,3 +867,10 @@ function devIcon(d) { const n = (d.name + ' ' + d.cls).toLowerCase(); return /mu
   };
   island.devbat.get().then(take); island.devbat.on(take);
 })();
+
+// Linux: ön säger själv när musen är över den (muspekarens position går inte att lita på över Wayland-fönster)
+if (island.platform === 'linux') {
+  let lxv = null; const lxs = v => { if (v !== lxv) { lxv = v; island.lxHover(v); } };
+  document.addEventListener('mouseover', () => lxs(true)); document.addEventListener('mousemove', () => lxs(true));
+  document.documentElement.addEventListener('mouseleave', () => lxs(false)); window.addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus()) lxs(false); }, 50));
+}

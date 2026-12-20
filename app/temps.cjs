@@ -29,14 +29,20 @@ function parse(root) {
   return out;
 }
 
-module.exports = function createTemps({ getPrefs, onChange, onWarn }) {
+module.exports = function createTemps({ getPrefs, onChange, onWarn, linux }) {
   let state = null, timer = null, warned = { cpu: 0, gpu: 0 };
   async function poll() {
     const P = getPrefs(); if (!P.tempOn) { state = null; onChange(state); return state; }
     try {
+      let v;
+      if (linux) { // Linux: kärnans egna sensorer (/sys/class/hwmon) och nvidia-smi, inget extra program behövs
+        const t = await linux(); v = { cpu: t.cpu, cpuMax: t.cpu, gpu: t.gpu, hot2: null, fans: t.fans.slice(0, 8).map((rpm, i) => ({ name: 'Fläkt ' + (i + 1), rpm })), gpuFan: null, cpuName: '', gpuName: t.gpuName };
+        if (v.cpu == null && v.gpu == null) throw new Error('Hittar inga temperaturer i /sys/class/hwmon. Prova: sudo pacman -S lm_sensors && sudo sensors-detect');
+      } else {
       const r = await fetch(P.tempUrl.replace(/\/+$/, '') + '/data.json', { signal: AbortSignal.timeout(3000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
-      const v = parse(await r.json());
+      v = parse(await r.json());
       if (v.cpu == null && v.gpu == null) throw new Error('Hittar inga temperaturer. Kör du LibreHardwareMonitor som administratör?');
+      }
       const hotC = v.cpu != null && v.cpu >= P.tempCpuMax, hotG = v.gpu != null && v.gpu >= P.tempGpuMax;
       state = { ok: true, ...v, hot: hotC || hotG, at: Date.now() };
       const now = Date.now();

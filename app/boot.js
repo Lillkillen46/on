@@ -12,7 +12,7 @@ function rollback(reason) {
     fs.cpSync(bak, dir, { recursive: true });
     fs.writeFileSync(path.join(ud, 'update-failed.json'), JSON.stringify({ v: p.to || 0, from: p.from || 0, reason: String(reason).slice(0, 300), t: Date.now() }));
     fs.rmSync(pend, { force: true }); log(`gick tillbaka från v${p.to} till v${p.from}: ${reason}`);
-    app.relaunch(); app.exit(0); return true;
+    (process.env.APPIMAGE ? app.relaunch({ execPath: process.env.APPIMAGE, args: [] }) : app.relaunch()); app.exit(0); return true;
   } catch (e) { log('återställningen misslyckades: ' + e.message); return false; }
 }
 let p = null; try { p = JSON.parse(fs.readFileSync(pend, 'utf8')); } catch {}

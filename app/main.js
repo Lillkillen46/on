@@ -1,4 +1,11 @@
 const { app, BrowserWindow, ipcMain, dialog, screen, globalShortcut, shell, clipboard, nativeImage, safeStorage, net, Tray, Menu, desktopCapturer, powerMonitor, Notification, session } = require('electron');
+// ---- Linux: samma funktioner via Linux egna gränssnitt (linux.cjs). Ön körs via XWayland (X11) så att den kan ligga överst
+// och placeras fritt även i Wayland (KDE, GNOME, Hyprland). ----
+const LX = process.platform === 'linux' ? require('./linux.cjs') : null;
+// i en AppImage måste omstarten gå via själva AppImage-filen (den monterade mappen försvinner när ön stängs)
+const relaunchApp = () => process.env.APPIMAGE ? app.relaunch({ execPath: process.env.APPIMAGE, args: [] }) : app.relaunch();
+if (LX) { try { app.commandLine.appendSwitch('ozone-platform', 'x11'); app.commandLine.appendSwitch('enable-transparent-visuals'); } catch {} }
+
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
 const core = require('./core.cjs');
 // ---- larm och timers ska gå även när ett spel/helskärm täcker ön: stäng av Chromiums ström-/gömd-fönster-läge ----
@@ -166,7 +173,7 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', e => e.preventDefault());
   place(process.env.ISLAND_OPEN ? 'big' : 'small');
-  win.loadFile('index.html');
+  win.loadFile(path.join(__dirname, 'index.html'));
 }
 app.whenReady().then(async () => {
   try { await core.start(token()); } catch (e) { dialog.showErrorBox('Claude Island', `Port ${core.PORT} är upptagen (kör du redan appen?).\n${e.message}`); }
@@ -244,6 +251,8 @@ function findProton(key) {
   return sa ? 'appid:' + sa.AppID : '';
 }
 function openTarget(t) {
+  if (LX && /\.desktop$/.test(t)) { LX.openApp(t); return Promise.resolve(''); }
+  if (LX && /\.AppImage$/i.test(t)) { require('node:child_process').spawn(t, [], { detached: true, stdio: 'ignore' }).unref(); return Promise.resolve(''); }
   if (t.startsWith('appid:')) { const id = t.slice(6); if (!/^[\w.!\-{}\\ ]+$/.test(id)) return Promise.resolve('bad id');
     return new Promise(r => require('node:child_process').execFile('explorer.exe', ['shell:AppsFolder\\' + id], { windowsHide: true }, () => r(''))); }
   return shell.openPath(t);
@@ -268,6 +277,7 @@ ipcMain.handle('proton:clear', (_e, key) => { const c = cfg(); delete c[key]; fs
 // ---- CPU / RAM (Node) och GPU (fast skript gpu.ps1.txt, bara läsning) ----
 let gpuVal = null, gp = null, gpBusy = false, gpFails = 0;
 function pollGpu() {
+  if (LX) { if (gpBusy) return; gpBusy = true; LX.gpu().then(v => { gpuVal = v; gpBusy = false; }); return; }
   if (process.platform !== 'win32' || gpFails > 3 || gpBusy) return;
   if (!gp || gp.killed) {
     const script = fs.readFileSync(path.join(__dirname, 'gpu.ps1.txt'), 'utf8');
@@ -297,7 +307,7 @@ function openSettings(p) {
   setWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   setWin.webContents.on('will-navigate', e => e.preventDefault());
   setWin.once('ready-to-show', () => setWin.show());
-  setWin.loadFile('settings.html', p ? { query: { p } } : undefined);
+  setWin.loadFile(path.join(__dirname, 'settings.html'), p ? { query: { p } } : undefined);
 }
 app.whenReady().then(() => setTimeout(() => { if (!getPrefs().askedSetup) openSettings('setup'); }, 1800)); // första start: välj vad du vill ha
 ipcMain.on('win:settings', (_e, p) => openSettings(typeof p === 'string' && /^[a-z]{2,12}$/.test(p) ? p : undefined));
@@ -353,8 +363,12 @@ function mediaProc() {
   mp.on('exit', (code) => { logw('skript', 'media.ps1 avslutades med kod ' + code); mp = null; mpFails++; for (const r of mpWait.splice(0)) r(null); });
   return mp;
 }
+let lxSoon = null;
 function media(cmd) {
   if (!['state', 'toggle', 'next', 'prev'].includes(cmd)) return Promise.resolve(null);
+  // Linux: MPRIS. Ändringar kommer som signaler och ger en ny koll direkt (ny låt syns utan att vänta).
+  if (LX) return LX.media(cmd, { onChange: () => { clearTimeout(lxSoon); lxSoon = setTimeout(() => pollMusic(), 60); },
+    fetchArt: async u => { try { const r = await net.fetch(u, { signal: AbortSignal.timeout(8000) }); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; } catch { return null; } } }).catch(() => null);
   const p = mediaProc(); if (!p) return Promise.resolve(null);
   return new Promise(r => { const t = setTimeout(() => r(null), 6000); mpWait.push(v => { clearTimeout(t); r(v); }); p.stdin.write(cmd + '\n'); });
 }
@@ -675,7 +689,7 @@ app.whenReady().then(() => {
 app.on('web-contents-created', (_e, wc) => {
   wc.on('console-message', ev => { const l = ev.level; if (l === 'error' || l === 3) logw('sida', `${ev.message} @${String(ev.sourceId || '').split(/[\\/]/).pop()}:${ev.lineNumber}`); });
   wc.on('render-process-gone', (_ev, d) => { logw('krasch', `fönstret kraschade: ${d.reason} (${d.exitCode})`);
-    const pend = path.join(app.getPath('userData'), 'update-pending.json'); if (fs.existsSync(pend)) { try { const p = JSON.parse(fs.readFileSync(pend, 'utf8')); p.tries = 9; fs.writeFileSync(pend, JSON.stringify(p)); } catch {} app.relaunch(); app.exit(0); } });
+    const pend = path.join(app.getPath('userData'), 'update-pending.json'); if (fs.existsSync(pend)) { try { const p = JSON.parse(fs.readFileSync(pend, 'utf8')); p.tries = 9; fs.writeFileSync(pend, JSON.stringify(p)); } catch {} relaunchApp(); app.exit(0); } });
 });
 app.whenReady().then(() => logw('start', `Claude Island v${BUILD} startade (Electron ${process.versions.electron}, ${os.platform()} ${os.release()})`));
 ipcMain.handle('diag:copy', () => {
@@ -781,13 +795,22 @@ function meterWatch(name) {
   }
   try { mtp.stdin.write(name + '\n'); } catch {}
 }
-ipcMain.handle('meter:watch', (_e, name) => { meterWatch(name); return process.platform === 'win32'; });
+ipcMain.handle('meter:watch', (_e, name) => {
+  if (LX) { name = String(name || ''); name = /^dev:[\w.:@+\-]{1,300}$/.test(name) ? name : name.toLowerCase().replace(/[^a-z0-9._ -]/g, '').slice(0, 60);
+    LX.meter(name, (pk, spec) => { send('meter', pk); if (spec) send('meter-spec', spec); }); return true; }
+  meterWatch(name); return process.platform === 'win32'; });
 app.on('before-quit', () => { try { mtp?.kill(); } catch {} });
 async function iconOf(file) {
   if (!file) return ''; if (mixIcons.has(file)) return mixIcons.get(file);
   let u = ''; try { u = (await app.getFileIcon(file, { size: 'normal' })).toDataURL(); } catch {} mixIcons.set(file, u); return u;
 }
 ipcMain.handle('mix', async function (_e, cmd, a, b) {
+  if (LX) { // Linux: pactl (PipeWire/PulseAudio). Enhets-id är enhetens namn; allt skickas som egna argument, aldrig via ett skal.
+    const ok = x => typeof x === 'string' && /^[\w.:@+\-]{1,300}$/.test(x);
+    if (['dset', 'dmute', 'default', 'aset', 'amute'].includes(cmd) && !ok(a)) return LX.mix('list');
+    if (cmd === 'route' && b && !ok(b)) return LX.mix('list');
+    return LX.mix(cmd === 'retry' ? 'list' : cmd, a, b, arguments[4]);
+  }
   const pid = Math.max(0, Math.floor(+a || 0)), v = Math.max(0, Math.min(100, Math.round(+b || 0)));
   if (cmd === 'retry') { xpFails = 0; try { xp?.kill(); } catch {} xp = null; cmd = 'list'; }
   // enhets-id ser ut som {0.0.0.00000000}.{guid}: bara säkra tecken, inga mellanslag
@@ -898,7 +921,7 @@ ipcMain.handle('update:run', async () => {
   const file = path.join(u.folder, u.name), r = await dialog.showMessageBox(setWin && !setWin.isDestroyed() ? setWin : undefined, { type: 'question', buttons: ['Uppdatera', 'Avbryt'], defaultId: 0, cancelId: 1, title: 'Claude Island',
     message: `Uppdatera till v${u.latest}?`, detail: `${u.src === 'github' ? 'Från GitHub (signaturen är kontrollerad)' : 'Från: ' + file}\n\nÖn startar om med den nya versionen. Dina inställningar, anteckningar och ${getPrefs().petName || 'Glimt'} finns kvar.` });
   if (r.response !== 0) return { ok: false, cancelled: true };
-  updBusy = true; const appDir = app.getAppPath(), bak = appDir + '.bak', tmp = path.join(os.tmpdir(), 'ClaudeIsland-update-v' + u.latest);
+  updBusy = true; const appDir = global.CI_APPDIR || app.getAppPath(), bak = appDir + '.bak', tmp = path.join(os.tmpdir(), 'ClaudeIsland-update-v' + u.latest);
   try {
     if (!/[\\/]resources[\\/]app$/.test(appDir)) throw new Error('Ön körs inte från en installerad mapp: ' + appDir);
     await unzipTo(file, tmp);
@@ -908,6 +931,9 @@ ipcMain.handle('update:run', async () => {
     // kräver den nya versionen en annan Electron? Då behövs hela installationen.
     const inst = path.join(pkg, 'Installera-ClaudeIsland.ps1'), want = fs.existsSync(inst) ? (/\$ver\s*=\s*'([\d.]+)'/.exec(fs.readFileSync(inst, 'utf8')) || [])[1] : null;
     if (want && want !== process.versions.electron) {
+      if (LX) { // Linux: ny Electron betyder en ny AppImage att ladda ner
+        shell.openExternal('https://github.com/Lillkillen46/on/releases/tag/linux'); updBusy = false;
+        return { ok: false, error: `Den nya versionen behöver Electron ${want}. Ladda ner den nya AppImagen (sidan öppnades) och starta den, så följer dina inställningar med.` }; }
       const { spawn } = require('node:child_process');
       spawn('cmd.exe', ['/c', 'start', '"Claude Island"', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-File', inst], { cwd: os.tmpdir(), detached: true, stdio: 'ignore', windowsHide: true }).unref();
       setTimeout(() => app.quit(), 1500); return { ok: true, full: true };
@@ -926,10 +952,10 @@ ipcMain.handle('update:run', async () => {
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'updated.json'), JSON.stringify({ from: BUILD, to: u.latest, t: Date.now() })); } catch {}
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'update-pending.json'), JSON.stringify({ from: BUILD, to: u.latest, t: Date.now(), tries: 0 })); } catch {}
     logw('uppdatering', `installerar v${u.latest} (från v${BUILD})`);
-    setTimeout(() => { app.relaunch(); app.exit(0); }, 600); return { ok: true };
+    setTimeout(() => { relaunchApp(); app.exit(0); }, 600); return { ok: true };
   } catch (e) { updBusy = false; logw('uppdatering', 'misslyckades: ' + e.message); return { ok: false, error: e.message }; }
 });
-ipcMain.handle('app:restart', () => { app.relaunch(); app.exit(0); });
+ipcMain.handle('app:restart', () => { relaunchApp(); app.exit(0); });
 ipcMain.handle('app:reset', () => { const keep = { name: getPrefs().name }; prefs = null; fs.rmSync(prefsFile(), { force: true }); return setPrefs({ ...keep, keys: KEY_DEFAULTS, autostart: false }); });
 
 // ---- väder (av som standard; bara stadens namn skickas till open-meteo.com) ----
@@ -1045,7 +1071,7 @@ ipcMain.handle('friends:send', (_e, id, kind) => friendsMod.send(String(id), Str
 ipcMain.handle('friends:refresh', () => friendsMod.refresh());
 ipcMain.on('friends:mine', (_e, pet) => friendsMod?.setMine(pet));
 // lås datorn (samma som Windows+L)
-function lockPc() { if (process.platform === 'win32') require('node:child_process').execFile('rundll32.exe', ['user32.dll,LockWorkStation'], { windowsHide: true }, () => {}); }
+function lockPc() { if (LX) return LX.lock(); if (process.platform === 'win32') require('node:child_process').execFile('rundll32.exe', ['user32.dll,LockWorkStation'], { windowsHide: true }, () => {}); }
 ipcMain.on('pc:lock', () => lockPc());
 // ---- snabbsök (search.cjs) ----
 let searchMod = null;
@@ -1083,6 +1109,8 @@ ipcMain.handle('disk:clean', async (_e, id) => { if (diskBusy) return { error: '
 // ---- text från bild (ocr.ps1.txt, Windows egen OCR) ----
 function ocrImage(img) {
   try { if (win && !win.isDestroyed()) { win.showInactive(); place(lastKind); } } catch {}
+  if (LX) { const png = path.join(app.getPath('temp'), 'ci-ocr.png'); try { const s = img.getSize(); if (s.width < 1000) img = img.resize({ width: s.width * 2, quality: 'best' }); fs.writeFileSync(png, img.toPNG()); } catch (e) { return send('ocr', { error: e.message }); }
+    send('ocr', { busy: true }); return LX.ocr(png).then(r => { try { fs.unlinkSync(png); } catch {} if (r.text) clipboard.writeText(r.text); send('ocr', r); }); }
   if (process.platform !== 'win32') return send('ocr', { error: 'bara på Windows' });
   const s = img.getSize(); if (s.width * 2 <= 2600 && s.height * 2 <= 2600 && s.width < 1000) img = img.resize({ width: s.width * 2, quality: 'best' }); // små utsnitt läses bättre förstorade
   const png = path.join(app.getPath('temp'), 'ci-ocr.png'), file = path.join(app.getPath('userData'), 'ocr.ps1');
@@ -1126,7 +1154,7 @@ ipcMain.handle('recog:send', async (_e, bytes) => {
 ipcMain.handle('recog:open', (_e, url) => { if (/^https:\/\/(open\.spotify\.com|lis\.tn|song\.link|music\.apple\.com|www\.song\.link)\//.test(String(url))) shell.openExternal(String(url)); });
 // ---- temperaturer (temps.cjs): LibreHardwareMonitors webbserver ----
 let tempMod = null;
-app.whenReady().then(() => { tempMod = require('./temps.cjs')({ getPrefs, onChange: s => send('temps', s), onWarn: w => send('temps:warn', w) }); tempMod.start(); });
+app.whenReady().then(() => { tempMod = require('./temps.cjs')({ getPrefs, linux: LX ? LX.temps : null, onChange: s => send('temps', s), onWarn: w => send('temps:warn', w) }); tempMod.start(); });
 ipcMain.handle('temps:get', () => tempMod?.state || null);
 ipcMain.handle('temps:poll', () => tempMod?.poll());
 ipcMain.handle('temps:download', () => shell.openExternal('https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/latest'));
@@ -1270,7 +1298,7 @@ function trayMenu() {
     { label: 'Starta med Windows', type: 'checkbox', checked: Boolean(P.autostart), click: i => setPrefs({ autostart: i.checked, askedAutostart: true }) },
     { label: 'Ljud', type: 'checkbox', checked: Boolean(P.sound), click: i => setPrefs({ sound: i.checked }) },
     { type: 'separator' },
-    { label: 'Starta om', click: () => { app.relaunch(); app.exit(0); } },
+    { label: 'Starta om', click: () => { relaunchApp(); app.exit(0); } },
     { label: 'Avsluta Claude Island', click: () => app.quit() },
   ]);
 }
@@ -1291,7 +1319,9 @@ function makeTray() {
 ipcMain.on('tray:refresh', () => tray?.setContextMenu(trayMenu()));
 
 // ---- hovring: appen kollar själv var musen är (fungerar även när ett spel eller annat fönster har fokus) ----
-let hovering = false, ignoring = null, edgeSince = 0;
+let hovering = false, ignoring = null, edgeSince = 0, lxIn = false, lxShape = '';
+// Linux (X11/XWayland): muspekarens position är inte pålitlig över andra Wayland-fönster, så ön säger själv när musen är över den
+ipcMain.on('lx:hover', (_e, v) => { lxIn = Boolean(v); updateHit(true); });
 function updateHit(force) {
   if (!win || win.isDestroyed()) return;
   if (editingPos) { if (ignoring !== false) { ignoring = false; win.setIgnoreMouseEvents(false); } return; }
@@ -1300,12 +1330,19 @@ function updateHit(force) {
   // gömd ö: bara en kant högst upp räknas, och den släpper igenom alla klick
   const rr = hidden ? { x: r.x, y: r.y, width: r.width, height: 3 } : r;
   let inside = win.isVisible() && p.x >= rr.x - pad && p.x < rr.x + rr.width + pad && p.y >= rr.y - pad && p.y < rr.y + rr.height + pad;
+  if (LX) inside = win.isVisible() && lxIn; // Linux: ön rapporterar själv (se lx:hover)
   if (hidden) {
     if (inside) { edgeSince = edgeSince || Date.now(); inside = Date.now() - edgeSince >= P.showDelay; } else edgeSince = 0;
   } else edgeSince = 0;
   if (ghost && !hidden) { if (inside) { edgeSince = edgeSince || Date.now(); inside = Date.now() - edgeSince >= Math.max(300, P.showDelay); } else edgeSince = 0; }
   const br = lastKind === 'small' && !hovering ? bubbleRect() : null, inBub = Boolean(br) && p.x >= br.x && p.x < br.x + br.width && p.y >= br.y && p.y < br.y + br.height;
+  if (LX) { // bara öns egen yta (och bubblan) tar emot musen; resten av fönstret släpper igenom allt
+    const wb = win.getBounds(), M = hidden ? 0 : 6, rects = [rr, br].filter(Boolean).map(q => ({ x: Math.max(0, Math.round(q.x - wb.x - M)), y: Math.max(0, Math.round(q.y - wb.y - M)), width: Math.round(q.width + 2 * M), height: Math.round(q.height + 2 * M) }));
+    const key = JSON.stringify(rects); if (key !== lxShape || force) { lxShape = key; try { win.setShape(rects); } catch {} }
+    if (ignoring !== false) { ignoring = false; win.setIgnoreMouseEvents(false); }
+  } else {
   const ig = inBub ? false : (hidden || ghost) ? true : !inside; if (ig !== ignoring || force) { ignoring = ig; win.setIgnoreMouseEvents(ig, { forward: true }); }
+  }
   if (inside !== hovering) { hovering = inside; win.webContents.send('hover', inside); }
 }
 every(() => updateHit(false), 60, 110);
@@ -1329,12 +1366,13 @@ app.whenReady().then(() => setTimeout(() => { try { win?.setMovable(false); } ca
 
 // ---- egna appar (Spotify, Discord …) + start vid uppstart ----
 ipcMain.handle('startapps:all', () => new Promise(r => {
+  if (LX) return r(LX.apps().map(a => ({ name: a.name, target: a.exec })));
   if (process.platform !== 'win32') return r([]);
   require('node:child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-StartApps | Select-Object Name, AppID | ConvertTo-Json -Compress'], { windowsHide: true, timeout: 20000, maxBuffer: 8e6 },
     (err, out) => { if (err) return r([]); try { const j = JSON.parse(String(out || '[]')); r((Array.isArray(j) ? j : [j]).filter(a => a && a.Name && a.AppID).map(a => ({ name: a.Name, target: 'appid:' + a.AppID })).sort((a, b) => a.name.localeCompare(b.name, 'sv'))); } catch { r([]); } });
 }));
 ipcMain.handle('apps:pickfile', async () => {
-  const r = await dialog.showOpenDialog(setWin && !setWin.isDestroyed() ? setWin : win, { title: 'Välj ett program', properties: ['openFile'], filters: [{ name: 'Program och genvägar', extensions: ['exe', 'lnk', 'url', 'bat', 'cmd'] }] });
+  const r = await dialog.showOpenDialog(setWin && !setWin.isDestroyed() ? setWin : win, { title: 'Välj ett program', properties: ['openFile'], filters: LX ? [{ name: 'Program (.desktop, AppImage, skript)', extensions: ['desktop', 'AppImage', 'appimage', 'sh', '*'] }] : [{ name: 'Program och genvägar', extensions: ['exe', 'lnk', 'url', 'bat', 'cmd'] }] });
   if (r.canceled || !r.filePaths[0]) return null;
   return { name: path.basename(r.filePaths[0]).replace(/\.(exe|lnk|url|bat|cmd)$/i, ''), target: r.filePaths[0] };
 });
@@ -1354,6 +1392,7 @@ app.whenReady().then(() => setTimeout(() => { for (const a of getPrefs().apps) i
 // ---- autostart: egen genväg "Claude Island" i Windows Autostart-mapp (syns med rätt namn och ikon) ----
 const startupLnk = () => path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Claude Island.lnk');
 function applyAutostart(on) {
+  if (LX) return LX.autostart(on);
   if (process.platform !== 'win32') return;
   try { app.setLoginItemSettings({ openAtLogin: false }); } catch {}          // ta bort ev. gammal registerpost ("Electron")
   try {
@@ -1361,12 +1400,12 @@ function applyAutostart(on) {
     else fs.rmSync(startupLnk(), { force: true });
   } catch {}
 }
-const autostartOn = () => process.platform === 'win32' && fs.existsSync(startupLnk());
+const autostartOn = () => LX ? LX.autostartOn() : process.platform === 'win32' && fs.existsSync(startupLnk());
 ipcMain.handle('autostart:get', () => ({ on: autostartOn(), asked: Boolean(getPrefs().askedAutostart) || !getPrefs().askedSetup }));
 ipcMain.handle('autostart:set', (_e, on) => { setPrefs({ autostart: Boolean(on), askedAutostart: true }); return autostartOn(); });
 // håll inställningen i synk med verkligheten (t.ex. om genvägen tagits bort manuellt), och uppdatera sökvägen efter ominstallation
 app.whenReady().then(() => setTimeout(() => {
-  if (process.platform !== 'win32') return;
+  if (process.platform !== 'win32' && !LX) return;
   const P = getPrefs();
   if (P.autostart) applyAutostart(true);
   else if (autostartOn()) prefs.autostart = true;
@@ -1611,7 +1650,9 @@ ipcMain.handle('hooks:quick', (_e, yes) => {
 
 // öppna Claude Code i ett eget PowerShell-fönster för inloggning (bara när du klickar)
 ipcMain.handle('chat:login', async () => {
-  const bin = await findClaude(); if (!bin || process.platform !== 'win32') return false;
+  const bin = await findClaude(); if (!bin) return false;
+  if (LX) return LX.terminal(`'${bin.replace(/'/g, `'\\''`)}'`, os.homedir());
+  if (process.platform !== 'win32') return false;
   require('node:child_process').spawn('cmd.exe', ['/d', '/c', 'start', '""', 'powershell.exe', '-NoExit', '-Command', `& '${bin.replace(/'/g, "''")}'`], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
   return true;
 });
@@ -1652,7 +1693,7 @@ ipcMain.on('fx:confetti', () => {
   fxWin = new BrowserWindow({ ...d.bounds, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false, resizable: false, movable: false, hasShadow: false, backgroundColor: '#00000000',
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false } });
   fxWin.setIgnoreMouseEvents(true); fxWin.setAlwaysOnTop(true, 'screen-saver');
-  fxWin.loadFile('confetti.html', { hash: encodeURIComponent(getPrefs().accent || '#d4733a') });
+  fxWin.loadFile(path.join(__dirname, 'confetti.html'), { hash: encodeURIComponent(getPrefs().accent || '#d4733a') });
   setTimeout(() => { try { fxWin?.destroy(); } catch {} fxWin = null; }, 5200);
 });
 
@@ -1703,7 +1744,7 @@ async function startSnap(mode) {
   snapWin = new BrowserWindow({ ...snapDisp.bounds, frame: false, transparent: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, movable: false, fullscreenable: false, backgroundColor: '#000000', show: false,
     webPreferences: { preload: path.join(__dirname, 'snap-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   snapWin.setAlwaysOnTop(true, 'screen-saver');
-  snapWin.loadFile('snap.html', { query: { mode: snapMode } }); snapWin.once('ready-to-show', () => { snapWin.show(); snapWin.focus(); });
+  snapWin.loadFile(path.join(__dirname, 'snap.html'), { query: { mode: snapMode } }); snapWin.once('ready-to-show', () => { snapWin.show(); snapWin.focus(); });
   snapWin.on('closed', () => { snapWin = null; setTimeout(() => { if (win && !win.isDestroyed()) { win.setAlwaysOnTop(true, 'screen-saver'); place(lastKind); } }, 150); });
 }
 ipcMain.handle('snap:image', () => snapImg ? snapImg.toDataURL() : '');

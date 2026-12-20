@@ -1,0 +1,41 @@
+name: Linux (AppImage)
+
+# Bygger ClaudeIsland-x86_64.AppImage: officiell Electron (kontrolleras mot Electrons SHA-256-lista) + startaren + appen.
+# Själva ön uppdaterar sig sedan med de vanliga signerade uppdateringarna; en ny AppImage behövs bara när Electron byts.
+on:
+  push:
+    branches: [main]
+    paths: ['linux/**', '.github/workflows/linux.yml', 'Installera-ClaudeIsland.ps1']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bygg AppImage
+        run: bash linux/build-appimage.sh app ClaudeIsland-x86_64.AppImage 2>&1 | tee "$RUNNER_TEMP/build.log"; exit ${PIPESTATUS[0]}
+
+      - name: Publicera
+        run: |
+          sha256sum ClaudeIsland-x86_64.AppImage | cut -d' ' -f1 > ClaudeIsland-x86_64.AppImage.sha256
+          cat ClaudeIsland-x86_64.AppImage.sha256
+          gh release delete linux --yes --cleanup-tag 2>/dev/null || true
+          gh release create linux ClaudeIsland-x86_64.AppImage ClaudeIsland-x86_64.AppImage.sha256 --title "Claude Island för Linux (AppImage)" --notes "Ladda ner ClaudeIsland-x86_64.AppImage, gör den körbar (chmod +x ClaudeIsland-x86_64.AppImage) och starta den. Ön lägger in sig i programmenyn och uppdaterar sig själv. Fungerar i KDE Plasma, GNOME, Hyprland med flera (X11 och Wayland)."
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # Om bygget misslyckas: lägg loggen i grenen ci-logs så att den går att läsa utan att logga in
+      - name: Spara logg vid fel
+        if: failure()
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          tail -c 60000 "$RUNNER_TEMP/build.log" > /tmp/build.log 2>/dev/null || echo "ingen logg" > /tmp/build.log
+          git fetch origin ci-logs 2>/dev/null && git checkout ci-logs 2>/dev/null || git checkout --orphan ci-logs
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/build.log linux-build.log
+          git add linux-build.log && git commit -m "bygglogg ${GITHUB_SHA::7}" && git push -f origin ci-logs

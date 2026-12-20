@@ -262,7 +262,8 @@ function draw0() {
     const names = [['open', 'Öppna ön'], ['tuck', 'Göm / visa ön'], ['snap', 'Skärmdump till Claude'], ['home', 'Hem'], ['music', 'Musik'], ['claude', 'Claude'], ['focus', 'Fokus'], ['clips', 'Urklipp'], ['notes', 'Anteckningar'], ['tray', 'Fack'], ['cal', 'Kalender'], ['net', 'Nät'], ['explain', 'Förklara kopierad text'], ['search', 'Snabbsök'], ['ocr', 'Text från bild'], ['translate', 'Översätt urklipp'], ['recog', 'Vilken låt spelas?'], ['color', 'Färgväljare'], ['layout1', 'Fönsterlayout 1'], ['layout2', 'Fönsterlayout 2'], ['layout3', 'Fönsterlayout 3'], ['layout4', 'Fönsterlayout 4']];
     $('p-keys').innerHTML = grp('KORTKOMMANDON', names.map(([k, l]) => row(l, KS[k] === false ? '<span style="color:#ff8a8a">Fungerar inte: en annan app använder tangenterna</span>' : '',
       `<button class="kbd ${REC === k ? 'rec' : ''}" data-key="${k}">${REC === k ? 'Tryck tangenter…' : esc(pretty(P.keys?.[k] || '')) || '–'}</button>`))
-      .concat(row('Alla tillbaka', 'Återställ alla kortkommandon.', '<button class="btn g" data-act="keyreset">Återställ</button>')));
+      .concat(row('Alla tillbaka', 'Återställ alla kortkommandon.', '<button class="btn g" data-act="keyreset">Återställ</button>')))
+      + (island.platform === 'linux' ? grp('LINUX', [row('KDE Plasma (Wayland)', 'Ön körs via XWayland. För att kortkommandona ska fungera när andra program har fokus: Systeminställningar → Säkerhet och integritet → <b>Stöd för äldre X11-program</b> (Legacy X11 App Support) → <b>Alltid</b>. GNOME och X11-sessioner behöver inget.', '')]) : '');
   }
   if (page === 'cal') {
     $('p-cal').innerHTML = grp('PROTON KALENDER', [
@@ -435,6 +436,11 @@ function draw0() {
       row('3. Starta med Windows', 'Bocka i <b>Options → Start Minimized</b>, <b>Minimize To Tray</b> och <b>Run On Windows Startup</b>.', ''),
       row('Adress', 'Ändra bara om du bytt port i LibreHardwareMonitor.', `<input type="text" id="tempUrl" value="${esc(P.tempUrl || 'http://127.0.0.1:8085')}" style="width:200px">`),
     ]) + `<p class="sub" style="margin-top:10px">Obs: webbservern i LibreHardwareMonitor kan nås från andra datorer i samma nätverk. Den visar bara sensorvärden, men om du vill kan du blockera port 8085 för inkommande trafik i Windows brandvägg.</p>`;
+    if (island.platform === 'linux') { // Linux: temperaturerna läses direkt från kärnans sensorer, LibreHardwareMonitor behövs inte
+      const pg = $('p-temps'), g = [...pg.querySelectorAll('.gl')].find(x => /LIBREHARDWAREMONITOR/.test(x.textContent));
+      if (g) { const box = g.nextElementSibling, p2 = box?.nextElementSibling; g.remove(); box?.remove(); if (p2?.matches('p.sub')) p2.remove(); }
+      for (const el of pg.querySelectorAll('*')) if (!el.children.length && /^Läses från LibreHardwareMonitor/.test(el.textContent)) el.textContent = 'Läses direkt från Linux egna sensorer (/sys/class/hwmon) och nvidia-smi för NVIDIA-kort. Inget extra program behövs. Visas inget: installera lm_sensors (sudo pacman -S lm_sensors) och kör sudo sensors-detect.';
+    }
   }
   if (page === 'fivem') {
     const x = FXI;

@@ -434,3 +434,17 @@ Testat: node app/test.cjs (hooks) och node app/test-mail.cjs (Bridge-räkning mo
 ## v117 – Spotify-nycklarna är hopfällda och valfria
 - Spotify-nycklarna ligger nu i en hopfälld ruta längst ner under Inställningar → Musik: **"Avancerat (valfritt): Spotify-nycklar"**. De behövs inte: låten, artisten, omslaget och om det spelar läses direkt från datorn (från Windows), och omslag eller genre som saknas hämtas från Apple och Deezer utan konto.
 - Texterna på Musik-sidan säger nu tydligt vad som läses från datorn och vad som hämtas från nätet.
+
+## v118 – Claude Island för Linux
+- **Ön fungerar på Linux** (testat för KDE Plasma, GNOME, Hyprland med flera; både X11 och Wayland). Ladda ner **ClaudeIsland-x86_64.AppImage** från https://github.com/Lillkillen46/on/releases/tag/linux, gör den körbar och starta den:
+  `chmod +x ClaudeIsland-x86_64.AppImage && ./ClaudeIsland-x86_64.AppImage`
+  Ön lägger in sig i programmenyn och uppdaterar sig själv med samma signerade uppdateringar som på Windows. En ny AppImage behövs bara när Electron byts (ön säger till).
+- **Musik:** läses direkt från datorn via MPRIS (Spotify, webbläsare, VLC, mpv …), inga nycklar behövs. Ny låt syns direkt.
+- **Ljudmixer:** via PipeWire/PulseAudio (pactl). Volym per enhet och app, standardenhet, och appar kan flyttas mellan ljudenheter.
+- **Ljudstaplar och puls:** riktiga frekvenser från enheten där musiken spelar (parec). Inget spelas in eller sparas.
+- **Text från bild:** via tesseract (`sudo pacman -S tesseract tesseract-data-swe tesseract-data-eng`).
+- **Temperaturer och GPU-last:** direkt från Linux egna sensorer och nvidia-smi, inget extra program.
+- **Autostart, programlistan, lås datorn och Claude Code-inloggning** fungerar också.
+- **Fungerar inte (än) på Linux:** Bluetooth-koppling till telefonen (wifi fungerar), fönsterlayouter och diskstädning.
+- **KDE Plasma i Wayland:** för att kortkommandona ska fungera när andra program har fokus: Systeminställningar → Säkerhet och integritet → Stöd för äldre X11-program → Alltid.
+- Windows: inga ändringar i hur ön fungerar.

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Claude Island
+Comment=Flytande ö som visar vad Claude Code gör, musik, ljudmixer med mera
+Exec=claude-island
+Icon=claude-island
+Categories=Utility;
+StartupWMClass=claude-island

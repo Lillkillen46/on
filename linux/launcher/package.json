@@ -1,0 +1,1 @@
+{ "name": "claude-island", "productName": "Claude Island", "version": "0.0.0", "main": "launcher.js", "private": true, "description": "Startare för Claude Island (AppImage)" }
